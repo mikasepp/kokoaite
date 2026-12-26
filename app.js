@@ -4,7 +4,7 @@ const t=(fi,eng)=>en?eng:fi, esc=v=>String(v??'').replaceAll('&','&amp;').replac
 const colors=['#142d46','#803823','#175750','#794020','#203658','#344427','#661e27','#015365','#173f2c','#885917','#3f495a','#64442a']
 const titles=['Salamurhaajan oppipoika','Kuninkaan salamurhaaja','Salamurhaajan taival','Dyyni','Dyynin messias','Hobitti','Taikuuden laiva','Hullu laiva','Kohtalon laiva','Taru sormusten herrasta','Majakka','Book Nook']
 function seed(){return [0,1,2,3,11,4,6,7,8,5,9].map(i=>({id:i+1,art:i,nook:i===11,title:titles[i],color:colors[i],author:i===11?'':i===5||i===9?'J. R. R. Tolkien':i===3||i===4?'Frank Herbert':'Robin Hobb',series:i<3?'Näkijän taru':i<5?'Dyyni':i>=6&&i<=8?'Elolaivat':'',part:[1,2,3,1,2,'',1,2,3][i],genre:[3,4].includes(i)?'Sci-fi':'Fantasia',read:i<3,added:new Date().toISOString().slice(0,10),w:[144,147,150,155,121,129,148,148,148,158,145,98][i],h:[217,220,223,230,188,195,220,220,220,239,213,209][i],d:[34,42,52,48,21,24,44,47,51,64,32,89][i]}))}
-let books=JSON.parse(localStorage.koDemo||'null')||seed(), spine=localStorage.koView==='1',sort=localStorage.koSort||'manual',page='home',term='',db,uid,version=0,stream,reader
+let books=config.url?[]:JSON.parse(localStorage.koDemo||'null')||seed(), spine=localStorage.koView==='1',sort=localStorage.koSort||'manual',page='home',term='',db,uid,version=0,stream,reader
 const paths=['M3 21V4h4v17z M10 21V3h4v18z M16 5l4-1 3 16-4 1z','M12 21L3 12C-3 4 7 0 12 7C17 0 27 4 21 12Z','M12 2V22M2 12H22','M3 7H21L16 2M21 17H3L8 22','M4 20V10M12 20V3M20 20V6']
 function icon(i){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[i]+'"/></svg>'}
 const btn=(a,b,c='')=>'<button class="'+c+'" data-a="'+a+'">'+b+'</button>'
@@ -143,6 +143,7 @@ document.addEventListener('click',e=>{
  }
 })
 function login(){
+ document.documentElement.lang=en?'en':'fi';$('#lang').textContent=en?'FI':'EN'
  $('#menu').hidden=true
  main.innerHTML='<form class="pad"><h1>'+t('Kirjaudu sisään','Sign in')+'</h1>'+field('email',t('Sähköposti','Email'),'','email','required')+field('password',t('Salasana','Password'),'','password','required')+'<button class="primary wide">'+t('Kirjaudu','Sign in')+'</button><p></p></form>'
  $('form').onsubmit=async e=>{e.preventDefault();let {error}=await db.auth.signInWithPassword(Object.fromEntries(new FormData(e.target)));if(error)$('form p').textContent=t('Kirjautuminen epäonnistui','Login failed');else location.reload()}
