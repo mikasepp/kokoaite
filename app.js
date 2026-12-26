@@ -9,7 +9,7 @@ const paths=['M3 21V4h4v17z M10 21V3h4v18z M16 5l4-1 3 16-4 1z','M12 21L3 12C-3 
 function icon(i){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[i]+'"/></svg>'}
 const btn=(a,b,c='')=>'<button class="'+c+'" data-a="'+a+'">'+b+'</button>'
 function modal(title,html){stop();dialog.innerHTML='<div class="row"><h2>'+esc(title)+'</h2>'+btn('close','✕','plain')+'</div>'+html;dialog.showModal();dialog.scrollTop=0}
-function stop(){stream?.getTracks().forEach(x=>x.stop());reader?.stop();reader=null;stream=null}
+function stop(){if(typeof closeWorld==="function")closeWorld();stream?.getTracks().forEach(x=>x.stop());reader?.stop();reader=null;stream=null}
 dialog.onclose=stop
 function options(obj,val){return Object.entries(obj).map(([k,v])=>'<option value="'+k+'" '+(val===k?'selected':'')+'>'+v+'</option>').join('')}
 let readFilter='',searchOpen=false
@@ -226,7 +226,8 @@ function byline(name){
 function dateText(s){
  return /^\d{4}-\d\d-\d\d$/.test(s)?new Date(s+'T12:00:00').toLocaleDateString(en?'en-GB':'fi-FI'):s
 }
-function show(b){
+function show(b,details=false){
+ if(!details&&b.nook&&[0,1,2].includes(b.scene)&&typeof openWorld==="function"){active=b;return openWorld(b)}
  active=b
  const bits=[b.year,b.genre,b.pages&&b.pages+t(' s.',' pp.'),b.binding==='hard'?t('Kovakantinen','Hardcover'):b.binding==='soft'?t('Pehmeäkantinen','Paperback'):'']
  const facts=[['ISBN',b.isbn],[t('Mitat','Dimensions'),[b.w,b.h,b.d].join(' × ')+' mm'],[t('Hankittu','Acquired'),dateText(b.acquired)],[t('Lisätty','Added'),dateText(b.added)],[t('Lainassa','On loan'),b.loan]]
@@ -754,7 +755,7 @@ function csv(){
  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(row=>row.map(x=>'"'+x.replaceAll('"','""')+'"').join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='Kokoaite.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
 }
 $('#lang').onclick=()=>{en=!en;localStorage.koLang=en?'en':'fi';if(config.url&&!uid)login();else draw()}
-$('#menu').onclick=()=>modal('Kokoaite','<p>0.6 · 8bit Media</p>'+btn('rooms',t('Omat hyllyt','My shelves'),'wide')+btn('backup',t('Lataa varmuuskopio','Download backup'),'wide')+btn('restore',t('Palauta kopio','Restore copy'),'wide')+btn('series',t('Kirjasarjat','Series'),'wide')+imageStatus()+btn('loans',t('Lainat','Loans'),'wide')+btn('language',t('Kieli · English','Language · Suomi'),'wide')+'<p>'+(uid?t('Oma kokoelma','My collection'):t('Paikallinen demo. Esimerkkikannet ja mitat ovat kuvitteellisia. Muutokset tallentuvat vain tähän selaimeen.','Local demo. Illustrative covers and sizes. Changes are saved only in this browser.'))+'</p>'+btn('html',t('Vie hylly HTML','Export shelf HTML'),'wide')+btn('csv',t('Vie CSV','Export CSV'),'wide')+btn(uid?'logout':'clear',uid?t('Kirjaudu ulos','Sign out'):t('Tyhjennä demohylly','Clear demo shelf'),'wide')+(!uid?btn('reset',t('Palauta esimerkkikirjat','Restore sample books'),'wide'):''))
+$('#menu').onclick=()=>modal('Kokoaite','<p>0.7 · 8bit Media</p>'+btn('rooms',t('Omat hyllyt','My shelves'),'wide')+btn('backup',t('Lataa varmuuskopio','Download backup'),'wide')+btn('restore',t('Palauta kopio','Restore copy'),'wide')+btn('series',t('Kirjasarjat','Series'),'wide')+imageStatus()+btn('loans',t('Lainat','Loans'),'wide')+btn('language',t('Kieli · English','Language · Suomi'),'wide')+'<p>'+(uid?t('Oma kokoelma','My collection'):t('Paikallinen demo. Esimerkkikannet ja mitat ovat kuvitteellisia. Muutokset tallentuvat vain tähän selaimeen.','Local demo. Illustrative covers and sizes. Changes are saved only in this browser.'))+'</p>'+btn('html',t('Vie hylly HTML','Export shelf HTML'),'wide')+btn('csv',t('Vie CSV','Export CSV'),'wide')+btn(uid?'logout':'clear',uid?t('Kirjaudu ulos','Sign out'):t('Tyhjennä demohylly','Clear demo shelf'),'wide')+(!uid?btn('reset',t('Palauta esimerkkikirjat','Restore sample books'),'wide'):''))
 document.addEventListener('click',e=>{
  let a=e.target.closest('[data-a]')?.dataset.a;if(!a)return
  if(a==='more')return $('#menu').click()
@@ -862,7 +863,7 @@ init().catch(err=>{
  stage==='SDK'?t('Supabase-kirjasto ei latautunut.','Supabase library failed to load.'):
  stage==='AUTH'?t('Istunnon tarkistus epäonnistui.','Session check failed.'):
  t('Hyllyn avaaminen epäonnistui. Jos virhe toistuu, ilmoita alla oleva koodi.','Could not open shelf. If this persists, report the code below.')
- main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.6 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
+ main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.7 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
  $('#retry').onclick=()=>location.reload()
 })
 async function exportShelf(){
