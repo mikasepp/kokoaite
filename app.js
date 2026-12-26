@@ -148,19 +148,48 @@ function login(){
  main.innerHTML='<form class="pad"><h1>'+t('Kirjaudu sisään','Sign in')+'</h1>'+field('email',t('Sähköposti','Email'),'','email','required')+field('password',t('Salasana','Password'),'','password','required')+'<button class="primary wide">'+t('Kirjaudu','Sign in')+'</button><p></p></form>'
  $('form').onsubmit=async e=>{e.preventDefault();let {error}=await db.auth.signInWithPassword(Object.fromEntries(new FormData(e.target)));if(error)$('form p').textContent=t('Kirjautuminen epäonnistui','Login failed');else location.reload()}
 }
+let stage='SDK'
 async function init(){
  if(!config.url)return draw()
  $('#menu').hidden=true
  await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2')
  db=supabase.createClient(config.url,config.key)
- let {data:{user}}=await db.auth.getUser();if(!user)return login()
- let {data,error}=await db.from('shelves').select('items,version').eq('owner',user.id).maybeSingle()
- if(error)throw error
- if(!data){let res=await db.from('shelves').insert({owner:user.id});if(res.error)throw res.error}
- uid=user.id;books=data?.items||[];version=data?.version||0;$('#menu').hidden=false
+ stage='AUTH'
+ const {data:{user},error:authError}=await db.auth.getUser()
+ if(!user){
+  if(authError&&authError.name!=='AuthSessionMissingError'&&authError.status!==401&&authError.status!==403)throw authError
+  return login()
+ }
+ async function readShelf(){
+  stage='READ'
+  const {data,error}=await db.from('shelves').select('items,version').eq('owner',user.id).limit(1)
+  if(error)throw error
+  return data[0]
+ }
+ let row=await readShelf()
+ if(!row){
+  stage='CREATE'
+  const {error}=await db.from('shelves').insert({owner:user.id})
+  if(error&&error.code!=='23505')throw error
+  row=await readShelf()
+  if(!row)throw {code:'NOT_VISIBLE'}
+ }
+ stage='VIEW'
+ if(!Array.isArray(row.items))throw {code:'ITEMS'}
+ uid=user.id;books=row.items;version=row.version;$('#menu').hidden=false
  db.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')location.reload()});draw()
 }
-init().catch(()=>main.textContent=t('Yhteys epäonnistui. Tarkista Supabase-asetukset.','Connection failed. Check Supabase settings.'))
+init().catch(err=>{
+ const code=String(err?.code||err?.status||err?.name||'NETWORK').replace(/[^a-z0-9_]/gi,'').slice(0,32)
+ const hint=['PGRST205','42P01'].includes(code)?t('Supabase ei löydä shelves-taulua. Tarkista SQL-asennus ja Data API.','Supabase cannot find shelves. Check SQL setup and Data API.'):
+ ['42501','NOT_VISIBLE'].includes(code)?t('Tarkista shelves-taulun käyttöoikeudet ja RLS-säännöt.','Check shelves permissions and RLS policies.'):
+ ['42703','PGRST204'].includes(code)?t('Hyllytaulun sarakkeet eivät vastaa sovellusta.','Check shelf columns.'):
+ stage==='SDK'?t('Supabase-kirjasto ei latautunut.','Supabase library failed to load.'):
+ stage==='AUTH'?t('Istunnon tarkistus epäonnistui.','Session check failed.'):
+ t('Hyllyn avaaminen epäonnistui. Jos virhe toistuu, ilmoita alla oleva koodi.','Could not open shelf. If this persists, report the code below.')
+ main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.1.1 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
+ $('#retry').onclick=()=>location.reload()
+})
 async function exportShelf(){
  try{
  const art=await (await fetch('art.webp')).blob()
