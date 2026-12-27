@@ -916,9 +916,10 @@ function csv(){
  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(row=>row.map(x=>'"'+x.replaceAll('"','""')+'"').join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='Kokoaite.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
 }
 $('#lang').onclick=()=>{en=!en;localStorage.koLang=en?'en':'fi';if(config.url&&!uid)login();else draw()}
-$('#menu').onclick=()=>modal('Kokoaite','<p>0.9.3 · 8bit Media</p>'+btn('stats',t('Lukutilastot','Reading stats'),'wide')+btn('authors',t('Kirjailijat','Authors'),'wide')+btn('missing',t('Täydennä kokoelmaa','Complete details'),'wide')+btn('duplicates',t('Sama ISBN','Same ISBN'),'wide')+btn('batch',t('Sarjaskannaus','Batch scan'),'wide')+(uid?btn('myProps',t('Omat ehdotukset','My proposals'),'wide')+btn('checkCatalog',t('Tarkista yhteinen luettelo','Check shared catalog'),'wide'):'')+safetyMenu()+btn('rooms',t('Omat hyllyt','My shelves'),'wide')+btn('backup',t('Lataa varmuuskopio','Download backup'),'wide')+btn('restore',t('Palauta kopio','Restore copy'),'wide')+btn('series',t('Kirjasarjat','Series'),'wide')+imageStatus()+btn('loans',t('Lainat','Loans'),'wide')+btn('language',t('Kieli · English','Language · Suomi'),'wide')+'<p>'+(uid?t('Oma kokoelma','My collection'):t('Paikallinen demo. Esimerkkikannet ja mitat ovat kuvitteellisia. Muutokset tallentuvat vain tähän selaimeen.','Local demo. Illustrative covers and sizes. Changes are saved only in this browser.'))+'</p>'+btn('html',t('Vie hylly HTML','Export shelf HTML'),'wide')+btn('csv',t('Vie CSV','Export CSV'),'wide')+btn(uid?'logout':'clear',uid?t('Kirjaudu ulos','Sign out'):t('Tyhjennä demohylly','Clear demo shelf'),'wide')+(!uid?btn('reset',t('Palauta esimerkkikirjat','Restore sample books'),'wide'):''))
+$('#menu').onclick=()=>modal('Kokoaite','<p>'+pilotLabel+' · 8bit Media</p>'+pilotMenu()+btn('stats',t('Lukutilastot','Reading stats'),'wide')+btn('authors',t('Kirjailijat','Authors'),'wide')+btn('missing',t('Täydennä kokoelmaa','Complete details'),'wide')+btn('duplicates',t('Sama ISBN','Same ISBN'),'wide')+btn('batch',t('Sarjaskannaus','Batch scan'),'wide')+(uid?btn('myProps',t('Omat ehdotukset','My proposals'),'wide')+btn('checkCatalog',t('Tarkista yhteinen luettelo','Check shared catalog'),'wide'):'')+safetyMenu()+btn('rooms',t('Omat hyllyt','My shelves'),'wide')+btn('backup',t('Lataa varmuuskopio','Download backup'),'wide')+btn('restore',t('Palauta kopio','Restore copy'),'wide')+btn('series',t('Kirjasarjat','Series'),'wide')+imageStatus()+btn('loans',t('Lainat','Loans'),'wide')+btn('language',t('Kieli · English','Language · Suomi'),'wide')+'<p>'+(uid?t('Oma kokoelma','My collection'):t('Paikallinen demo. Esimerkkikannet ja mitat ovat kuvitteellisia. Muutokset tallentuvat vain tähän selaimeen.','Local demo. Illustrative covers and sizes. Changes are saved only in this browser.'))+'</p>'+btn('html',t('Vie hylly HTML','Export shelf HTML'),'wide')+btn('csv',t('Vie CSV','Export CSV'),'wide')+btn(uid?'logout':'clear',uid?t('Kirjaudu ulos','Sign out'):t('Tyhjennä demohylly','Clear demo shelf'),'wide')+(!uid?btn('reset',t('Palauta esimerkkikirjat','Restore sample books'),'wide'):''))
 document.addEventListener('click',e=>{
  let a=e.target.closest('[data-a]')?.dataset.a;if(!a)return
+ if(pilotAction(a))return
  if(['authors','duplicates','missing'].includes(a))return catalog(a)
  if(a==='journal'||a==='again')return journal(active,a==='again')
  if(/^log[0-9]+$/.test(a))return journal(books.find(b=>b.id===+a.slice(3)))
@@ -1012,21 +1013,34 @@ document.addEventListener('click',e=>{
 function login(){
  document.documentElement.lang=en?'en':'fi';$('#lang').textContent=en?'FI':'EN'
  $('#menu').hidden=true
- main.innerHTML='<form class="pad"><h1>'+t('Kirjaudu sisään','Sign in')+'</h1>'+field('email',t('Sähköposti','Email'),'','email','required')+field('password',t('Salasana','Password'),'','password','required')+'<button class="primary wide">'+t('Kirjaudu','Sign in')+'</button><p></p></form>'
- $('form').onsubmit=async e=>{e.preventDefault();let {error}=await db.auth.signInWithPassword(Object.fromEntries(new FormData(e.target)));if(error)$('form p').textContent=t('Kirjautuminen epäonnistui','Login failed');else location.reload()}
+ main.innerHTML='<form class="pad"><strong>Kokoaite · '+pilotLabel+'</strong><p>'+t('Vain kutsutuille testaajille.','Invited testers only.')+'</p><h1>'+t('Kirjaudu sisään','Sign in')+'</h1>'+field('email',t('Sähköposti','Email'),'','email','required')+field('password',t('Salasana','Password'),'','password','required')+'<button class="primary wide">'+t('Kirjaudu','Sign in')+'</button><p role="status"></p></form><div class="pad">'+pilotButton('forgot','Unohditko salasanan?','Forgot password?')+pilotPrivacy()
+ $('form').onsubmit=async e=>{e.preventDefault();let {error}=await db.auth.signInWithPassword(Object.fromEntries(new FormData(e.target)));if(error)$('form [role=status]').textContent=t('Kirjautuminen epäonnistui','Login failed');else location.reload()}
 }
 let stage='SDK'
 async function init(){
  if(!config.url){books=unpack(books);return draw()}
  $('#menu').hidden=true
  await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2')
- db=supabase.createClient(config.url,config.key)
+ const hash=new URLSearchParams(location.hash.slice(1))
+ const isLink=['invite','recovery'].includes(hash.get('type'))||hash.has('error')||hash.has('access_token')
+ if(isLink)history.replaceState(null,'',location.pathname)
+ db=supabase.createClient(config.url,config.key,{auth:{detectSessionInUrl:false,...(isLink?{persistSession:false,storageKey:'ko-pilot-link',autoRefreshToken:false}:{})}})
+ if(isLink){
+  $('#lang').hidden=true
+  main.innerHTML='<div class="pad"><p>'+t('Jos linkki ei toimi, pyydä uusi palautuslinkki kirjautumissivulta.','If the link fails, request another from the sign-in page.')+'</p>'+pilotButton('resume','Takaisin kirjautumiseen','Back to sign in')+'</div>'
+  if(!['invite','recovery'].includes(hash.get('type'))||!hash.get('access_token')||!hash.get('refresh_token'))return
+  const {data,error}=await db.auth.setSession({access_token:hash.get('access_token'),refresh_token:hash.get('refresh_token')})
+  if(error||!data?.user)return
+  pilotUser=data.user
+  return passwordForm(true)
+ }
  stage='AUTH'
  const {data:{user},error:authError}=await db.auth.getUser()
  if(!user){
   if(authError&&authError.name!=='AuthSessionMissingError'&&authError.status!==401&&authError.status!==403)throw authError
   return login()
  }
+ pilotUser=user
  async function readShelf(){
   stage='READ'
   const {data,error}=await db.from('shelves').select('*').eq('owner',user.id).limit(1)
@@ -1045,7 +1059,9 @@ async function init(){
  if(!compatible(row.items)||(row.ko_protocol!=null&&row.ko_protocol!==73))throw {code:'FORMAT'}
  protectedShelf=row.ko_protocol===73
  uid=user.id;books=unpack(row.items);version=row.version;storageReady=row.storage_ready===true;stage='IMAGES';await restoreImages(books);if(protectedShelf)void mirrorExisting();$('#menu').hidden=false
- db.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')location.reload()});draw()
+ db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||(session?.user&&session.user.id!==uid)){dialog.close();main.replaceChildren();location.reload()}});draw()
+ if(!localStorage['welcome:'+uid])welcome()
+ pilotRpc('role').then(ok=>{pilotAdmin=ok===true}).catch(()=>{})
 }
 init().catch(err=>{
  const code=String(err?.code||err?.status||err?.name||'NETWORK').replace(/[^a-z0-9_]/gi,'').slice(0,32)
@@ -1056,7 +1072,7 @@ init().catch(err=>{
  stage==='SDK'?t('Supabase-kirjasto ei latautunut.','Supabase library failed to load.'):
  stage==='AUTH'?t('Istunnon tarkistus epäonnistui.','Session check failed.'):
  t('Hyllyn avaaminen epäonnistui. Jos virhe toistuu, ilmoita alla oleva koodi.','Could not open shelf. If this persists, report the code below.')
- main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.9.3 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
+ main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.9.3.1 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
  $('#retry').onclick=()=>location.reload()
 })
 async function exportShelf(){
