@@ -1,7 +1,7 @@
 let pilotUser, pilotAdmin=false
 const pilotButton=(a,f,e)=>btn(a,t(f,e),'wide')
 const pilotPrivacy=()=>pilotButton('privacy','Tietosuojaseloste','Privacy notice')
-const pilotLabel='BETA · 0.9.3.1'
+const pilotLabel='BETA · 0.9.3.2'
 function pilotMenu(){
  return uid?pilotButton('account','Oma tili','My account')+pilotButton('feedback','Palaute ja virheilmoitus','Feedback and bugs')+(pilotAdmin?pilotButton('manage','Pilotin hallinta','Pilot admin'):''):''
 }
