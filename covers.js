@@ -17,7 +17,7 @@ const needsCover=b=>!b.nook&&!b.cover&&!b.coverUrl&&!b.coverPath&&b.art==null
 const coverNorm=s=>String(s||'').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')
 async function coverLookup(b,signal,manual=''){
  const enc=encodeURIComponent, code=isbnKey(b.isbn), isbn=!manual&&/^97[89]\d{10}$/.test(code)?code:''
- const query=manual||b.title, hits=[]
+ const query=manual?manual.title:b.title, author=manual?manual.author:b.author, hits=[]
  let editionWork='',fromLanguage=''
  const get=async url=>{
   const r=await fetch(url,{signal:AbortSignal.any([signal,AbortSignal.timeout(8500)]),referrerPolicy:'no-referrer'})
@@ -37,14 +37,17 @@ async function coverLookup(b,signal,manual=''){
  }
  async function search(byId){
   const q=enc(byId?isbn:query)
+  const finnaType=byId?'ISN':manual&&author?(query?'AllFields':'Author'):'Title'
+  const finnaQuery=manual&&author?enc([query,author].filter(Boolean).join(' ')):q
+  const googleQuery=byId?'isbn:'+isbn:[query&&'intitle:'+query,author&&'inauthor:'+author].filter(Boolean).join(' ')
   const tasks=[
-   get('https://api.finna.fi/v1/search?limit=5&type='+(byId?'ISN':'Title')+'&lookfor='+q+['title','images','isbns','languages','publishers','year','nonPresenterAuthors','formats'].map(k=>'&field[]='+k).join('')).then(data=>{
+   get('https://api.finna.fi/v1/search?limit=5&type='+finnaType+'&lookfor='+finnaQuery+['title','images','isbns','languages','publishers','year','nonPresenterAuthors','formats'].map(k=>'&field[]='+k).join('')).then(data=>{
     for(const r of data.records||[]){
      const f=JSON.stringify(r.formats)
      offer({source:'Finna',ids:r.isbns||[],title:r.title,author:r.nonPresenterAuthors?.[0]?.name,language:r.languages?.length===1?r.languages[0]:'',publisher:r.publishers?.[0],year:r.year,format:/audiobook|äänikirja/i.test(f)?'audio':/ebook|e-kirja/i.test(f)?'ebook':'',url:r.images?.[0]?.startsWith('/Cover/')?'https://api.finna.fi'+r.images[0]:''})
     }
    }),
-   get('https://www.googleapis.com/books/v1/volumes?maxResults=5&q='+enc(byId?'isbn:'+isbn:'intitle:'+query+(!manual&&b.author?' inauthor:'+b.author:''))).then(data=>{
+   get('https://www.googleapis.com/books/v1/volumes?maxResults=5&q='+enc(googleQuery)).then(data=>{
     for(const item of data.items||[]){
      const r=item.volumeInfo
      offer({source:'Google Books',ids:(r.industryIdentifiers||[]).map(i=>i.identifier),title:r.title,author:r.authors?.join(', '),language:r.language,publisher:r.publisher,year:r.publishedDate?.slice(0,4),url:r.imageLinks?.thumbnail?.replace(/^http:/,'https:')})
@@ -58,7 +61,7 @@ async function coverLookup(b,signal,manual=''){
    }
    for(const id of (r.covers||[]).slice(0,3))if(id>0)offer({source:'Open Library',ids:[...(r.isbn_13||[]),...(r.isbn_10||[])],title:r.title,language:r.languages?.length===1?r.languages[0].key?.split('/').pop():'',publisher:r.publishers?.[0],work:/^\/works\/OL\d+W$/.test(work)?work:'',url:'https://covers.openlibrary.org/b/id/'+Number(id)+'-L.jpg?default=false'})
   }))
-  else tasks.push(get('https://openlibrary.org/search.json?limit=5&fields=title,author_name,cover_i&title='+q+(!manual&&b.author?'&author='+enc(b.author):'')).then(data=>{
+  else tasks.push(get('https://openlibrary.org/search.json?limit=5&fields=title,author_name,cover_i'+(query?'&title='+q:'')+(author?'&author='+enc(author):'')).then(data=>{
    for(const r of data.docs||[])if(r.cover_i>0)offer({source:'Open Library',ids:[],title:r.title,author:r.author_name?.join(', '),url:'https://covers.openlibrary.org/b/id/'+Number(r.cover_i)+'-L.jpg?default=false'})
   }))
   return (await Promise.allSettled(tasks)).some(x=>x.status==='rejected')
@@ -75,7 +78,7 @@ async function coverLookup(b,signal,manual=''){
  const seen=new Set()
  return {failed,hits:hits.sort((a,b)=>b.score-a.score).filter(x=>!seen.has(x.url)&&seen.add(x.url))}
 }
-function coverBatch(){
+function coverBatch(single=null){
  const owner=uid,base=books,key='koCoverSkip:'+(owner||'demo')
  const pending=base.filter(needsCover)
  let skipped=new Set(JSON.parse(localStorage.getItem(key)||'[]').filter(id=>pending.some(b=>b.id===id)))
@@ -97,7 +100,7 @@ function coverBatch(){
   counter.textContent=index+' / '+queue.length+' · '+t('Ohitettu','Skipped')+' '+skipped.size
   run.textContent=running&&!paused?t('Tauko','Pause'):index?t('Jatka hakua','Resume'):t('Hae puuttuvat kannet','Find missing covers')
   run.disabled=index>=queue.length||running&&paused
-  reset.hidden=!skipped.size||running
+  reset.hidden=!!single||!skipped.size||running
   exact.disabled=!rows.some(r=>r.choice?.safe&&r.loaded&&!r.skip)
   commit.disabled=!n||!!busy
   commit.textContent=t('Tallenna valitut','Save selected')+' · '+n
@@ -109,7 +112,7 @@ function coverBatch(){
    (x?'<div style="display:flex;gap:12px;margin:10px 0"><img width="86" height="126" style="object-fit:contain" referrerpolicy="no-referrer" alt=""><div><b>'+t('Tarkistetaan…','Checking…')+'</b><br><small>'+esc([x.source,x.title,x.author,x.language||t('Kieli tuntematon','Language unknown'),x.publisher,x.year,x.format].filter(Boolean).join(' · '))+'</small></div></div>':
    '<p>'+t('Ei kansiehdotusta','No cover found')+'</p>')+
    (r.failed?'<small>'+t('Osa lähteistä ei vastannut.','Some sources unavailable.')+'</small>':'')+
-   '<div class="row"><button disabled>'+t('Hyväksy','Accept')+'</button><button>'+t('Vaihda','Next')+' '+(x?r.i+1:0)+'/'+hits.length+'</button></div><div class="row"><button>'+t('Ohita','Skip')+'</button><button>'+t('Hae nimellä','Search title')+'</button></div>'
+   '<div class="row"><button disabled>'+t('Hyväksy','Accept')+'</button><button>'+t('Vaihda','Next')+' '+(x?r.i+1:0)+'/'+hits.length+'</button></div><div class="row"><button>'+t('Ohita','Skip')+'</button><button>'+t('Hae käsin','Manual search')+'</button></div>'
   const [yes,next,skip,find]=el.querySelectorAll('button')
   r.mark=on=>{r.selected=on;yes.className=on?'primary':'';yes.textContent=on?t('✓ Valittu','✓ Selected'):t('Hyväksy','Accept')}
   if(x){
@@ -128,17 +131,34 @@ function coverBatch(){
   next.disabled=hits.length<2
   next.onclick=()=>{r.i=(r.i+1)%hits.length;paint(r)}
   skip.onclick=()=>{r.skip=true;r.selected=false;el.remove();skipped.add(b.id);localStorage.setItem(key,JSON.stringify([...skipped]));update()}
-  find.onclick=async()=>{
-   const q=prompt(t('Kirjan nimi','Book title'),b.title)?.trim()
-   if(!q)return
-   busy++;el.inert=true;update()
-   try{
-    const result=await coverLookup(b,controller.signal,q)
-    if(!live())return
-    if(result.hits.length){r.hits=result.hits;r.failed=result.failed;r.i=0;paint(r)}
-    else alert(t('Kansia ei löytynyt.','No covers found.'))
-   }finally{busy--;el.inert=false;update()}
+  find.onclick=()=>{
+   const existing=el.querySelector('form')
+   if(existing){existing.remove();return}
+   const form=document.createElement('form')
+   form.innerHTML=field('title',t('Kirjan nimi','Book title'),r.query?.title??b.title)+
+    field('author',t('Kirjailija','Author'),r.query?.author??b.author)+
+    '<small>'+t('Voit jättää toisen kentän tyhjäksi. Haku ei muuta kirjan tietoja.','Either field can be left blank. Search does not edit your book.')+'</small><button class="wide primary">'+t('Hae kansia','Search covers')+'</button><p role="status"></p>'
+   el.append(form)
+   const status=form.querySelector('p')
+   form.onsubmit=async e=>{
+    e.preventDefault()
+    const title=form.elements.title.value.trim(),author=form.elements.author.value.trim()
+    if(!title&&!author){status.textContent=t('Anna nimi tai kirjailija.','Enter a title or author.');return}
+    r.query={title,author}
+    busy++;el.inert=true;update()
+    status.textContent=t('Haetaan…','Searching…')
+    try{
+     const result=await coverLookup(b,controller.signal,r.query)
+     if(!live())return
+     if(result.hits.length){
+      const urls=new Set(result.hits.map(x=>x.url))
+      r.hits=[...result.hits,...r.hits.filter(x=>!urls.has(x.url))]
+      r.failed=result.failed;r.i=0;paint(r)
+     }else status.textContent=result.failed?t('Osa lähteistä ei vastannut. Kokeile uudelleen.','Some sources unavailable. Try again.'):t('Ei osumia. Kokeile toista hakua.','No results. Try another search.')
+    }finally{busy--;el.inert=false;update()}
+   }
   }
+  if(single){skip.hidden=true;if(!r.query)find.click()}
   update()
  }
  reset.onclick=()=>{queue.push(...pending.filter(b=>skipped.has(b.id)));skipped.clear();localStorage.removeItem(key);update()}
@@ -179,6 +199,14 @@ function coverBatch(){
   dialog.inert=true
   try{if(await save(next))alert(t('Tallennettu kansia: ','Saved covers: ')+accepted.size)}
   finally{dialog.inert=false;update()}
+ }
+ if(single){
+  const el=document.createElement('article')
+  root.append(el)
+  const r={b:single,el,hits:[],i:0}
+  rows.push(r);paint(r)
+  run.hidden=exact.hidden=counter.hidden=true
+  el.querySelectorAll('button')[2].hidden=true
  }
  update()
 }

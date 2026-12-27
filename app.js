@@ -250,7 +250,7 @@ function show(b,details=false){
  '<div class="rating" role="group" aria-label="'+t('Oma arvio','My rating')+'">'+[1,2,3,4,5].map(i=>'<button aria-label="'+i+'/5" aria-pressed="'+(rating===i)+'" data-a="rate'+i+'">'+(i<=rating?'★':'☆')+'</button>').join('')+'</div></div>'+
  (uid?btn('suggestCatalog',t('Ehdota luetteloon','Suggest details'),'wide'):'')+
  btn('journal',t('Lukupäiväkirja','Reading journal')+' · '+progressOf(b),'wide')+
- editionInfo(b)+grDetails(b)+(rating%1?'<p>'+rating+' / 5</p>':'')+
+ (needsCover(b)?btn('cvSingle',t('Hae kansi käsin','Search for a cover'),'wide'):'')+editionInfo(b)+grDetails(b)+(rating%1?'<p>'+rating+' / 5</p>':'')+
  (b.review?'<details><summary>'+(b.goodreads?.Spoiler?t('Juonipaljastus','Spoiler'):t('Oma arvio','Review'))+'</summary><p style="white-space:pre-wrap">'+esc(b.review)+'</p></details>':'')+
  '<div class="tools">'+btn('edit',t('Muokkaa','Edit'))+(b.wish?btn('own',t('Siirrä hyllyyn','Move to shelf')):(!copiesOf(b)&&!b.loan?btn('own',t('Merkitse omaksi','Mark owned')):btn('loan',b.loan?t('Palauta','Return'):t('Lainaa','Lend'))))+btn('enrich',t('Täydennä','Compare'),'primary')+'</div>'+
  (b.description?'<details><summary>'+t('Kirjan kuvaus','Description')+'</summary><p>'+esc(b.description)+'</p></details>':'')+
@@ -942,6 +942,7 @@ $('#lang').onclick=()=>{en=!en;localStorage.koLang=en?'en':'fi';if(config.url&&!
 $('#menu').onclick=()=>modal('Kokoaite','<p>'+pilotLabel+' · 8bit Media</p>'+pilotMenu()+btn('grImport',t('Tuo Goodreadsista','Import Goodreads'),'wide')+btn('stats',t('Lukutilastot','Reading stats'),'wide')+btn('authors',t('Kirjailijat','Authors'),'wide')+btn('missing',t('Täydennä kokoelmaa','Complete details'),'wide')+btn('duplicates',t('Sama ISBN','Same ISBN'),'wide')+btn('batch',t('Sarjaskannaus','Batch scan'),'wide')+(uid?btn('myProps',t('Omat ehdotukset','My proposals'),'wide')+btn('checkCatalog',t('Tarkista yhteinen luettelo','Check shared catalog'),'wide'):'')+safetyMenu()+btn('rooms',t('Omat hyllyt','My shelves'),'wide')+btn('backup',t('Lataa varmuuskopio','Download backup'),'wide')+btn('restore',t('Palauta kopio','Restore copy'),'wide')+btn('series',t('Kirjasarjat','Series'),'wide')+imageStatus()+btn('loans',t('Lainat','Loans'),'wide')+btn('language',t('Kieli · English','Language · Suomi'),'wide')+'<p>'+(uid?t('Oma kokoelma','My collection'):t('Paikallinen demo. Esimerkkikannet ja mitat ovat kuvitteellisia. Muutokset tallentuvat vain tähän selaimeen.','Local demo. Illustrative covers and sizes. Changes are saved only in this browser.'))+'</p>'+btn('html',t('Vie hylly HTML','Export shelf HTML'),'wide')+btn('csv',t('Vie CSV','Export CSV'),'wide')+btn(uid?'logout':'clear',uid?t('Kirjaudu ulos','Sign out'):t('Tyhjennä demohylly','Clear demo shelf'),'wide')+(!uid?btn('reset',t('Palauta esimerkkikirjat','Restore sample books'),'wide'):''))
 document.addEventListener('click',e=>{
  let a=e.target.closest('[data-a]')?.dataset.a;if(!a)return
+ if(a==='cvSingle')return coverBatch(active)
  if(a==='cvBatch')return coverBatch()
  if(a==='grImport')return grImport()
  if(pilotAction(a))return
@@ -1101,7 +1102,7 @@ init().catch(err=>{
  stage==='SDK'?t('Supabase-kirjasto ei latautunut.','Supabase library failed to load.'):
  stage==='AUTH'?t('Istunnon tarkistus epäonnistui.','Session check failed.'):
  t('Hyllyn avaaminen epäonnistui. Jos virhe toistuu, ilmoita alla oleva koodi.','Could not open shelf. If this persists, report the code below.')
- main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.9.3.5 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
+ main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.9.3.6 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
  $('#retry').onclick=()=>location.reload()
 })
 async function exportShelf(){
