@@ -242,6 +242,7 @@ function show(b,details=false){
  (b.nook?'':'<div class="details"><h2>'+esc(byline(b.author))+'</h2><strong>'+esc([seriesLabel(b).series,seriesLabel(b).part&&t('Osa ','Part ')+seriesLabel(b).part].filter(Boolean).join(' · '))+'</strong><div class="tags">'+bits.filter(Boolean).map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>'+
  '<div class="row">'+btn('read',b.read?t('✓ Luettu · Muokkaa','✓ Read · Edit'):t('Merkitse luetuksi','Mark read'),b.read?'on':'')+
  '<div class="rating" role="group" aria-label="'+t('Oma arvio','My rating')+'">'+[1,2,3,4,5].map(i=>'<button aria-label="'+i+'/5" aria-pressed="'+(rating===i)+'" data-a="rate'+i+'">'+(i<=rating?'★':'☆')+'</button>').join('')+'</div></div>'+
+ (uid?btn('suggestCatalog',t('Ehdota luetteloon','Suggest details'),'wide'):'')+
  btn('journal',t('Lukupäiväkirja','Reading journal')+' · '+progressOf(b),'wide')+
  (b.review?'<p>'+esc(b.review)+'</p>':'')+
  '<div class="tools">'+btn('edit',t('Muokkaa','Edit'))+(b.wish?btn('own',t('Siirrä hyllyyn','Move to shelf')):btn('loan',b.loan?t('Palauta','Return'):t('Lainaa','Lend')))+btn('enrich',t('Täydennä','Compare'),'primary')+'</div>'+
@@ -915,7 +916,7 @@ function csv(){
  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(row=>row.map(x=>'"'+x.replaceAll('"','""')+'"').join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='Kokoaite.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
 }
 $('#lang').onclick=()=>{en=!en;localStorage.koLang=en?'en':'fi';if(config.url&&!uid)login();else draw()}
-$('#menu').onclick=()=>modal('Kokoaite','<p>0.9.2 · 8bit Media</p>'+btn('stats',t('Lukutilastot','Reading stats'),'wide')+btn('authors',t('Kirjailijat','Authors'),'wide')+btn('missing',t('Täydennä kokoelmaa','Complete details'),'wide')+btn('duplicates',t('Sama ISBN','Same ISBN'),'wide')+btn('batch',t('Sarjaskannaus','Batch scan'),'wide')+(uid?btn('checkCatalog',t('Tarkista yhteinen luettelo','Check shared catalog'),'wide'):'')+safetyMenu()+btn('rooms',t('Omat hyllyt','My shelves'),'wide')+btn('backup',t('Lataa varmuuskopio','Download backup'),'wide')+btn('restore',t('Palauta kopio','Restore copy'),'wide')+btn('series',t('Kirjasarjat','Series'),'wide')+imageStatus()+btn('loans',t('Lainat','Loans'),'wide')+btn('language',t('Kieli · English','Language · Suomi'),'wide')+'<p>'+(uid?t('Oma kokoelma','My collection'):t('Paikallinen demo. Esimerkkikannet ja mitat ovat kuvitteellisia. Muutokset tallentuvat vain tähän selaimeen.','Local demo. Illustrative covers and sizes. Changes are saved only in this browser.'))+'</p>'+btn('html',t('Vie hylly HTML','Export shelf HTML'),'wide')+btn('csv',t('Vie CSV','Export CSV'),'wide')+btn(uid?'logout':'clear',uid?t('Kirjaudu ulos','Sign out'):t('Tyhjennä demohylly','Clear demo shelf'),'wide')+(!uid?btn('reset',t('Palauta esimerkkikirjat','Restore sample books'),'wide'):''))
+$('#menu').onclick=()=>modal('Kokoaite','<p>0.9.3 · 8bit Media</p>'+btn('stats',t('Lukutilastot','Reading stats'),'wide')+btn('authors',t('Kirjailijat','Authors'),'wide')+btn('missing',t('Täydennä kokoelmaa','Complete details'),'wide')+btn('duplicates',t('Sama ISBN','Same ISBN'),'wide')+btn('batch',t('Sarjaskannaus','Batch scan'),'wide')+(uid?btn('myProps',t('Omat ehdotukset','My proposals'),'wide')+btn('checkCatalog',t('Tarkista yhteinen luettelo','Check shared catalog'),'wide'):'')+safetyMenu()+btn('rooms',t('Omat hyllyt','My shelves'),'wide')+btn('backup',t('Lataa varmuuskopio','Download backup'),'wide')+btn('restore',t('Palauta kopio','Restore copy'),'wide')+btn('series',t('Kirjasarjat','Series'),'wide')+imageStatus()+btn('loans',t('Lainat','Loans'),'wide')+btn('language',t('Kieli · English','Language · Suomi'),'wide')+'<p>'+(uid?t('Oma kokoelma','My collection'):t('Paikallinen demo. Esimerkkikannet ja mitat ovat kuvitteellisia. Muutokset tallentuvat vain tähän selaimeen.','Local demo. Illustrative covers and sizes. Changes are saved only in this browser.'))+'</p>'+btn('html',t('Vie hylly HTML','Export shelf HTML'),'wide')+btn('csv',t('Vie CSV','Export CSV'),'wide')+btn(uid?'logout':'clear',uid?t('Kirjaudu ulos','Sign out'):t('Tyhjennä demohylly','Clear demo shelf'),'wide')+(!uid?btn('reset',t('Palauta esimerkkikirjat','Restore sample books'),'wide'):''))
 document.addEventListener('click',e=>{
  let a=e.target.closest('[data-a]')?.dataset.a;if(!a)return
  if(['authors','duplicates','missing'].includes(a))return catalog(a)
@@ -934,6 +935,8 @@ document.addEventListener('click',e=>{
   const b=books.find(x=>x.id===+gap[1]),series=seriesLabel(b).series
   return edit({...fresh(),series,author:b.author,part:gap[2],title:series+' · '+gap[2],...guideBook(b,+gap[2]),wish:true})
  }
+ if(a==='suggestCatalog')return propose(active)
+ if(a==='myProps'||a==='reviewProps')return proposals(a==='reviewProps')
  if(a==='checkCatalog'){
   const button=e.target.closest('button')
   button.disabled=true
@@ -1053,7 +1056,7 @@ init().catch(err=>{
  stage==='SDK'?t('Supabase-kirjasto ei latautunut.','Supabase library failed to load.'):
  stage==='AUTH'?t('Istunnon tarkistus epäonnistui.','Session check failed.'):
  t('Hyllyn avaaminen epäonnistui. Jos virhe toistuu, ilmoita alla oleva koodi.','Could not open shelf. If this persists, report the code below.')
- main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.9.2 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
+ main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.9.3 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
  $('#retry').onclick=()=>location.reload()
 })
 async function exportShelf(){
@@ -1307,4 +1310,90 @@ async function findVolumes(button,b){
   if(!out.children.length)out.textContent=t('Finnasta ei löytynyt muita ehdotuksia.','No other suggestions from Finna.')
  }catch{out.textContent=t('Finna-haku epäonnistui.','Finna search failed.')}
  finally{button.disabled=false}
+}
+
+function proposalLabels(){
+ return {title:t('Nimi','Title'),author:t('Kirjailija','Author'),series:t('Sarja','Series'),part:t('Osa','Volume'),pages:t('Sivuja','Pages'),genre:'Genre',binding:t('Sidos','Binding'),published:t('Julkaisupäivä','Publication date')}
+}
+function catalogValue(k,v){
+ if(!v)return '–'
+ if(k==='binding')return v==='hard'?t('Kovakantinen','Hardcover'):t('Pehmeäkantinen','Paperback')
+ return esc(k==='published'?dateText(v):v)
+}
+async function proposalCall(args){
+ const {data,error}=await db.rpc('ko_proposals',args)
+ if(error)throw error
+ return data
+}
+function proposalError(e){
+ const msg=e.message||''
+ if(e.code==='23505')return t('Tästä painoksesta on jo oma avoin ehdotus.','You already have a pending proposal for this edition.')
+ if(msg.includes('KO_ISBN'))return t('Tarkista ISBN kirjan tiedoista.','Check the ISBN in the book details.')
+ if(msg.includes('KO_STALE'))return t('Tiedot ovat muuttuneet. Avaa näkymä uudelleen.','Data changed. Reopen this view.')
+ if(msg.includes('KO_LIMIT'))return t('Sinulla on jo 30 avointa ehdotusta.','You have 30 pending proposals.')
+ if(msg.includes('KO_FORMAT')||e.code==='22008')return t('Tarkista nimi, päivämäärä ja numerot. Osa vaatii sarjan nimen.','Check title, date and numbers. Volume requires a series.')
+ return t('Ehdotuspalvelu ei vastaa. Tarkista yhteys ja 0.9.3-asennus.','Proposals unavailable. Check connection and 0.9.3 setup.')
+}
+async function propose(b){
+ const isbn=isbnKey(b.isbn)
+ modal(t('Ehdota luetteloon','Suggest details'),'<section id="prop" aria-live="polite"></section>')
+ const root=$('#prop')
+ if(!/^97[89]\d{10}$/.test(isbn))return root.textContent=t('Lisää ensin ISBN kirjan tietoihin.','First add the ISBN to your book.')
+ root.textContent=t('Tarkistetaan painosta…','Checking edition…')
+ let base
+ try{base=await proposalCall({action:'inspect',code_in:isbn})}catch(e){root.textContent=proposalError(e);return}
+ if(!root.isConnected)return
+ const labels=proposalLabels(),values=seriesLabel(b)
+ root.innerHTML='<strong>'+(base.title?t('Korjaus','Correction'):t('Uusi painos','New edition'))+' · '+isbn+'</strong><p>'+t('Valitse ja tarkista tiedot. ISBN ja rastitetut kentät julkaistaan hyväksynnän jälkeen. Älä lisää yksityisiä tietoja.','Check the fields to share. ISBN and selected details become public after approval. Keep personal information out.')+'</p><form id="proposal">'+Object.entries(labels).map(([k,label])=>{
+  const v=values[k]||base[k]||''
+  const input=k==='binding'?'<select name="binding">'+options({'':'–',hard:catalogValue(k,'hard'),soft:catalogValue(k,'soft')},v)+'</select>':'<input maxlength="300" name="'+k+'" value="'+esc(v)+'" type="'+(k==='published'?'date':['pages','part'].includes(k)?'number':'text')+'">'
+  return '<div style="padding:10px 0;border-top:1px solid #dedacc"><label style="display:flex;align-items:center;gap:10px"><input style="width:22px;height:22px" type="checkbox" name="share" value="'+k+'">'+label+'</label><small>'+t('Luettelossa','Catalog')+' · '+catalogValue(k,base[k])+'</small>'+input+'</div>'
+ }).join('')+'<p role="alert"></p><button class="wide primary">'+t('Lähetä tarkistettavaksi','Submit for review')+'</button></form>'
+ const f=$('#proposal')
+ f.onsubmit=async e=>{
+  e.preventDefault()
+  const data=new FormData(f),changes={},error=f.querySelector('p'),submit=f.querySelector('button')
+  for(const k of data.getAll('share')){
+   const v=data.get(k).trim()
+   if(!v||v===base[k])return error.textContent=labels[k]+t(' · Anna uusi arvo tai poista valinta.',' · Change or uncheck this field.')
+   changes[k]=v
+  }
+  if(!base.title&&!changes.title)return error.textContent=t('Valitse myös nimi.','Include the title.')
+  if(!Object.keys(changes).length)return error.textContent=t('Valitse vähintään yksi tieto.','Select at least one field.')
+  submit.disabled=true
+  try{
+   await proposalCall({action:'submit',code_in:isbn,baseline:base,changes})
+   root.innerHTML='<p>'+t('Ehdotus lähetetty. Oma kirjasi säilyi ennallaan.','Submitted. Your book is unchanged.')+'</p>'+btn('myProps',t('Omat ehdotukset','My proposals'),'wide')
+  }catch(e){error.textContent=proposalError(e);submit.disabled=false}
+ }
+}
+async function proposals(queue=false){
+ const mine=t('Omat ehdotukset','My proposals'),review=t('Tarkistusjono','Review queue')
+ modal(queue?review:mine,'<section id="prop"></section>')
+ const root=$('#prop')
+ root.textContent=t('Ladataan…','Loading…')
+ try{
+  const {admin,rows}=await proposalCall({action:queue?'queue':'mine'})
+  if(!root.isConnected)return
+  const labels=proposalLabels(),states={pending:t('Odottaa','Pending'),withdrawn:t('Peruttu','Withdrawn'),approved:t('Hyväksytty','Approved'),rejected:t('Hylätty','Rejected')}
+  root.innerHTML=(admin?btn(queue?'myProps':'reviewProps',queue?mine:review,'wide'):'')+(rows.length?'':'<p>'+t('Ei ehdotuksia. Avaa kirja ja valitse Ehdota luetteloon.','No proposals. Open a book and choose Suggest details.')+'</p>')
+  for(const r of rows){
+   const el=document.createElement('article')
+   el.style.cssText='padding:14px 0;border-bottom:1px solid #d5cfbf;overflow-wrap:anywhere'
+   el.innerHTML='<strong>'+esc(r.original.title||r.patch.title)+'</strong><br><small>'+esc(r.isbn)+' · '+states[r.state]+'</small>'+Object.entries(r.patch).map(([k,v])=>'<p>'+labels[k]+' · '+catalogValue(k,r.original[k])+' → <b>'+catalogValue(k,v)+'</b></p>').join('')
+   root.append(el)
+   if(r.state!=='pending')continue
+   for(const [action,label] of queue?[['approve',t('Hyväksy','Approve')],['reject',t('Hylkää','Reject')]]:[['withdraw',t('Peru ehdotus','Withdraw')]]){
+    const button=document.createElement('button')
+    button.textContent=label
+    button.onclick=async()=>{
+     if(!confirm(label+' · '+r.isbn+'?'))return
+     button.disabled=true
+     try{await proposalCall({action,proposal_id:r.id});if(root.isConnected&&dialog.open)proposals(queue)}
+     catch(e){alert(proposalError(e));button.disabled=false}
+    }
+    el.append(button)
+   }
+  }
+ }catch(e){root.textContent=proposalError(e)}
 }
