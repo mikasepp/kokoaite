@@ -1,0 +1,35 @@
+import {readFileSync,writeFileSync,copyFileSync,mkdirSync,rmSync} from 'node:fs'
+import {execFileSync} from 'node:child_process'
+import {fileURLToPath} from 'node:url'
+process.chdir(fileURLToPath(new URL('.',import.meta.url)))
+const read = file => readFileSync(file,'utf8')
+const write = (file,data) => writeFileSync('dist/'+file,data)
+const {CF_PAGES_BRANCH:branch,KO_TEST_URL:url,KO_TEST_KEY:key} = process.env
+if (!branch) throw Error('Missing CF_PAGES_BRANCH')
+const preview = branch !== 'main'
+const production = read('config.js')
+if(preview && (!/^https:\/\/[a-z]{20}\.supabase\.co$/.test(url||'') ||
+   production.includes(url) || !/^sb_publishable_[\w-]{20,}$/.test(key||'') || production.includes(key)))
+  throw Error('Preview requires a separate KO_TEST_URL and KO_TEST_KEY (publishable)')
+for(const file of ['app.js','world.js','config.js']) execFileSync(process.execPath,['--check',file])
+rmSync('dist',{recursive:true,force:true})
+mkdirSync('dist')
+for(const file of ['icon.png','art.webp','world.js','style.css']) copyFileSync(file,'dist/'+file)
+write('config.js',preview ? 'const config='+JSON.stringify({url,key}) : production)
+write('app.js',read('app.js').replaceAll('0.7.3 · ',preview?'0.7.4 BETA · ':'0.7.4 · '))
+const manifest = JSON.parse(read('manifest.webmanifest'))
+if(preview) manifest.name=manifest.short_name='Kokoaite BETA'
+write('manifest.webmanifest',JSON.stringify(manifest))
+let page=read('index.html').replace(/app\.js\?v=073/g,'app.js?v=074')
+if(preview) page=page.replaceAll('Kokoaite','Kokoaite BETA').replace('<body>', '<body><div style="background:#103e31;color:white;text-align:center;padding:5px">BETA · Testiympäristö / Test environment</div>')
+write('index.html',page)
+write('_headers',`/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(self), accelerometer=(self), gyroscope=(self), microphone=(), geolocation=()
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex, nofollow
+`)
+console.log('Kokoaite 0.7.4',preview?'preview':'production')
