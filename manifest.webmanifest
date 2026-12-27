@@ -1,1 +1,1 @@
-{"name":"Kokoaite","short_name":"Kokoaite","start_url":"./","display":"standalone","theme_color":"#103e31","background_color":"#faf7ef","icons":[{"src":"icon.png","sizes":"512x512","type":"image/png"}]}
+{"name":"Kokoaite","short_name":"Kokoaite","start_url":"./","display":"standalone","theme_color":"#103e31","background_color":"#faf7ef","icons":[{"src":"icon.png?v=lehto","sizes":"512x512","type":"image/png"}]}
