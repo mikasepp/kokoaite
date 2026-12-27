@@ -826,13 +826,30 @@ function add(){
  $('#lookup').onsubmit=e=>{e.preventDefault();lookup($('#lookup input').value.trim())}
 }
 let results=[]
+async function sharedBooks(query){
+ if(!uid||!db)return null
+ const q=query.trim(),digits=q.replace(/[-\s]/g,'')
+ const key=/^(\d{13}|\d{9}[\dX])$/i.test(digits)?isbnKey(digits):q
+ try{
+  const {data,error}=await db.rpc('ko_catalog_search',{p_q:key}).abortSignal(AbortSignal.timeout(2500))
+  if(error||!Array.isArray(data))return null
+  return data.filter(r=>r.title&&/^97[89]\d{10}$/.test(r.isbn)).map(r=>{
+   const hit={source:'Kokoaite',title:r.title,isbn:r.isbn}
+   for(const k of ['series','part','binding','pages','genre','author'])if(r[k])hit[k]=r[k]
+   if(r.published)hit.year=r.published.slice(0,4)
+   return hit
+  })
+ }catch{return null}
+}
 async function searchBooks(q){
+ const shared=await sharedBooks(q)
+
  const isbn=q.replace(/[- ]/g,''),code=/^(\d{13}|\d{9}[\dX])$/i.test(isbn)
  const json=async url=>{let r=await fetch(url,{signal:AbortSignal.timeout(9000)});if(!r.ok)throw Error();return r.json()}
  let hits=await Promise.allSettled([
  json('https://api.finna.fi/v1/search?limit=8&filter[]=~format%3A%220%2FBook%2F%22&type='+(code?'ISN':'Title')+'&lookfor='+encodeURIComponent(code?isbn:q)+'&field[]=title&field[]=nonPresenterAuthors&field[]=year&field[]=isbns&field[]=summary&field[]=physicalDescriptions&field[]=series').then(r=>r.records.map(x=>({...seriesInfo(x),title:x.title,author:x.nonPresenterAuthors?.[0]?.name||x.primaryAuthors?.[0]?.name,year:x.year,isbn:code?isbn:x.isbns?.[0],description:x.summary?.[0],pages:x.physicalDescriptions?.[0]?.match(/(\d+) s/)?.[1],source:'Finna'}))),
  json('https://openlibrary.org/search.json?limit=8&fields=title,author_name,first_publish_year,isbn,number_of_pages_median&'+(code?'isbn=':'title=')+encodeURIComponent(code?isbn:q)).then(r=>r.docs.map(x=>({title:x.title,author:x.author_name?.join(', '),isbn:code?isbn:'',source:'Open Library'})))])
- return hits.flatMap(r=>r.value||[]).filter(x=>x.title)
+ return [...(shared||[]),...hits.flatMap(r=>r.value||[]).filter(x=>x.title)]
 }
 let searchId=0
 async function lookup(q){
@@ -898,7 +915,7 @@ function csv(){
  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(row=>row.map(x=>'"'+x.replaceAll('"','""')+'"').join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='Kokoaite.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
 }
 $('#lang').onclick=()=>{en=!en;localStorage.koLang=en?'en':'fi';if(config.url&&!uid)login();else draw()}
-$('#menu').onclick=()=>modal('Kokoaite','<p>0.9.1 · 8bit Media</p>'+btn('stats',t('Lukutilastot','Reading stats'),'wide')+btn('authors',t('Kirjailijat','Authors'),'wide')+btn('missing',t('Täydennä kokoelmaa','Complete details'),'wide')+btn('duplicates',t('Sama ISBN','Same ISBN'),'wide')+btn('batch',t('Sarjaskannaus','Batch scan'),'wide')+safetyMenu()+btn('rooms',t('Omat hyllyt','My shelves'),'wide')+btn('backup',t('Lataa varmuuskopio','Download backup'),'wide')+btn('restore',t('Palauta kopio','Restore copy'),'wide')+btn('series',t('Kirjasarjat','Series'),'wide')+imageStatus()+btn('loans',t('Lainat','Loans'),'wide')+btn('language',t('Kieli · English','Language · Suomi'),'wide')+'<p>'+(uid?t('Oma kokoelma','My collection'):t('Paikallinen demo. Esimerkkikannet ja mitat ovat kuvitteellisia. Muutokset tallentuvat vain tähän selaimeen.','Local demo. Illustrative covers and sizes. Changes are saved only in this browser.'))+'</p>'+btn('html',t('Vie hylly HTML','Export shelf HTML'),'wide')+btn('csv',t('Vie CSV','Export CSV'),'wide')+btn(uid?'logout':'clear',uid?t('Kirjaudu ulos','Sign out'):t('Tyhjennä demohylly','Clear demo shelf'),'wide')+(!uid?btn('reset',t('Palauta esimerkkikirjat','Restore sample books'),'wide'):''))
+$('#menu').onclick=()=>modal('Kokoaite','<p>0.9.2 · 8bit Media</p>'+btn('stats',t('Lukutilastot','Reading stats'),'wide')+btn('authors',t('Kirjailijat','Authors'),'wide')+btn('missing',t('Täydennä kokoelmaa','Complete details'),'wide')+btn('duplicates',t('Sama ISBN','Same ISBN'),'wide')+btn('batch',t('Sarjaskannaus','Batch scan'),'wide')+(uid?btn('checkCatalog',t('Tarkista yhteinen luettelo','Check shared catalog'),'wide'):'')+safetyMenu()+btn('rooms',t('Omat hyllyt','My shelves'),'wide')+btn('backup',t('Lataa varmuuskopio','Download backup'),'wide')+btn('restore',t('Palauta kopio','Restore copy'),'wide')+btn('series',t('Kirjasarjat','Series'),'wide')+imageStatus()+btn('loans',t('Lainat','Loans'),'wide')+btn('language',t('Kieli · English','Language · Suomi'),'wide')+'<p>'+(uid?t('Oma kokoelma','My collection'):t('Paikallinen demo. Esimerkkikannet ja mitat ovat kuvitteellisia. Muutokset tallentuvat vain tähän selaimeen.','Local demo. Illustrative covers and sizes. Changes are saved only in this browser.'))+'</p>'+btn('html',t('Vie hylly HTML','Export shelf HTML'),'wide')+btn('csv',t('Vie CSV','Export CSV'),'wide')+btn(uid?'logout':'clear',uid?t('Kirjaudu ulos','Sign out'):t('Tyhjennä demohylly','Clear demo shelf'),'wide')+(!uid?btn('reset',t('Palauta esimerkkikirjat','Restore sample books'),'wide'):''))
 document.addEventListener('click',e=>{
  let a=e.target.closest('[data-a]')?.dataset.a;if(!a)return
  if(['authors','duplicates','missing'].includes(a))return catalog(a)
@@ -916,6 +933,15 @@ document.addEventListener('click',e=>{
  if(gap){
   const b=books.find(x=>x.id===+gap[1]),series=seriesLabel(b).series
   return edit({...fresh(),series,author:b.author,part:gap[2],title:series+' · '+gap[2],...guideBook(b,+gap[2]),wish:true})
+ }
+ if(a==='checkCatalog'){
+  const button=e.target.closest('button')
+  button.disabled=true
+  sharedBooks('9789511537557').then(rows=>{
+   button.textContent='Kokoaite · '+(rows===null?t('Luettelo ei vastaa','Catalog unavailable'):rows.length?t('Luettelo käytössä','Catalog active'):t('Ei testiosumaa','No test match'))
+   button.disabled=false
+  })
+  return
  }
  if(a==='more')return $('#menu').click()
  if(a==='language'){dialog.close();return $('#lang').click()}
@@ -1027,7 +1053,7 @@ init().catch(err=>{
  stage==='SDK'?t('Supabase-kirjasto ei latautunut.','Supabase library failed to load.'):
  stage==='AUTH'?t('Istunnon tarkistus epäonnistui.','Session check failed.'):
  t('Hyllyn avaaminen epäonnistui. Jos virhe toistuu, ilmoita alla oleva koodi.','Could not open shelf. If this persists, report the code below.')
- main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.9.1 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
+ main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.9.2 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
  $('#retry').onclick=()=>location.reload()
 })
 async function exportShelf(){
@@ -1047,7 +1073,7 @@ function completeFields(form,b){
  const panel=document.createElement('section')
  panel.style.cssText='padding:12px;background:#eee9da;border-radius:14px;overflow-wrap:anywhere'
  form.prepend(panel)
- panel.innerHTML='<strong>'+t('Vertaa ja täydennä','Compare book details')+'</strong><p style="font-size:14px">'+t('Haku jakaa ISBN:n tai nimen ja tekijän Finnan, Open Libraryn ja Google Booksin kanssa. Kansi voi jäädä verkkolinkiksi, jos kuvaa ei voi tallentaa. Tarkista painos.','Search shares ISBN or title and author with Finna, Open Library and Google Books. Covers may be saved as online links. Check the edition.')+'</p><button type="button" class="wide" id="suggest">'+t('Hae kansi ja ehdotukset','Find cover and details')+'</button><div aria-live="polite"></div>'
+ panel.innerHTML='<strong>'+t('Vertaa ja täydennä','Compare book details')+'</strong><p style="font-size:14px">'+t('Haku tarkistaa myös Kokoaiten luettelon ja jakaa ISBN:n tai nimen ja tekijän Finnan, Open Libraryn ja Google Booksin kanssa. Kansi voi jäädä verkkolinkiksi, jos kuvaa ei voi tallentaa. Tarkista painos.','Search checks the Kokoaite catalog and shares ISBN or title and author with Finna, Open Library and Google Books. Covers may be saved as online links. Check the edition.')+'</p><button type="button" class="wide" id="suggest">'+t('Hae kansi ja ehdotukset','Find cover and details')+'</button><div aria-live="polite"></div>'
  const out=panel.querySelector('div'),button=panel.querySelector('button')
  const labels={cover:t('Kansikuva','Cover'),series:t('Sarja','Series'),part:t('Osa','Part'),genre:'Genre',binding:t('Sidos','Binding'),pages:t('Sivuja','Pages'),description:t('Kuvaus','Description'),year:t('Vuosi','Year'),author:t('Kirjailija','Author'),title:t('Nimi','Title')}
  let choices=[],run=0
@@ -1107,6 +1133,14 @@ function completeFields(form,b){
   const json=async url=>{let r=await fetch(url,{signal:AbortSignal.timeout(8500),referrerPolicy:'no-referrer'});if(!r.ok)throw Error();return r.json()}
   const first=v=>Array.isArray(v)?v[0]:v
   const tasks=[]
+  tasks.push(sharedBooks(isbn||title).then(rows=>{
+   for(const hit of rows||[]){
+    const same=isbn&&hit.isbn===isbnKey(isbn)
+    if(!same&&(isbn||norm(hit.title)!==norm(title)))continue
+    offer('Kokoaite',same?exact:weak,hit)
+   }
+   update()
+  }))
   if(isbn)tasks.push(json('https://openlibrary.org/isbn/'+isbn+'.json').then(x=>{
    const cover=Number(first(x.covers)),fmt=x.physical_format||''
    offer('Open Library',t('ISBN-haku','ISBN lookup'),{title:x.title,year:x.publish_date?.match(/\d{4}/)?.[0],pages:x.number_of_pages,series:first(x.series),description:x.description?.value||x.description,binding:/hard/i.test(fmt)?'hard':/paper|soft/i.test(fmt)?'soft':'',cover:cover>0?'https://covers.openlibrary.org/b/id/'+cover+'-L.jpg?default=false':''})
