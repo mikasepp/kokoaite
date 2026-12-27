@@ -134,7 +134,7 @@ function grMetadata(g){
  const binding=g.Binding||''
  return {copies:/^\d+$/.test(g['Owned Copies'])?Number(g['Owned Copies']):0,
  format:/audio|audible/i.test(binding)?'audio':/kindle|e-?book|epub|digital|nook/i.test(binding)?'ebook':/hardcover|paperback|board book|cloth/i.test(binding)?'print':'unknown',
- publisher:(g.Publisher||'').trim(),originalYear:g['Original Publication Year']||'',language:g.Language||g['Language Code']||'',
+ publisher:(g.Publisher||'').trim(),originalYear:g['Original Publication Year']||'',originalLanguage:g['Original Language']||'',language:g.Language||g['Language Code']||'',
  contributors:g['Additional Authors']||'',edition:binding,work:g['Work Id']?'GR '+g['Work Id']:''}
 }
 function grAssign(b,set,create=true){
@@ -153,6 +153,7 @@ function editionInfo(b){
  const others=books.filter(x=>!x.nook&&x.id!==b.id&&workKey(x)===workKey(b))
  const names=rooms.filter(r=>onShelf(b,r.id)).map(roomName)
  return '<p>'+esc([formats()[b.format||'print'],copiesOf(b)?copiesOf(b)+t(' omistettua kappaletta',' owned copies'):t('Ei merkitty omaksi','Not marked owned'),b.language,b.publisher,b.edition].filter(Boolean).join(' · '))+'</p>'+
+ (b.originalLanguage?'<p>'+t('Alkuperäiskieli','Original language')+' · '+esc(b.originalLanguage)+'</p>':'')+
  (b.originalYear?'<p>'+t('Ensijulkaisu','First published')+' · '+esc(b.originalYear)+'</p>':'')+
  (b.contributors?'<p>'+t('Muut tekijät','Contributors')+' · '+esc(b.contributors)+'</p>':'')+
  '<small>'+esc(names.join(' · '))+'</small>'+
@@ -162,7 +163,7 @@ function editionFields(b){
  return '<label>'+t('Muoto','Format')+'<select name="format">'+options(formats(),b.format||'print')+'</select></label>'+
  field('copies',t('Omia kappaleita (0 = ei omistusta)','Owned copies (0 = not owned)'),copiesOf(b),'number','min="0" max="99999" required')+
  field('contributors',t('Muut tekijät pilkulla eroteltuna','Contributors separated by commas'),b.contributors)+
- field('publisher',t('Kustantaja','Publisher'),b.publisher)+field('language',t('Kieli','Language'),b.language)+
+ field('publisher',t('Kustantaja','Publisher'),b.publisher)+field('language',t('Julkaisukieli','Publication language'),b.language)+field('originalLanguage',t('Alkuperäiskieli','Original language'),b.originalLanguage)+
  field('originalYear',t('Alkuperäinen julkaisuvuosi','Original publication year'),b.originalYear,'number')+
  field('edition',t('Painoksen tiedot','Edition details'),b.edition)+field('work',t('Teostunniste (valinnainen)','Work identifier (optional)'),b.work)+
  '<small>'+t('Sama tunniste yhdistää myös erikieliset painokset. Tyhjänä verrataan nimeä ja tekijää.','Use a shared identifier for translations. Blank compares title and author.')+'</small>'+

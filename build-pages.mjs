@@ -11,16 +11,16 @@ const production = read('config.js')
 if(preview && (!/^https:\/\/[a-z]{20}\.supabase\.co$/.test(url||'') ||
    production.includes(url) || !/^sb_publishable_[\w-]{20,}$/.test(key||'') || production.includes(key)))
   throw Error('Preview requires a separate KO_TEST_URL and KO_TEST_KEY (publishable)')
-for(const file of ['app.js','world.js','pilot.js','goodreads.js','config.js']) execFileSync(process.execPath,['--check',file])
+for(const file of ['app.js','world.js','pilot.js','covers.js','goodreads.js','config.js']) execFileSync(process.execPath,['--check',file])
 rmSync('dist',{recursive:true,force:true})
 mkdirSync('dist')
-for(const file of ['icon.png','art.webp','world.js','pilot.js','goodreads.js','style.css']) copyFileSync(file,'dist/'+file)
+for(const file of ['icon.png','art.webp','world.js','pilot.js','covers.js','goodreads.js','style.css']) copyFileSync(file,'dist/'+file)
 write('config.js',preview ? 'const config='+JSON.stringify({url,key}) : production)
-write('app.js',read('app.js').replaceAll('0.9.3.3 · ',preview?'0.9.3.3 BETA · ':'0.9.3.3 · '))
+write('app.js',read('app.js').replaceAll('0.9.3.5 · ',preview?'0.9.3.5 BETA · ':'0.9.3.5 · '))
 const manifest = JSON.parse(read('manifest.webmanifest'))
 if(preview) manifest.name=manifest.short_name='Kokoaite BETA'
 write('manifest.webmanifest',JSON.stringify(manifest))
-let page=read('index.html').replace(/app\.js\?v=073/g,'app.js?v=0933')
+let page=read('index.html').replace(/app\.js\?v=073/g,'app.js?v=0935')
 if(preview) page=page.replaceAll('Kokoaite','Kokoaite BETA').replace('<body>', '<body><div style="background:#103e31;color:white;text-align:center;padding:5px">BETA · Testiympäristö / Test environment</div>')
 write('index.html',page)
 write('_headers',`/*
@@ -32,4 +32,4 @@ write('_headers',`/*
   Cache-Control: no-cache
   X-Robots-Tag: noindex, nofollow
 `)
-console.log('Kokoaite 0.9.3.3',preview?'preview':'production')
+console.log('Kokoaite 0.9.3.5',preview?'preview':'production')
