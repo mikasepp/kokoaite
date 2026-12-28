@@ -49,13 +49,21 @@ async function coverLookup(b,signal,manual='',records=null){
    get('https://api.finna.fi/v1/search?limit=5&type='+finnaType+'&lookfor='+finnaQuery+['title','images','isbns','languages','publishers','year','nonPresenterAuthors','formats','summary','series','physicalDescriptions'].map(k=>'&field[]='+k).join('')).then(data=>{
     for(const r of data.records||[]){
      const f=JSON.stringify(r.formats)
-     offer({source:'Finna',...seriesInfo(r),description:r.summary?.[0],pages:r.physicalDescriptions?.[0]?.match(/(\d+) s/)?.[1],ids:r.isbns||[],title:r.title,author:r.nonPresenterAuthors?.[0]?.name,language:r.languages?.length===1?r.languages[0]:'',publisher:r.publishers?.[0],year:r.year,format:/audiobook|äänikirja/i.test(f)?'audio':/ebook|e-kirja/i.test(f)?'ebook':'',url:r.images?.[0]?.startsWith('/Cover/')?'https://api.finna.fi'+r.images[0]:''})
+     offer({source:'Finna',physical:Array.isArray(r.physicalDescriptions)?r.physicalDescriptions:[r.physicalDescriptions], ...seriesInfo(r),description:r.summary?.[0],pages:r.physicalDescriptions?.[0]?.match(/(\d+)\s+(?:sivua|s\b|pages|p\b)/i)?.[1],ids:r.isbns||[],title:r.title,author:r.nonPresenterAuthors?.[0]?.name,language:r.languages?.length===1?r.languages[0]:'',publisher:r.publishers?.[0],year:r.year,format:/audiobook|äänikirja/i.test(f)?'audio':/ebook|e-kirja/i.test(f)?'ebook':'',url:r.images?.[0]?.startsWith('/Cover/')?'https://api.finna.fi'+r.images[0]:''})
     }
    }),
-   get('https://www.googleapis.com/books/v1/volumes?maxResults=5&q='+enc(googleQuery)).then(data=>{
+   get('https://www.googleapis.com/books/v1/volumes?maxResults=5&q='+enc(googleQuery)).then(async data=>{
+    let checked=false
     for(const item of data.items||[]){
-     const r=item.volumeInfo
-     offer({source:'Google Books',description:r.description,pages:r.pageCount,published:r.publishedDate,ids:(r.industryIdentifiers||[]).map(i=>i.identifier),title:r.title,author:r.authors?.join(', '),language:r.language,publisher:r.publisher,year:r.publishedDate?.slice(0,4),url:r.imageLinks?.thumbnail?.replace(/^http:/,'https:')})
+     let r=item.volumeInfo||{}
+     if(records&&byId&&!checked&&!r.dimensions&&/^[\w-]+$/.test(item.id)&&r.industryIdentifiers?.some(i=>photoISBN(i.identifier)===isbn)){
+      checked=true
+      try{
+       const detail=(await get('https://www.googleapis.com/books/v1/volumes/'+item.id)).volumeInfo
+       if(detail?.industryIdentifiers?.some(i=>photoISBN(i.identifier)===isbn))r={...r,...detail}
+      }catch{}
+     }
+     offer({source:'Google Books',googleSize:r.dimensions,genre:r.categories?.[0],description:r.description,pages:r.pageCount,published:r.publishedDate,ids:(r.industryIdentifiers||[]).map(i=>i.identifier),title:r.title,author:r.authors?.join(', '),language:r.language,publisher:r.publisher,year:r.publishedDate?.slice(0,4),url:r.imageLinks?.thumbnail?.replace(/^http:/,'https:')})
     }
    })]
   if(byId)tasks.push(get('https://openlibrary.org/isbn/'+isbn+'.json').then(r=>{
@@ -64,7 +72,7 @@ async function coverLookup(b,signal,manual='',records=null){
     if(/^\/works\/OL\d+W$/.test(work))editionWork=work
     if(r.translated_from?.length===1)fromLanguage=langCode(r.translated_from[0]?.key?.split('/').pop())
    }
-   for(const id of (r.covers?.length?r.covers:[0]).slice(0,3))if(records||id>0)offer({source:'Open Library',dimensions:r.physical_dimensions,pages:r.number_of_pages,year:String(r.publish_date||'').match(/[12][0-9]{3}/)?.[0],ids:[...(r.isbn_13||[]),...(r.isbn_10||[])],title:r.title,language:r.languages?.length===1?r.languages[0].key?.split('/').pop():'',publisher:r.publishers?.[0],work:/^\/works\/OL\d+W$/.test(work)?work:'',url:id>0&&'https://covers.openlibrary.org/b/id/'+Number(id)+'-L.jpg?default=false'})
+   for(const id of (r.covers?.length?r.covers:[0]).slice(0,3))if(records||id>0)offer({source:'Open Library',dimensions:r.physical_dimensions,description:typeof r.description==='string'?r.description:r.description?.value,binding:/hardcover|hardback/i.test(r.physical_format)?'hard':/paperback/i.test(r.physical_format)?'soft':'',genre:typeof r.genres?.[0]==='string'?r.genres[0]:'',pages:r.number_of_pages,year:String(r.publish_date||'').match(/[12][0-9]{3}/)?.[0],ids:[...(r.isbn_13||[]),...(r.isbn_10||[])],title:r.title,language:r.languages?.length===1?r.languages[0].key?.split('/').pop():'',publisher:r.publishers?.[0],work:/^\/works\/OL\d+W$/.test(work)?work:'',url:id>0&&'https://covers.openlibrary.org/b/id/'+Number(id)+'-L.jpg?default=false'})
   }))
   else tasks.push(get('https://openlibrary.org/search.json?limit=5&fields=title,author_name,cover_i'+(query?'&title='+q:'')+(author?'&author='+enc(author):'')).then(data=>{
    for(const r of data.docs||[])if(records||r.cover_i>0)offer({source:'Open Library',ids:[],title:r.title,author:r.author_name?.join(', '),url:r.cover_i>0&&'https://covers.openlibrary.org/b/id/'+Number(r.cover_i)+'-L.jpg?default=false'})

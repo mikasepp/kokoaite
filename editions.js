@@ -7,7 +7,8 @@ function size97(b){
  const hard=b.binding==='hard',soft=b.binding==='soft'
  const w=hard?153:soft?129:145,h=hard?230:soft?198:215
  const d=Math.min(110,Math.round((+b.pages>0?+b.pages:320)*.052+(hard?7:3)))
- return {...b,w,h,d,sizeSource:'estimate'}
+ const m=b.measurements||{}
+ return {...b,w:m.w?.value||w,h:m.h?.value||h,d:m.d?.value||d,sizeSource:'estimate'}
 }
 function dimensions97(raw){
  const m=String(raw).match(/^([\d.]+)\s*[x×]\s*([\d.]+)\s*[x×]\s*([\d.]+)\s*(mm|cm|inches|in)$/i)
@@ -28,7 +29,10 @@ function record97(x,isbn){
  if(!/^[1-9]\d{0,4}$/.test(b.pages))delete b.pages
  if(b.language)b.language=langCode(b.language)
  if(onlineCover(x.url))b.coverUrl=x.url
- if(isbn)Object.assign(b,dimensions97(x.dimensions))
+ if(isbn&&!['audio','ebook'].includes(b.format)){
+  const m=measure971(x)
+  if(Object.keys(m).length)Object.assign(b,size97({...b,w:145,h:215,d:32,measurements:m,sizeSource:Object.keys(m).length===3?'verified':'estimate',...Object.fromEntries(Object.entries(m).map(([k,v])=>[k,v.value]))}))
+ }
  return b
 }
 async function photos97(isbn,side){
@@ -52,20 +56,32 @@ function merge97(base,rows){
  const same=rows.filter(x=>photoISBN(x.isbn)===code&&(!base.language||!x.language||langCode(base.language)===langCode(x.language))&&(!base.format||base.format==='unknown'||!x.format||base.format===x.format))
  for(const k in fields97()){
   if(base[k]&&!(k==='format'&&base[k]==='unknown'))continue
+  if(k==='part'&&base.series&&same.some(x=>x.part&&x.series&&coverNorm(x.series)!==coverNorm(base.series)))continue
   const options=new Map()
   for(const x of same)if(x[k])options.set(String(x[k]).trim().toLowerCase(),x)
   if(options.size>1){conflicts.push(k);continue}
   const x=options.values().next().value
   if(!x||k==='year'&&base.published&&String(x.year)!==base.published.slice(0,4)||k==='published'&&(conflicts.includes('year')||String(base.year||patch.year||x.published.slice(0,4))!==x.published.slice(0,4)))continue
-  patch[k]=x[k];sources[k]={source:x.source,match:'ISBN'}
+  patch[k]=x[k];sources[k]={source:[...new Set(same.filter(r=>r[k]).map(r=>r.source))].join(' + '),match:'ISBN'}
  }
- const measured=same.find(x=>x.sizeSource==='Open Library')
- if(measured&&auto97({...base,...patch}))Object.assign(patch,{w:measured.w,h:measured.h,d:measured.d,sizeSource:measured.sizeSource})
+ if(conflicts.includes('series')&&patch.part){delete patch.part;delete sources.part}
+ if(auto97({...base,...patch})){
+  const measurements={...base.measurements}
+  for(const k of ['w','h','d']){
+   if(measurements[k])continue
+   const values=same.map(x=>x.measurements?.[k]).filter(Boolean)
+   if(!values.length)continue
+   if(new Set(values.map(v=>v.value)).size>1){conflicts.push(k);continue}
+   measurements[k]={value:values[0].value,source:[...new Set(values.map(v=>v.source))].join(' + ')}
+   patch[k]=values[0].value
+  }
+  if(patch.w||patch.h||patch.d)Object.assign(patch,{measurements,sizeSource:Object.keys(measurements).length===3?'verified':'estimate'})
+ }
  if(Object.keys(patch).length)patch.sources=sources
  return {patch,conflicts}
 }
 function describe97(x){
- return Object.entries(fields97()).filter(([k])=>x[k]).map(([k,label])=>'<p style="margin:5px 0"><b>'+label+'</b> · '+esc(x[k])+(x.sources?.[k]?' · '+esc(x.sources[k].source):'')+'</p>').join('')+(x.sizeSource==='Open Library'?'<p>'+[x.w,x.h,x.d].join(' × ')+' mm · Open Library</p>':'')
+ return Object.entries(fields97()).filter(([k])=>x[k]).map(([k,label])=>'<p style="margin:5px 0"><b>'+label+'</b> · '+esc(x[k])+(x.sources?.[k]?' · '+esc(x.sources[k].source):'')+'</p>').join('')+(x.measurements?'<p>'+esc(sizeLabel971(x))+'</p>':'')
 }
 function render97(el){
  el.innerHTML='<label><input id="only97" style="width:auto" type="checkbox"> '+t('Vain kannelliset','With cover only')+'</label><small>'+t('Tarkista painos. Yhdistäminen täydentää vain puuttuvat tiedot samalla ISBN:llä.','Check edition. Merge fills gaps only for the same ISBN.')+'</small><div id="rows97"></div>'
@@ -105,7 +121,7 @@ function render97(el){
      }
      preview.append(label)
     }
-    for(const k of conflicts){
+    for(const k of conflicts.filter(k=>fields97()[k])){
      const select=document.createElement('select')
      select.add(new Option(fields97()[k]+' —',''))
      for(const x of rows)if(x.isbn===b.isbn&&x[k])select.add(new Option(x[k]+' · '+x.source,String(rows.indexOf(x))))
@@ -130,34 +146,122 @@ function render97(el){
 function menu97(){
  return btn('fill97',t('Täydennä ISBN-tiedot','Fill edition details'),'wide')+(uid?btn('news97',t('Painospäivitykset','Edition updates')+' · '+unread97(),'wide'):'')+(!uid||protectedShelf?btn('clear97',t('Tyhjennä oma kirjasto','Clear my library'),'wide'):'')
 }
+function measure971(x){
+ const m={}
+ function put(k,v){
+  const n=Math.round(v)
+  if(n>=(k==='d'?2:60)&&n<=(k==='d'?120:500))m[k]={value:n,source:x.source}
+ }
+ const ol=dimensions97(String(x.dimensions).replaceAll(',','.'))
+ if(ol)for(const k of ['w','h','d'])put(k,ol[k])
+ for(const [k,name] of [['w','width'],['h','height'],['d','thickness']]){
+  const g=String(x.googleSize?.[name]).replace(',','.').match(/^([\d.]+)\s*(mm|cm|inches|in)$/i)
+  if(g)put(k,+g[1]*({mm:1,cm:10}[g[2].toLowerCase()]||25.4))
+ }
+ for(const raw of x.physical||[]){
+  const f=String(raw).replaceAll(',','.').match(/(?:^|[;:])\s*(\d+(?:\.\d+)?)(?:\s*[x×]\s*(\d+(?:\.\d+)?))?(?:\s*[x×]\s*(\d+(?:\.\d+)?))?\s*(cm|mm)\b/i)
+  if(!f)continue
+  const factor=f[4].toLowerCase()==='cm'?10:1
+  put('h',f[1]*factor);put('w',f[2]*factor);put('d',f[3]*factor)
+  break
+ }
+ return m
+}
+function sizeLabel971(x){
+ return ' · '+['w','h','d'].map((k,i)=>{
+  const v=x.measurements?.[k]
+  return v?([t('Leveys','Width'),t('Korkeus','Height'),t('Paksuus','Thickness')][i]+' '+v.value+' mm ('+v.source+')'):''
+ }).filter(Boolean).join(' · ')+(x.sizeSource==='estimate'?t(' · Muut mitat arvioita',' · Remaining dimensions estimated'):'')
+}
 function fill97(){
- modal(t('Täydennä ISBN-tiedot','Fill edition details'),'<p>'+t('ISBN:t lähetetään Finnaan, Google Booksiin ja Open Libraryyn. Tarkista ehdotukset ennen tallennusta.','ISBNs are sent to Finna, Google Books and Open Library. Review suggestions before saving.')+'</p><button id="run97" class="wide">'+t('Hae','Search')+'</button><p id="progress97"></p><button class="primary wide" disabled id="apply97"></button><div id="changes97"></div>')
+ const scopes=[['',t('Kaikki hyllyt','All shelves')],...rooms.map(r=>[r.id,roomName(r)]),...Object.entries(smartShelves())]
+ modal(t('Täydennä ISBN-tiedot','Fill edition details'),'<p>'+t('Haku lähettää ISBN:t Finnaan, Google Booksiin ja Open Libraryyn. Vain puuttuvia tietoja ja arvioituja mittoja täydennetään.','Search sends ISBNs to Finna, Google Books and Open Library. Only missing fields and estimated dimensions are updated.')+'</p><label>'+t('Hylly','Shelf')+'<select id="scope971">'+scopes.map(([id,name])=>'<option value="'+esc(id)+'">'+esc(name)+'</option>').join('')+'</select></label><button id="run97" class="wide"></button><p id="progress97" role="status"></p><label style="display:flex;align-items:center;gap:8px;min-height:44px"><input id="all971" type="checkbox" style="width:20px;height:20px">'+t('Valitse kaikki myös haun edetessä','Select all including incoming results')+'</label><button class="primary wide" disabled id="apply97"></button><div id="changes97"></div><details id="rest971" hidden><summary></summary></details>')
  const out=$('#changes97'),status=$('#progress97'),apply=$('#apply97'),run=$('#run97'),selected=new Map(),initial=books
- const update=()=>{apply.disabled=!selected.size;apply.textContent=t('Tallenna valitut','Save selected')+' · '+selected.size}
- update()
- apply.onclick=()=>{if(books===initial)save(books.map(b=>selected.has(b)?{...b,...selected.get(b)}:b))}
- run.onclick=async()=>{
-  run.disabled=true
-  const codes=[...new Set(books.filter(b=>!b.nook).map(b=>photoISBN(b.isbn)).filter(Boolean))]
-  let n=0,failed=0
-  const controller=new AbortController()
-  dialog.addEventListener('close',()=>controller.abort(),{once:true})
-  for(const code of codes){
-   if(!out.isConnected||!dialog.open||books!==initial)return
-   status.textContent=(++n)+' / '+codes.length
-   const rows=await find97(code,controller.signal,false)
-   if(rows.failed)failed++
-   for(const b of initial.filter(x=>photoISBN(x.isbn)===code)){
-    const {patch}=merge97(b,rows)
-    if(!Object.keys(patch).length)continue
-    const label=document.createElement('label')
-    label.innerHTML='<input style="width:auto" type="checkbox"> <b>'+esc(b.title)+'</b>'+describe97(patch)
-    label.firstChild.onchange=e=>{if(e.target.checked)selected.set(b,patch);else selected.delete(b);update()}
-    out.append(label)
-   }
-   await new Promise(resolve=>setTimeout(resolve,300))
+ const scope=$('#scope971'),all=$('#all971'),rest=$('#rest971'),boxes=new Map()
+ let batch=[],codes=[],controller,other=0,follow=false
+ function update(){
+  apply.disabled=!selected.size
+  apply.textContent=t('Tallenna valitut','Save selected')+' · '+selected.size
+  all.indeterminate=selected.size>0&&selected.size<boxes.size
+  all.checked=follow||!!boxes.size&&selected.size===boxes.size
+ }
+ all.onchange=()=>{
+  follow=all.checked
+  for(const [b,{box,patch}] of boxes){
+   box.checked=follow
+   if(follow)selected.set(b,patch);else selected.delete(b)
   }
-  status.textContent=t('Tarkistettuja ISBN-tunnuksia','ISBNs checked')+' · '+n+' · '+t('Puutteellisia hakuja','Partial searches')+' · '+failed
+  update()
+ }
+ scope.value=scopes.some(([id])=>id===room)?room:''
+ scope.onchange=()=>{
+  batch=initial.filter(b=>!b.nook&&!b.decor&&!b.decoration&&(!scope.value||onShelf(b,scope.value)))
+  codes=[...new Set(batch.map(b=>photoISBN(b.isbn)).filter(Boolean))]
+  run.disabled=!codes.length
+  run.textContent=t('Hae','Search')+' · '+codes.length+' ISBN'
+  status.textContent=t('Ilman kelvollista ISBN:ää','Without valid ISBN')+' · '+batch.filter(b=>!photoISBN(b.isbn)).length
+ }
+ scope.onchange();update()
+ apply.onclick=()=>{if(books===initial){controller?.abort();save(initial.map(b=>selected.has(b)?{...b,...selected.get(b)}:b))}}
+ run.onclick=async()=>{
+  if(controller){controller.abort();return}
+  controller=new AbortController()
+  const {signal}=controller
+  scope.disabled=true;run.textContent=t('Keskeytä','Stop')
+  let n=0,failed=0
+  dialog.addEventListener('close',()=>controller.abort(),{once:true})
+  const progress=()=>status.textContent=n+' / '+codes.length+' ISBN · '+t('Ehdotuksia','Suggestions')+' '+boxes.size+' · '+t('Osittaisia hakuja','Partial searches')+' '+failed
+  progress()
+  for(const code of codes){
+   if(signal.aborted||!out.isConnected||!dialog.open||books!==initial)break
+   const rows=await find97(code,signal,false)
+   if(signal.aborted||!out.isConnected||!dialog.open||books!==initial)break
+   if(rows.failed)failed++
+   const exact=rows.filter(x=>photoISBN(x.isbn)===code)
+   for(const b of batch.filter(x=>photoISBN(x.isbn)===code)){
+    const {patch,conflicts}=merge97(b,exact)
+    const has=!!Object.keys(patch).length
+    const card=document.createElement('article')
+    card.style.cssText='padding:14px 0;border-bottom:1px solid #8886;overflow-wrap:anywhere'
+    const names=[...new Set(exact.map(x=>x.source))]
+    const title=esc(b.title)+' · '+code
+    card.innerHTML=(has?'<label style="display:flex;align-items:center;gap:8px;min-height:44px"><input style="width:20px;height:20px;flex:none" type="checkbox"><b>'+title+'</b></label>':'<b>'+title+'</b>')+describe97(patch)
+    if(conflicts.length){
+     const note=document.createElement('p')
+     note.textContent=t('Ristiriita, ohitettu · ','Conflicting values skipped · ')+conflicts.map(k=>fields97()[k]||t('Mitat','Dimensions')).join(', ')
+     card.append(note)
+    }
+    const detail=document.createElement('details')
+    detail.innerHTML='<summary style="cursor:pointer;padding:8px 0">'+t('Lähteet','Sources')+' · '+(esc(names.join(', '))||t('Ei tarkkaa osumaa','No exact match'))+'</summary>'+exact.map(x=>'<hr><b>'+esc(x.source)+'</b>'+describe97(x)).join('')
+    card.append(detail)
+    if(!has){
+     rest.hidden=false;rest.append(card)
+     rest.firstChild.textContent=t('Ei täydennettävää','No additions')+' · '+(++other)
+     continue
+    }
+    const box=card.querySelector('input')
+    boxes.set(b,{box,patch});box.checked=follow
+    if(follow)selected.set(b,patch)
+    box.onchange=()=>{
+     follow=false
+     if(box.checked)selected.set(b,patch);else selected.delete(b)
+     update()
+    }
+    out.append(card)
+   }
+   n++;progress();update()
+   if(n<codes.length)await new Promise(resolve=>setTimeout(resolve,300))
+  }
+  run.hidden=true
+  scope.disabled=false
+  const reset=scope.onchange
+  scope.onchange=()=>{
+   controller=null;run.hidden=false;other=0;follow=false
+   rest.hidden=true;rest.innerHTML='<summary></summary>';out.replaceChildren()
+   boxes.clear();selected.clear();update();reset()
+   scope.onchange=reset
+  }
+  if(signal.aborted)status.textContent+=t(' · Keskeytetty',' · Stopped')
  }
 }
 const newsKey97=()=> 'koEdition97:'+uid
