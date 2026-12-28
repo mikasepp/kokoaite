@@ -430,7 +430,7 @@ function show(b,details=false){
  (b.description?'<p style="white-space:pre-wrap;overflow-wrap:anywhere"><strong>'+t('Kuvaus','Description')+'</strong><br>'+esc(b.description)+'</p>':'')+
  (b.review?'<details '+(b.spoiler?'':'open')+'><summary>'+(b.spoiler?t('Juonipaljastus','Spoiler'):t('Sanallinen arvio','Written review'))+'</summary><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(b.review)+'</p></details>':'')+
  editionInfo(b)+
- (uid?btn('suggestCatalog',t('Ehdota luetteloon','Suggest details'),'wide'):'')+
+ (uid?btn('communityPhotos',t('Yhteisön kuvat','Community photos'),'wide')+btn('suggestCatalog',t('Ehdota luetteloon','Suggest details'),'wide'):'')+
  (needsCover(b)?btn('cvSingle',t('Hae kansi käsin','Search for a cover'),'wide'):'')+'</div>')+
  (rooms.length>1?btn('transfer',t('Hylly · ','Shelf · ')+esc(roomName(rooms.find(r=>r.id===roomOf(b))||rooms[0])),'wide'):'')+
  '<small>'+t('Oma järjestys','Custom order')+'</small><div class="row">'+btn('left','← '+t('Siirrä','Move'))+btn('right',t('Siirrä','Move')+' →')+btn('remove',t('Poista','Delete'),'danger')+'</div>')
@@ -1156,6 +1156,8 @@ document.addEventListener('click',e=>{
   const b=books.find(x=>x.id===+gap[1]),series=seriesLabel(b).series
   return edit({...fresh(),series,author:b.author,part:gap[2],title:series+' · '+gap[2],...guideBook(b,+gap[2]),wish:true})
  }
+ if(a==='communityPhotos')return communityPhotos(active)
+ if(a==='myPhotos')return communityPhotos()
  if(a==='suggestCatalog')return propose(active)
  if(a==='myProps'||a==='reviewProps')return proposals(a==='reviewProps')
  if(a==='checkCatalog'){
@@ -1293,7 +1295,7 @@ init().catch(err=>{
  stage==='SDK'?t('Supabase-kirjasto ei latautunut.','Supabase library failed to load.'):
  stage==='AUTH'?t('Istunnon tarkistus epäonnistui.','Session check failed.'):
  t('Hyllyn avaaminen epäonnistui. Jos virhe toistuu, ilmoita alla oleva koodi.','Could not open shelf. If this persists, report the code below.')
- main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.9.3.13 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
+ main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.9.4 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
  $('#retry').onclick=()=>location.reload()
 })
 async function exportShelf(){

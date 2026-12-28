@@ -1,9 +1,9 @@
 let pilotUser, pilotAdmin=false
 const pilotButton=(a,f,e)=>btn(a,t(f,e),'wide')
 const pilotPrivacy=()=>pilotButton('privacy','Tietosuojaseloste','Privacy notice')
-const pilotLabel='BETA · 0.9.3.13'
+const pilotLabel='BETA · 0.9.4'
 function pilotMenu(){
- return uid?pilotButton('account','Oma tili','My account')+pilotButton('feedback','Palaute ja virheilmoitus','Feedback and bugs')+(pilotAdmin?pilotButton('manage','Pilotin hallinta','Pilot admin'):''):''
+ return uid?pilotButton('myPhotos','Omat jaetut kuvat','My shared photos')+pilotButton('account','Oma tili','My account')+pilotButton('feedback','Palaute ja virheilmoitus','Feedback and bugs')+(pilotAdmin?pilotButton('manage','Pilotin hallinta','Pilot admin'):''):''
 }
 async function pilotRpc(op,val='',category='other'){
  const {data,error}=await db.rpc('ko_pilot',{op,val,category})
@@ -19,6 +19,7 @@ async function privacy(){
  t('Käsittelemme sähköpostia, tunnistetta, kirjahyllyä, kuvia ja lukutietoja palvelun tarjoamiseksi pilottisopimuksen perusteella. Ilman tiliä palvelua ei voi käyttää.','We use email, account ID, shelves, photos and reading data to provide the pilot under our agreement. An account is required.'),
  t('Supabase tallentaa tiedot. Selain säilyttää istunnon ja asetukset. GitHub Pages ja käytetyt jakeluverkot saavat teknisiä yhteystietoja. Kirjahaku voi välittää ISBN:n, nimen ja tekijän Finnalle, Open Librarylle ja Google Booksille. Verkkokannet latautuvat lähdepalveluista.','Supabase stores data. Your browser keeps session and settings. GitHub Pages and CDNs receive connection data. Searches may send ISBN, title and author to Finna, Open Library and Google Books. Online covers load from their providers.'),
  t('Muut testaajat eivät saa pääsyä omaan hyllyysi. Ylläpito käsittelee vapaaehtoiset palautteet kehittämistä varten oikeutetun edun perusteella. Hyväksytyt luetteloehdotukset näkyvät muille. Älä lisää arkaluonteisia tietoja.','Shelves are private. Admins use optional feedback to improve the app based on legitimate interest. Approved catalog suggestions are shared. Avoid sensitive data.'),
+ t('Kun annat luvan, muut kirjautuneet käyttäjät voivat kopioida jakamasi kansi- tai selkämyskuvan ISBN:n perusteella. Voit perua luvan kohdasta Lisää → Omat jaetut kuvat. Jo tallennetut kopiot säilyvät.','With your consent, signed-in users can copy shared cover or spine images by ISBN. Withdraw via More → My shared photos. Existing copies remain.'),
  t('Säilytämme tilitiedot ja palautteen pilotin ajan ja arvioimme poistotarpeen sen päättyessä. Hyllyn versiohistoria on käytettävissä 30 päivää.','Accounts and feedback are retained for the pilot and reviewed for deletion at its end. Shelf history is available for 30 days.'),
  t('Voit pyytää tietojen tarkastusta, oikaisua, poistoa, rajoitusta tai siirtoa sekä vastustaa käsittelyä ottamalla yhteyttä rekisterinpitäjään. Voit kannella tietosuojavaltuutetulle.','Contact the controller for access, correction, erasure, restriction, portability or objections. You can complain to the Finnish Data Protection Ombudsman.')
  ].map(s=>'<p>'+s+'</p>').join(''))
@@ -108,6 +109,7 @@ function pilotAction(a){
 // Add the newest release first. Dates are local calendar dates in Finland.
 const releaseDays=[
  ['2026-12-28',[
+  ['0.9.4','Voit jakaa omia kansi- ja selkämyskuvia saman painoksen lukijoille ja tallentaa yhteisön kuvia omaan hyllyysi.','Share cover and spine photos by edition and use community photos on your shelf.'],
   ['0.9.3.13','Näet sovelluksen päivitykset kohdasta Lisää → Muutoshistoria.','Find app updates under More → Release notes.'],
   ['0.9.3.12','Lukupäiväkirja näyttää lukutilan. Pienemmät tähdet ovat sen vieressä.','The reading journal shows your reading status alongside smaller stars.'],
   ['0.9.3.11','Voit valita arvosanan suoraan tähdistä. Näet arvon ennen kuin päästät irti.','Tap or drag across the stars to preview a rating before releasing.'],
@@ -134,4 +136,113 @@ function showReleaseNotes(){
   '<section class="releaseDay"><h3 style="margin:18px 0 6px">'+date.format(new Date(day+'T12:00:00'))+'</h3>'+
   entries.map(([version,fi,english])=>'<article style="border-top:1px solid #d9d3c6;padding:12px 0;line-height:1.45"><strong>'+esc(version)+'</strong><p style="margin:4px 0 0">'+esc(t(fi,english))+'</p></article>').join('')+'</section>'
  ).join('')+btn('backToMore',t('Takaisin Lisää-valikkoon','Back to More'),'wide'))
+}
+
+function photoISBN(raw){
+ const s=String(raw||'').replace(/[\s-]/g,'').toUpperCase()
+ if(/^\d{9}[\dX]$/.test(s)&&[...s].reduce((sum,c,i)=>sum+(10-i)*(c==='X'?10:+c),0)%11)return ''
+ const code=isbnKey(s)
+ return /^97[89]\d{10}$/.test(code)&&[...code].reduce((sum,c,i)=>sum+(i%2?3:1)*Number(c),0)%10===0?code:''
+}
+async function communityPhotos(book=null,side='cover',offset=0){
+ const owner=uid,code=photoISBN(book?.isbn)
+ if(!owner)return
+ const label=k=>k==='cover'?t('Kansi','Cover'):t('Selkämys','Spine')
+ const header=book?t('Yhteisön kuvat','Community photos'):t('Omat jaetut kuvat','My shared photos')
+ modal(header,'<div id="community" style="overflow-wrap:anywhere"></div>')
+ const root=$('#community'),live=()=>root.isConnected&&dialog.open&&uid===owner
+ const add=(tag,txt='')=>{const el=document.createElement(tag);el.textContent=txt;root.append(el);return el}
+ const action=(txt,fn,primary=false)=>{
+  const button=add('button',txt);button.className=primary?'wide primary':'wide'
+  button.onclick=async()=>{
+   if(!live()||button.disabled)return
+   button.disabled=true
+   try{await fn()}catch{if(live())alert(t('Toiminto epäonnistui. Tarkista yhteys ja yritä uudelleen.','Action failed. Check your connection and try again.'))}
+   finally{button.disabled=false}
+  }
+  return button
+ }
+ const preview=src=>{
+  const img=add('img');img.alt=label(side);img.style.cssText='display:block;margin:12px auto;max-width:100%;height:180px;object-fit:contain';img.src=src;return img
+ }
+ const rpc=async args=>{
+  const {data,error}=await db.rpc('ko_photos',args)
+  if(error)throw error
+  return data
+ }
+ const back=()=>book?show(book):$('#menu').click()
+ const refresh=()=>communityPhotos(book,side)
+ if(book){
+  add('strong',book.title)
+  add('p',[book.author,book.publisher,book.year,code&&'ISBN '+code].filter(Boolean).join(' · '))
+  if(!code){
+   add('p',t('Lisää kirjan tietoihin kelvollinen ISBN, jotta kuvat kohdistuvat oikeaan painokseen.','Enter a valid ISBN to match the edition.'))
+   action(t('Muokkaa','Edit'),()=>edit(book));action(t('Takaisin','Back'),back);return
+  }
+  const tabs=add('div');tabs.className='row'
+  for(const k of ['cover','back']){
+   const tab=action(label(k),()=>communityPhotos(book,k),side===k)
+   tab.style.width='48%';tab.setAttribute('aria-pressed',String(side===k));tabs.append(tab)
+  }
+ }
+ const status=add('p',t('Haetaan…','Loading…'));status.role='status'
+ const args=book?{p_isbn:code,p_side:side}:{}
+ let rows
+ try{rows=await rpc({...args,p_op:book?'list':'mine',p_offset:offset})}
+ catch{
+  if(live()){
+   status.textContent=t('Yhteisökuvat eivät ole käytettävissä. Omat kuvat säilyvät yksityisinä.','Community photos unavailable. Personal photos remain private.')
+   action(t('Yritä uudelleen','Retry'),refresh);action(t('Takaisin','Back'),back)
+  }
+  return
+ }
+ if(!live())return
+ status.textContent=rows.length?'':t('Ei jaettuja kuvia.','No shared photos.')
+ if(book){
+  const src=book[side]
+  if(/^data:image\/(jpeg|png|webp);base64,/i.test(src)&&!book.sources?.[side]){
+   action(t('Esikatsele omaa kuvaa ennen jakoa','Preview my photo for sharing'),async()=>{
+    const jpeg=await resizeImage(src,side)
+    if(!live())return
+    root.replaceChildren()
+    add('strong',book.title+' · '+label(side));add('p','ISBN '+code)
+    preview(jpeg)
+    add('p',t('Jaat tämän kuvan kirjautuneille käyttäjille. Se korvaa saman painoksen aiemman jakamasi kuvan tässä kuvapaikassa. Voit lopettaa jakamisen, mutta jo tallennetut kopiot säilyvät.','Signed-in users can copy this image. It replaces your previous share for this edition and side. Stopping sharing keeps existing copies.'))
+    const check=add('label',t('Olen ottanut kuvan itse, minulla on lupa jakaa se ja hyväksyn käytön muiden hyllyissä.','I took this photo, have permission to share it and allow others to use it on their shelves.'))
+    const box=document.createElement('input');box.type='checkbox';box.style.cssText='width:22px;height:22px;vertical-align:middle;margin-right:8px';check.prepend(box)
+    const publish=action(t('Jaa kuva','Share photo'),async()=>{
+     if(!box.checked||!books.includes(book))return
+     await rpc({...args,p_op:'publish',p_data:jpeg.split(',')[1],p_consent:true})
+     if(live())await refresh()
+    },true)
+    publish.disabled=true;box.onchange=()=>publish.disabled=!box.checked
+    action(t('Peruuta','Cancel'),refresh)
+   })
+  }else add('small',t('Voit jakaa itse ottamasi kuvan, kun olet lisännyt ja tallentanut sen Muokkaa-näkymässä.','To share your own photo, add and save it in Edit first.'))
+ }
+ for(const row of rows){
+  add('hr')
+  add('strong',label(row.side)+' · '+row.isbn+(row.mine?t(' · Oma',' · Mine'):''))
+  const img=preview('data:image/jpeg;base64,'+row.data);img.alt=label(row.side)
+  if(book)action(t('Käytä omassa hyllyssä','Use on my shelf'),async()=>{
+   if(!confirm(t('Tallennetaanko kuva omaan hyllyyn? Se korvaa nykyisen kuvan.','Save to your shelf and replace the current image?')))return
+   const jpeg=await resizeImage(img.src,side)
+   const next={...book,[side]:jpeg,[side+'Fmt']:1,sources:{...book.sources,[side]:{source:'Kokoaite',match:'ISBN'}}}
+   delete next[side+'Path']
+   if(side==='cover'){
+    delete next.coverUrl;delete next.art
+    if(!book.colorManual)next.tone=await coverTone(jpeg)
+   }
+   if(!live()||!books.includes(book))return
+   if(await save(books.map(b=>b===book?next:b)))show(books.find(b=>b.id===book.id))
+  },true)
+  if(row.mine)action(t('Lopeta jakaminen','Stop sharing'),async()=>{
+   if(!confirm(t('Poistetaanko kuva ehdotuksista? Hyllyihin tallennetut kopiot säilyvät.','Remove this suggestion? Saved copies remain.')))return
+   await rpc({p_op:'remove',p_id:row.id})
+   if(live())await refresh()
+  })
+ }
+ if(offset)action(t('Edelliset','Previous'),()=>communityPhotos(book,side,offset-4))
+ if(rows.length===4)action(t('Seuraavat','Next'),()=>communityPhotos(book,side,offset+4))
+ action(t('Takaisin','Back'),back)
 }
