@@ -23,7 +23,7 @@ async function coverLookup(b,signal,manual='',records=null){
  const issues=new Map()
  const get=async url=>{
   const host=new URL(url).hostname
-  const name=host==='api.finna.fi'?'Finna':host==='openlibrary.org'?'Open Library':'Google Books'
+  const name=host==='gutendex.com'?'Gutendex':host==='api.finna.fi'?'Finna':host==='openlibrary.org'?'Open Library':'Google Books'
   for(let n=0;n<2;n++){
    const ctrl=new AbortController(),abort=()=>ctrl.abort()
    if(signal.aborted)throw Error()
@@ -105,8 +105,15 @@ async function coverLookup(b,signal,manual='',records=null){
   else tasks.push(get('https://openlibrary.org/search.json?limit=5&fields=title,author_name,cover_i'+(query?'&title='+q:'')+(author?'&author='+enc(author):'')).then(data=>{
    for(const r of data.docs||[])if(records||r.cover_i>0)offer({source:'Open Library',ids:[],title:r.title,author:r.author_name?.join(', '),url:r.cover_i>0&&'https://covers.openlibrary.org/b/id/'+Number(r.cover_i)+'-L.jpg?default=false'})
   }))
+  if(manual&&!records&&query)tasks.push(get('https://gutendex.com/books/?search='+enc(query)).then(data=>{
+   for(const r of (data.results||[]).slice(0,5)){
+    const url=r.formats?.['image/jpeg']
+    if(!/^https:\/\/(www\.)?gutenberg\.org\//.test(url))continue
+    offer({url,ids:[],source:'Project Gutenberg',format:'ebook',language:r.languages?.[0],title:r.title,author:r.authors?.map(a=>a.name).join(', ')})
+   }
+  }))
   const settled=await Promise.allSettled(tasks)
-  settled.forEach((v,i)=>{const name=['Finna','Google Books','Open Library'][i];if(v.status==='rejected'&&!issues.has(name))issues.set(name,t('vastausvirhe','response error'))})
+  settled.forEach((v,i)=>{const name=['Finna','Google Books','Open Library','Gutendex'][i];if(v.status==='rejected'&&!issues.has(name))issues.set(name,t('vastausvirhe','response error'))})
   return issues.size>0
  }
  const photos=!records&&isbn?photos97(isbn,'cover'):[]
@@ -136,7 +143,7 @@ function coverBatch(single=null){
  if(last>=0)queue=[...queue.slice(last),...queue.slice(0,last)]
  const rows=[],controller=new AbortController()
  modal(t('Puuttuvat kannet','Missing covers'),
- '<p>'+t('Haku lähettää ISBN:n tai nimen ja tekijän Finnalle, Google Booksille ja Open Librarylle. Kannet tallennetaan verkkolinkkeinä. Hyväksyntä täydentää myös puuttuvan kielen ja kustantajan tarkalla ISBN-osumalla.','Search sends ISBN or title and author to Finna, Google Books and Open Library. Covers are saved as links. Exact matches can fill missing language and publisher.')+'</p>'+
+ '<p>'+t('Haku lähettää ISBN:n tai nimen ja tekijän Finnalle, Google Booksille ja Open Librarylle. Käsihaku lähettää nimen myös Gutendexiin. Kannet tallennetaan verkkolinkkeinä. Hyväksyntä täydentää myös puuttuvan kielen ja kustantajan tarkalla ISBN-osumalla.','Search sends ISBN or title and author to Finna, Google Books and Open Library. Manual search also sends the title to Gutendex. Covers are saved as links. Exact matches can fill missing language and publisher.')+'</p>'+
  '<p id="cvCount" role="status"></p><button class="wide" id="cvRun"></button><button class="wide" id="cvReset">'+t('Palauta ohitetut jonoon','Restore skipped')+'</button>'+
  '<button class="wide" id="cvExact">'+t('Valitse tarkat ISBN-osumat','Select exact ISBN matches')+'</button><button class="wide primary" id="cvSave" style="position:sticky;top:56px;z-index:2"></button><section id="cvRows"></section>')
  const root=$('#cvRows'),run=$('#cvRun'),reset=$('#cvReset'),exact=$('#cvExact'),commit=$('#cvSave'),counter=$('#cvCount')

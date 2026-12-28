@@ -84,6 +84,23 @@ function picker985(prices=false,single=null){
    offers.forEach((v,j)=>sel.add(new Option(v.priceSource+' · '+v.estimate+' €',j)))
    sel.onchange=()=>{if(sel.value==='')choices.delete(b);else choices.set(b,offers[+sel.value]);apply.disabled=!choices.size}
    label.append(offers.length?sel:t(' · Hintaa ei löytynyt',' · No price found'))
+   if(b.format!=='ebook'&&b.format!=='audio'){
+    const link=document.createElement('a')
+    link.href='https://www.google.com/search?q='+code+'+hinta'
+    link.target='_blank';link.rel='noopener noreferrer';link.style.cssText='display:block;color:inherit;padding:10px 0'
+    link.textContent=t('Tarkista painetun kirjan hinta verkosta ↗','Check print prices online ↗')
+    const input=document.createElement('input')
+    input.type='number';input.min='0';input.step='0.01';input.inputMode='decimal'
+    input.placeholder=t('Oma vertailuhinta €','Manual comparison €')
+    input.setAttribute('aria-label',b.title+' · '+input.placeholder)
+    input.oninput=()=>{
+     sel.value=''
+     if(input.value!==''&&input.validity.valid)choices.set(b,{estimate:input.value,priceSource:'manual',priceDate:today()})
+     else choices.delete(b)
+     sel.disabled=input.value!=='';apply.disabled=!choices.size
+    }
+    label.after(link,input)
+   }
    if(errors.length)label.append(t(' · Haku epäonnistui – ',' · Failed – ')+errors.join(', '))
    if(n<queue.length)await new Promise(ok=>setTimeout(ok,3100))
   }
@@ -274,5 +291,63 @@ function selectText985(box,image,recognise){
   }
   out.putImageData(pixels,0,0)
   crop.toBlob(blob=>recognise(blob,true))
+ }
+}
+
+function ratingPanel986(b){
+ const code=photoISBN(b.isbn)
+ const score=+b.rating?Number(b.rating).toLocaleString(en?'en':'fi')+' / 5':'–'
+ return '<section id="scores986" style="margin:12px 0;line-height:1.55"><strong style="font-size:1.15em">'+t('Oma arvosana','My rating')+' · ★ '+score+'</strong>'+
+ (code?'<div style="font-size:.88em" aria-live="polite">'+['Kokoaite','Open Library','Google Books'].map((name,i)=>'<div class="bar985"><b>'+name+'</b><span id="score986'+i+'">–</span></div>').join('')+'</div><div id="vote986"></div><button type="button" class="wide" id="fetch986">'+t('Hae arvosanat ISBN:llä','Look up ratings by ISBN')+'</button><small>'+t('Haku lähettää ISBN:n Open Libraryyn ja Google Booksiin.','Lookup sends the ISBN to Open Library and Google Books.')+'</small>':'<br><small>'+t('Vertailuun tarvitaan kelvollinen ISBN.','A valid ISBN is required to compare ratings.')+'</small>')+'</section>'
+}
+function bindRating986(b){
+ const code=photoISBN(b.isbn),root=$('#scores986'),owner=uid
+ if(!root||!code)return
+ const rows=root.querySelectorAll('span'),vote=$('#vote986'),fetchBtn=$('#fetch986')
+ const fmt=n=>Number(n).toLocaleString(en?'en':'fi',{maximumFractionDigits:2})
+ const failed=t('Ei yhteyttä','Unavailable'),none=t('Ei arvioita','No ratings')
+ function display(i,n,count){
+  rows[i].textContent=n>0&&n<=5?fmt(n)+' / 5 · '+(count>0?fmt(count):'?')+' '+(Number(count)===1?t('arvio','rating'):t('arviota','ratings')):none
+ }
+ async function community(q=null){
+  if(!owner||owner!==uid||!db){rows[0].textContent=t('Kirjaudu sisään','Sign in');return}
+  vote.querySelectorAll('button').forEach(x=>x.disabled=true)
+  rows[0].textContent='…'
+  try{
+   const {data,error}=await db.rpc('ko_rating',{p_isbn:code,p_quarters:q})
+   if(error||!data)throw Error()
+   display(0,data.average,data.count)
+   vote.replaceChildren()
+   function action(label,value){
+    const button=document.createElement('button')
+    button.type='button';button.textContent=label;button.onclick=()=>community(value);vote.append(button)
+   }
+   const current=Math.round(Number(b.rating)*4)
+   if(current>0&&current!==data.mine)action(t('Jaa arvosana yhteisölle','Share rating with community')+' · '+fmt(current/4),current)
+   if(data.mine)action(t('Peru jako','Unshare')+' · '+fmt(data.mine/4),0)
+  }catch{
+   rows[0].textContent=q===null?t('Ei saatavilla','Unavailable'):t('Tallennus epäonnistui','Save failed')
+   vote.querySelectorAll('button').forEach(x=>x.disabled=false)
+  }
+ }
+ community()
+ fetchBtn.onclick=async()=>{
+  fetchBtn.disabled=true
+  await Promise.all(['https://openlibrary.org/search.json?q=isbn:'+code+'&fields=isbn,ratings_average,ratings_count&limit=1','https://www.googleapis.com/books/v1/volumes?q=isbn:'+code].map(async(url,i)=>{
+   rows[i+1].textContent='…'
+   try{
+    const r=await fetch(url,{signal:AbortSignal.timeout(12000),referrerPolicy:'no-referrer'})
+    if(!r.ok)throw Error()
+    const json=await r.json()
+    if(i){
+     const x=json.items?.map(v=>v.volumeInfo).find(v=>v?.industryIdentifiers?.some(k=>photoISBN(k.identifier)===code))
+     display(2,x?.averageRating,x?.ratingsCount)
+    }else{
+     const x=json.docs?.find(v=>v.isbn?.some(k=>photoISBN(k)===code))
+     display(1,x?.ratings_average,x?.ratings_count)
+    }
+   }catch{rows[i+1].textContent=failed}
+  }))
+  fetchBtn.disabled=false
  }
 }

@@ -1,7 +1,7 @@
 let pilotUser, pilotAdmin=false
 const pilotButton=(a,f,e)=>btn(a,t(f,e),'wide')
 const pilotPrivacy=()=>pilotButton('privacy','Tietosuojaseloste','Privacy notice')
-const pilotLabel='BETA · 0.9.8.5'
+const pilotLabel='BETA · 0.9.8.6'
 function pilotMenu(){
  return uid?pilotButton('myPhotos','Omat jaetut kuvat','My shared photos')+pilotButton('account','Oma tili','My account')+pilotButton('feedback','Palaute ja virheilmoitus','Feedback and bugs')+(pilotAdmin?pilotButton('manage','Pilotin hallinta','Pilot admin'):''):''
 }
@@ -17,7 +17,7 @@ function welcome(){
 async function privacy(){
  modal(t('Pilotin tietosuoja','Pilot privacy'),'<p id="contact"></p>'+[
  t('Käsittelemme sähköpostia, tunnistetta, kirjahyllyä, kuvia ja lukutietoja palvelun tarjoamiseksi pilottisopimuksen perusteella. Ilman tiliä palvelua ei voi käyttää.','We use email, account ID, shelves, photos and reading data to provide the pilot under our agreement. An account is required.'),
- t('Supabase tallentaa tiedot. Selain säilyttää istunnon ja asetukset. GitHub Pages ja käytetyt jakeluverkot saavat teknisiä yhteystietoja. Kirjahaku voi välittää ISBN:n, nimen ja tekijän Finnalle, Open Librarylle ja Google Booksille. Verkkokannet latautuvat lähdepalveluista.','Supabase stores data. Your browser keeps session and settings. GitHub Pages and CDNs receive connection data. Searches may send ISBN, title and author to Finna, Open Library and Google Books. Online covers load from their providers.'),
+ t('Supabase tallentaa tiedot. Selain säilyttää istunnon ja asetukset. GitHub Pages ja käytetyt jakeluverkot saavat teknisiä yhteystietoja. Kirjahaku voi välittää ISBN:n, nimen ja tekijän Finnalle, Open Librarylle ja Google Booksille. Kansien käsihaku lähettää nimen Gutendexiin ja hintahaku ISBN:n Googlelle ja Applelle. Jaettu arvosana tallennetaan erikseen ISBN:n ja tilin yhteyteen. Verkkokannet latautuvat lähdepalveluista.','Supabase stores data. Your browser keeps session and settings. GitHub Pages and CDNs receive connection data. Searches may send ISBN, title and author to Finna, Open Library and Google Books. Manual cover searches send titles to Gutendex and price lookups send ISBNs to Google and Apple. Shared ratings are stored separately by ISBN and account. Online covers load from their providers.'),
  t('Muut testaajat eivät saa pääsyä omaan hyllyysi. Ylläpito käsittelee vapaaehtoiset palautteet kehittämistä varten oikeutetun edun perusteella. Hyväksytyt luetteloehdotukset näkyvät muille. Älä lisää arkaluonteisia tietoja.','Shelves are private. Admins use optional feedback to improve the app based on legitimate interest. Approved catalog suggestions are shared. Avoid sensitive data.'),
  t('Äänet ja kuvailmoitukset tallennetaan tilikohtaisesti. Muut käyttäjät näkevät äänten määrät. Tunnisteet kuuluvat omaan kokoelmaan.','Votes and reports are linked to your account. Other users see vote totals. Tags belong to your personal collection.'),
  t('Kun annat luvan, muut kirjautuneet käyttäjät voivat kopioida jakamasi kansi- tai selkämyskuvan ISBN:n perusteella. Voit perua luvan kohdasta Lisää → Omat jaetut kuvat. Jo tallennetut kopiot säilyvät.','With your consent, signed-in users can copy shared cover or spine images by ISBN. Withdraw via More → My shared photos. Existing copies remain.'),
@@ -110,6 +110,7 @@ function pilotAction(a){
 // Add the newest release first. Dates are local calendar dates in Finland.
 const releaseDays=[
  ['2026-12-28',[
+  ['0.9.8.6','Arvosanat ja muutoshistoria','Ratings and release notes'],
   ['0.9.8.5','Lisää useita kirjoja hyllyyn, valitse vuositilastot ja vertaile hintoja. Takaisin-painike, kuvan tekstintunnistus ja kansihaku paranivat.','Add books to shelves in bulk, choose annual stats and compare prices. Improved back navigation, text recognition and cover search.'],
   ['0.9.8.4','Valitse ohje lyhyestä otsikosta. Valikkopolku ja työvaiheet näkyvät sen alla.','Choose a short topic title to see the menu path and steps.'],
   ['0.9.8.3','Lue takakannen kuvaus kameralla tai kuvasta ja tarkista teksti ennen tallennusta.','Scan the back-cover description or choose a photo and review the text before saving.'],
@@ -290,10 +291,11 @@ async function communityPhotos(book=null,side='cover',offset=0){
 
 // Topic key, paths, short instructions and related topic keys.
 const guide98 = `
+ratings|Kirja → Oma arvosana|Book → My rating|Valitse tähdet. Jaa arvosana yhteisölle vain halutessasi. Jaettu arvosana säilyy erikseen, kunnes päivität sen tai valitset Peru jako. Peru jako ennen kirjan poistamista. ~ Hae arvosanat ISBN:llä näyttää Open Libraryn teosarvion ja Google Booksin arvion erikseen. Luvut kertovat keskiarvon ja arvioiden määrän.|Choose stars. Sharing is optional. Shared ratings persist separately until updated or unshared. Unshare before deleting the book. ~ Look up ratings by ISBN to see the Open Library work average and Google Books rating with counts.|stars book privacy
 pick|+ → Lisää omasta kirjastosta|+ → Add from library|Valitse kohdehylly. ~ Rajaa lähdehyllyllä tai haulla. Valitse kirjoja tai kaikki näkyvät. Valinnat säilyvät haun vaihtuessa. ~ Lisää valitut. Päähylly ja lukuhistoria säilyvät.|Choose a destination. ~ Filter by shelf or query and tick books or all visible. Selections persist across searches. ~ Add selected. The primary shelf and reading history stay unchanged.|rooms layout
 nav|Ikkunan yläreuna → Takaisin|Top of dialog → Back|Palaa edelliseen näkymään nuolesta tai selaimen takaisin-toiminnolla. X sulkee ikkunaketjun.|Use Back or your browser to return. X closes stacked dialogs.|book shelf
 dashboard|Koti → Muokkaa kotisivua|Home → Customise Home|Valitse vuosi ja näkyvät tilastot. Muuta järjestystä nuolilla. ~ Sivut lasketaan päivätyistä lukukerroista ilman äänikirjoja. Useat genret jakavat yhden lukukerran. Säästöön lasketaan kirjastokirjan vertailuhinta kerran vuodessa. Murtoluku kertoo tietojen kattavuuden. Kokoelman arvo on nykyhetken arvio.|Choose a year and visible stats. Reorder with arrows. ~ Dated reads count pages except audio. Genres split credit. Each library book counts once per year for savings. Fractions show coverage. Collection value is current.|prices journal
-prices|Kirja → Muokkaa → Hankintatapa · Lisää → Hintahaku|Book → Edit → Acquisition · More → Price lookup|Merkitse kirjastolaina ja anna vertailuhinta tai käytä kirjakortin Hae hinta -painiketta. ~ Valitse massahaussa kirjat ja hyväksy hinnat erikseen. Hakupalvelut saavat ISBN:n. Käsin annettu hinta säilyy. Hankintahinta on todellinen maksu.|Mark library loans and enter a comparison price or use Find price on the book card. ~ Select books for bulk lookup and approve prices individually. Providers receive ISBNs. Manual prices are preserved. Paid is the actual cost.|dashboard book
+prices|Kirja → Muokkaa → Hankintatapa · Lisää → Hintahaku|Book → Edit → Acquisition · More → Price lookup|Merkitse kirjastolaina ja anna vertailuhinta tai käytä kirjakortin Hae hinta -painiketta. ~ Valitse massahaussa kirjat ja hyväksy hinnat erikseen. Painetulle kirjalle voit avata verkkohaun ja syöttää hinnan itse. Hakupalvelut saavat ISBN:n. Käsin annettu hinta säilyy. Hankintahinta on todellinen maksu.|Mark library loans and enter a comparison price or use Find price on the book card. ~ Select books for bulk lookup and approve prices individually. For print prices, open the web search and enter a price manually. Providers receive ISBNs. Manual prices are preserved. Paid is the actual cost.|dashboard book
 start|Näin pääset alkuun|Getting started|Avaa kutsulinkki ja aseta salasana. ~ Lisää ensimmäinen kirja alareunan + -painikkeesta tai tuo Goodreads-kokoelma. ~ Avaa Hyllyt ja napauta kirjaa. Merkitse eteneminen lukupäiväkirjaan. ~ Katso edistyminen Koti-välilehdeltä. Kolmen pisteen Lisää-valikosta löydät työkalut ja ohjeet.|Open the invitation and set your password. ~ Tap + at the bottom to add a book or import Goodreads. ~ Open Shelves, tap a book and record progress in the reading journal. ~ Check Home for progress. The three-dot More menu contains tools and help.|add import journal stats account
 look|Lisää → Omat hyllyt → Valaistus ja köynnös|More → My shelves → Lighting and vine|Valitse hylly ja nimeä se. Vaihda valaistusta ja köynnöksen paikkaa. Paina Tallenna. Hyllyn poistaminen siirtää sisällön ensimmäiseen hyllyyn.|Select and name the shelf. Choose lighting and vine position, then save. Removing a shelf moves its contents to the first shelf.|rooms layout
 move|Kirja → Hylly / Oma järjestys|Book → Shelf / Custom order|Kun hyllyjä on useita, vaihda hyllyä Hylly-painikkeesta. Siirrä kirjaa yksi paikka kerrallaan nuolilla.|With multiple shelves, use Shelf to move the book. Move one position at a time with the arrows.|layout rooms
@@ -305,7 +307,7 @@ extra|Lisää → Inventointi → Muut havainnot|More → Inventory → Other ob
 owned|Kirja → Merkitse omaksi|Book → Mark owned|Kun hankit lukulistalla olevan kirjan, merkitse se omaksi. Tarkista kappalemäärä muokkaustilassa.|When you acquire a reading-list book, mark it owned. Check the copy count in Edit.|format wish
 privacy|Lisää → Oma tili → Tietosuojaseloste|More → My account → Privacy notice|Tarkista mitä pilotissa tallennetaan ja miten otat yhteyttä. Kirjahaku voi lähettää ISBN:n tai hakusanoja ulkoisiin palveluihin.|Check what is stored during the pilot and how to get in touch. Book searches may send ISBNs or search terms to external services.|account shared
 help|Lisää → Ohjeet|More → Help|Hae sanalla tai selaa aiheita. Napauta alaotsikkoa nähdäksesi valikkopolun ja työvaiheet. Alleviivatut linkit avaavat muita ohjeita.|Search or browse topics. Tap a heading to see the menu path and steps. Underlined links open related help.|start notes
-notes|Lisää → Muutoshistoria|More → Release notes|Avaa version nuoli nähdäksesi nykyiset valikkopolut.|Expand a version for current menu paths.|help
+notes|Lisää → Muutoshistoria|More → Release notes|Napauta muutosta. Avaa linkistä tarkempi ohje.|Tap a change and follow its link for details.|help
 goal|Koti → Lukutavoite → Aseta tavoite|Home → Reading goal → Set goal|Valitse vuosi ja kirjojen määrä. Nolla poistaa tavoitteen.|Choose a year and book count. Zero removes the goal.|stats
 stats|Lisää → Lukutilastot|More → Reading stats|Tarkastele lukemistasi. Tarkista puuttuvat lukupäivät lukupäiväkirjasta.|Review your reading. Check missing dates in the journal.|journal goal
 authors|Lisää → Kirjailijat|More → Authors|Valitse kirjailija nähdäksesi hänen kirjansa.|Choose an author to see their books.|filter
@@ -338,7 +340,7 @@ compare|Kirja → Täydennä|Book → Compare|Vertaa löytyneitä tietoja kirjan
 isbn|Lisää → Täydennä ISBN-tiedot|More → Fill edition details|Valitse hylly ja paina Hae. Tarkista lähteet ja mitat. Ruksi ehdotukset tai Valitse kaikki ja paina Tallenna valitut.|Choose a shelf and search by ISBN. Check sources and dimensions. Tick suggestions or select all and save selected.|size compare updates
 updates|Lisää → Painospäivitykset|More → Edition updates|Tarkista saman ISBN:n uudet tiedot ja valitse hyväksyttävät muutokset.|Review new details for the same ISBN and choose changes to accept.|isbn
 missing|Lisää → Täydennä kokoelmaa|More → Complete details|Etsi puutteellisia tietoja ja avaa korjattava kirja.|Find incomplete records and open a book to correct it.|covers compare
-covers|Lisää → Täydennä kokoelmaa → Hae puuttuvat kannet|More → Complete details → Find missing covers|Vertaa kansikuvia rinnakkain, napauta sopivia ja paina Tallenna valitut. Hae käsin avaa oman haun. Häiriötilanteessa näet lähteen ja virheen.|Compare covers side by side, tap matches and save selected. Try manual search. Errors identify the affected provider.|cover photos
+covers|Lisää → Täydennä kokoelmaa → Hae puuttuvat kannet|More → Complete details → Find missing covers|Vertaa kansikuvia rinnakkain, napauta sopivia ja paina Tallenna valitut. Hae käsin etsii nimellä myös Project Gutenbergin e-kirjakansia Gutendexistä. Tarkista painos. Häiriötilanteessa näet lähteen ja virheen.|Compare covers side by side, tap matches and save selected. Manual title searches include Project Gutenberg e-book covers via Gutendex. Check the edition. Errors identify the affected provider.|cover photos
 cover|Kirja → Hae kansi käsin|Book → Search for a cover|Jos kansi puuttuu, kokeile nimeä ja tekijää. Voit myös lisätä oman kuvan muokkaustilassa.|For a missing cover, try title and author. You can also add your own photo in Edit.|crop covers photos
 photos|Kirja → Yhteisön kuvat|Book → Community photos|Valitse kansi tai selkämys. Käytä sopivaa kuvaa, peukuta tai ilmoita ongelmasta. Jaa oma kuvasi vain suostumuksella samalle ISBN:lle.|Choose cover or spine. Use a photo, vote or report a problem. Sharing your own photo for the same ISBN requires consent.|shared cover
 shared|Lisää → Omat jaetut kuvat|More → My shared photos|Valitse Lopeta jakaminen. Jo tallennetut kopiot säilyvät muilla.|Stop sharing a photo. Copies already saved by others remain.|photos
@@ -361,13 +363,14 @@ feedback|Lisää → Palaute ja virheilmoitus|More → Feedback and bugs|Kerro m
 admin|Lisää → Pilotin hallinta|More → Pilot admin|Vain ylläpidolle. Salli tilin luonti 24 tunniksi. Lähetä kutsu erikseen Supabasen Users-näkymästä. Tarkista myös ehdotukset ja kuvailmoitukset.|Admins only. Allow account creation for 24 hours. Send the invitation separately from Supabase Users. Review proposals and photo reports.|catalog photos
 `.trim().split('\n').map(line=>line.split('|'))
 const paths98={
+ '8.6':'ratings pick notes',
  '8.5':'pick dashboard prices nav description covers catalog','8.4':'help','8.3':'description','8.2':'start help','8.1':'help notes','8':'inventory photo location report','7.2':'series','7.1':'isbn size','7':'add isbn size updates clear',
  '6':'format edition journal','5.3':'covers','5.2':'tags','5.1':'import tags','5':'photos tags','4':'photos shared',
  '3.13':'notes','3.12':'journal stars','3.11':'stars','3.10':'stars book','3.9':'import book','3.8':'shelf rooms layout',
  '3.7':'sort','3.6':'cover covers','3.5':'covers filter','3.3':'format shelf book','3.2':'import',
  '3.1':'account password feedback admin','3':'catalog','2':'add','1':'finna','0':'journal goal stats missing duplicates'
 }
-const guideTitles={pick:['Omasta kirjastosta','From your library'],dashboard:['Kotisivun vuositilastot','Annual Home stats'],prices:['Hankintatapa ja hinnat','Acquisition and prices'],nav:['Edelliseen näkymään','Going back'],"start": ["Näin pääset alkuun", "Getting started"],
+const guideTitles={ratings:["Arvosanojen vertailu ja jakaminen","Comparing and sharing ratings"],pick:['Omasta kirjastosta','From your library'],dashboard:['Kotisivun vuositilastot','Annual Home stats'],prices:['Hankintatapa ja hinnat','Acquisition and prices'],nav:['Edelliseen näkymään','Going back'],"start": ["Näin pääset alkuun", "Getting started"],
 "help": ["Ohjeiden käyttö", "Using help"],
 "notes": ["Muutoshistoria", "Release notes"],
 "scan": ["Viivakoodilla", "By barcode"],
@@ -437,7 +440,7 @@ const sections982=[
  ['Kirjojen lisääminen','Adding books','scan manual add title pick batch shop import duplicates'],
  ['Hyllyt ja koristeet','Shelves and decorations','shelf rooms look view filter sort layout move nook world'],
  ['Kirjan tiedot','Book details','book description prices format owned edition size location tags loans wish series finna'],
- ['Lukeminen','Reading','journal again stars goal stats dashboard authors'],
+ ['Lukeminen','Reading','journal again stars ratings goal stats dashboard authors'],
  ['Tietojen täydentäminen','Completing details','compare isbn updates missing catalog'],
  ['Kuvat','Images','covers cover crop photos shared storage'],
  ['Inventointi','Inventory','inventory photo extra report'],
@@ -528,11 +531,138 @@ function showHelp(target='',back=null){
   dialog.scrollTop=top
  })
 }
+const changes986={}
+{
+ let group
+ for(let line of `8.6 ratings Oma arvio näkyy muita suurempana|Your rating takes priority
+ratings Jaa arvosana Kokoaitessa tai peru jako|Share or withdraw a Kokoaite rating
+ratings Open Libraryn keskiarvo ja arvioiden määrä|Open Library average and count
+ratings Google Booksin keskiarvo ja arvioiden määrä|Google Books average and count
+pick Valitse kirjoja heti uuden hyllyn luomisen jälkeen|Pick books as soon as you create a shelf
+covers Käsihaku löytää myös Project Gutenbergin kansia|Manual lookup includes Project Gutenberg covers
+prices Tarkista painetun kirjan hinta verkosta ja syötä se hintahaussa|Check print prices online and enter a price in the lookup
+notes Avaa jokaisen muutoksen oma ohje|Expand each change for instructions
+8.5 pick Lisää kirjoja useilta hyllyiltä kerralla|Add books from multiple shelves
+pick Valitse kaikki näkyvät kirjat|Select all visible books
+dashboard Valitse kotisivun tilastot ja niiden järjestys|Choose and rearrange Home statistics
+dashboard Vuoden luetut sivut|Pages read by year
+dashboard Genrejen prosenttiosuudet|Genre percentages
+dashboard Lukukielten prosenttiosuudet|Language percentages
+dashboard Kirjastolainat ja arvioitu säästö|Library loans and estimated savings
+dashboard Tähtien keskiarvo|Average star rating
+dashboard Kokoelman arvioitu arvo|Estimated collection value
+prices Hankintatapa ja maksettu hinta|Acquisition method and purchase price
+prices Hae vertailuhinta yhdelle kirjalle|Look up one comparison price
+prices Hae hintoja useille kirjoille käsin annettuja hintoja muuttamatta|Batch lookup preserves manual prices
+nav Palaa edelliseen ikkunaan|Return to the previous dialog
+nav Selaimen takaisin- ja eteenpäin-painikkeet|Browser back and forward
+catalog Ehdota luetteloon on nyt Ehdota tietoja|Suggest details replaces Suggest to catalog
+dashboard Valintaruudut ja tekstit rinnakkain|Checkboxes beside their labels
+description Takakannen tekstintunnistus tarkentui|Improved back cover recognition
+covers Kansihaku ilmoittaa epäonnistuneen lähteen|Cover search identifies failed sources
+8.4 help Lyhyet ohjeotsikot|Short help headings
+help Valikkopolut ja vaiheet avautuvat napauttamalla|Expand to see paths and steps
+8.3 description Lue kuvaus kameralla tai kuvasta|Scan a description from camera or photo
+description Korjaa teksti ennen tallennusta|Edit the scan before saving
+8.2 start Pikaopas|Quick start
+help Ohjeet aiheittain|Help by topic
+help Suurennettavat ohjekuvat|Zoomable illustrations
+8.1 help Hae ohjeista|Search help
+notes Valikkopolut muutoshistoriassa|Menu paths in release notes
+8 inventory Inventoi viivakoodilla|Inventory by barcode
+inventory Inventoi käsin|Manual inventory
+photo Kokeile hyllykuvaa|Try a shelf photo
+location Merkitse kirjan sijainti|Record book location
+report Tallenna inventointiraportti|Save inventory report
+7.2 series Avaa sarjahylly sarjanimestä|Open a series from its name
+series Puuttuvat osat haamukirjoina|Placeholders for missing volumes
+series Lisää puuttuva osa toiveisiin|Wishlist a missing volume
+7.1 isbn Täydennä hylly kerrallaan|Fill details by shelf
+isbn Valitse kaikki ehdotukset|Select all suggestions
+isbn Vertaile tietolähteitä|Compare sources
+size Mittoja myös Finnasta ja Google Booksista|Dimensions from Finna and Google Books
+7 add Vertaile hakutuloksia ja kansia|Compare search results and covers
+compare Yhdistä saman ISBN:n tiedot|Merge matching ISBN details
+isbn Täydennä puuttuvia tietoja|Fill missing details
+size Painettujen kirjojen kokoarviot|Estimated print dimensions
+updates Tarkista painospäivitykset|Check edition updates
+clear Tyhjennä oma kirjasto|Clear your own library
+6 format Merkitse lainatut kirjat|Mark borrowed books
+format Merkitse aiemmin omistetut kirjat|Record previous ownership
+edition Yhdistä painokset|Link editions
+again Muokkaa lukukertoja|Edit reading sessions
+journal Seuraa kuuntelua ajassa|Track listening time
+journal Seuraa e-kirjan etenemistä prosentteina|Track e-book progress by percentage
+5.3 covers Vertaile kansia rinnakkain|Compare covers side by side
+covers Valitse kansi napauttamalla|Tap to select a cover
+covers Tallenna ilman ylimääräistä kuittausta|Save without another prompt
+5.2 tags Pienemmät tagilinkit|Smaller tag links
+tags Lisää tagi kirjakortilta|Add tags from a book
+5.1 import Myös aiemmin tuodut Goodreads-hyllyt tageiksi|Tags from previous Goodreads imports
+tags Rajaa kirjoja tagia napauttamalla|Tap a tag to filter
+5 photos Peukuta yhteisön kuvia|Vote on community photos
+photos Ilmoita asiattomasta kuvasta|Report an inappropriate photo
+tags Hae omilla tunnisteilla|Search by personal tags
+4 photos Jaa kansi tai selkämys|Share a cover or spine
+photos Käytä yhteisön kuvaa omassa hyllyssä|Use a community photo
+3.13 notes Muutoshistoria Lisää-valikossa|Release notes in More
+3.12 journal Lukutila lukupäiväkirjan painikkeessa|Reading status on the journal button
+stars Pienemmät tähdet painikkeen vieressä|Compact stars beside the button
+3.11 stars Valitse arvosana suoraan tähdistä|Choose a rating on the stars
+stars Esikatsele arvosanaa|Preview the rating
+3.10 stars Neljännestähdet|Quarter stars
+book Lisää tietoja ilman muokkaustilaa|More details without editing
+3.9 import Goodreads-tiedot kirjan omiin kenttiin|Import Goodreads data into book fields
+import ISBN-tunnusten siistiminen|Clean ISBN formatting
+3.8 shelf Luettu- ja Lukematon-hyllyt|Read and unread shelves
+rooms Piilota hyllyjä|Hide shelves
+layout Tallenna nimetty järjestys koristeineen|Save named layouts with decorations
+3.7 sort Lajittele lukupäivän mukaan|Sort by reading date
+sort Lajittele hankintapäivän mukaan|Sort by acquisition date
+sort Lajittele julkaisupäivän mukaan|Sort by publication date
+3.6 cover Hae kantta nimellä ja tekijällä kirjakortilta|Search by title and author on a book
+covers Hae käsin puuttuvien kansien listalta|Manual search in missing covers
+3.5 covers Valitse useita kansia kerralla|Select covers in batches
+filter Rajaa julkaisukielen mukaan|Filter by publication language
+3.3 shelf Omat hyllyt e- ja äänikirjoille|Dedicated digital and audio shelves
+shelf Sama kirja usealla hyllyllä|One book on several shelves
+owned Tarkemmat omistustiedot|More ownership details
+book Tarkemmat painostiedot|More edition details
+3.2 import Tuo Goodreads-kirjasto CSV-tiedostosta|Import Goodreads CSV
+import Tarkista mahdolliset kaksoiskappaleet|Preview possible duplicates
+3.1 admin Suljetun pilotin kutsut|Closed pilot invitations
+start Aloitusopastus|Onboarding
+account Tiliasetukset|Account settings
+password Salasanan palautus|Password recovery
+feedback Lähetä palautetta|Send feedback
+3 catalog Ehdota painostietoja yhteiseen luetteloon|Suggest edition details
+look Uusi Lehto-kuvake|New Grove icon
+2 add Haku yhteisestä luettelosta|Shared catalog search
+add Täydentävät ulkoiset hakutulokset|Additional external results
+1 finna Sarjan osien tunnistus tarkentui|Improved volume recognition
+finna Ehdotuksia tulevista osista|Upcoming volume suggestions
+0 journal Lukupäiväkirja|Reading journal
+goal Lukutavoitteet|Reading goals
+stats Lukutilastot|Reading statistics
+missing Etsi puuttuvia kirjoja|Find missing books
+duplicates Etsi kaksoiskappaleita|Find duplicates`.split('\n')){
+  if(/^\d/.test(line))group=changes986[line.slice(0,line.indexOf(' '))]=[],line=line.slice(line.indexOf(' ')+1)
+  const i=line.indexOf(' ')
+  group.push([line.slice(0,i),...line.slice(i+1).split('|')])
+ }
+}
+function changeRows986([version,fi,eng]){
+ const rows=changes986[version.slice(4)]||[['help',fi,eng]]
+ return '<h4 style="margin:22px 0 6px">'+esc(version)+'</h4>'+rows.map(([key,f,e])=>{
+  const [,path,pathEn,a,b]=guide98.find(x=>x[0]===key)
+  return '<details style="margin:0;border:0;border-bottom:1px solid #8885;line-height:1.4"><summary style="cursor:pointer;padding:12px 0">'+esc(t(f,e))+'</summary><small>'+esc(t(path,pathEn))+'</small><p>'+esc(t(a,b).split(' ~ ').join(' '))+'</p>'+guideLinks(key)+'</details>'
+ }).join('')
+}
 function showReleaseNotes(){
  const date=new Intl.DateTimeFormat(en?'en-GB':'fi-FI',{day:'numeric',month:en?'long':'numeric',year:'numeric'})
  modal(t('Muutoshistoria','Release notes'),'<small>'+t('Avaa nuolesta valikkopolut ja ohjeet.','Expand for menu paths and help.')+'</small>'+releaseDays.map(([day,entries])=>
   '<section class="releaseDay"><h3>'+date.format(new Date(day+'T12:00:00'))+'</h3>'+
-  entries.map(([version,fi,english])=>'<details style="border-top:1px solid #8885;line-height:1.45"><summary style="cursor:pointer;padding:12px 0"><strong>'+esc(version)+'</strong><br>'+esc(t(fi,english))+'</summary><small>'+t('Avaa ohje','Open help')+'</small>'+guideLinks(paths98[version.slice(4)]||'help',true)+'</details>').join('')+'</section>'
+  entries.map(changeRows986).join('')+'</section>'
  ).join('')+btn('backToMore',t('Takaisin Lisää-valikkoon','Back to More'),'wide'))
  guideNavigation((top,opened)=>{
   showReleaseNotes()

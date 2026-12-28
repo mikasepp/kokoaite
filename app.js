@@ -156,7 +156,7 @@ function manage(id=room||'base'){
   const name=prompt(t('Uuden hyllyn nimi','New shelf name'))?.trim().slice(0,45)
   if(!name)return
   const key=crypto.randomUUID()
-  if(await save(books,'home',[...rooms,{id:key,name}]))selectRoom(key)
+  if(await save(books,'home',[...rooms,{id:key,name}])){selectRoom(key);if(books.some(b=>!b.nook&&!b.wish))picker985()}
  }
  if(id!=='base')$('[data-a=dropRoom]').onclick=async()=>{
   if(confirm(t('Siirretäänkö sisältö ensimmäiseen hyllyyn ja poistetaan tämä hylly?','Move contents to first shelf and delete this shelf?'))&&await save(books.map(b=>({...b,room:b.room===id?'base':roomOf(b),shelfIds:(b.shelfIds||[]).filter(x=>x!==id)})),'home',rooms.filter(x=>x!==r)))selectRoom('base')
@@ -298,7 +298,7 @@ function draw(){
 function book(b,scale,side){
  let w=(side?b.d:b.w)*scale,h=b.h*scale,i=b.art,photo=side?b.back:b.cover
  let bg=b.scene!=null?'background-image:url('+nookSheet+');background-size:300% 100%;background-position:'+b.scene*50+'% 0':photo?'background-image:url('+photo+')':(!side||b.nook)&&i!=null?'background-image:url(art.webp);background-size:400% 300%;background-position:'+i%4*100/3+'% '+Math.floor(i/4)*50+'%':''
- return '<button '+(sort==='series'&&b.series&&!b.nook?'data-group="'+esc(side?b.part||'◆':b.series+(b.part?' · '+b.part:''))+'" ':'')+'aria-label="'+esc(b.title)+'" data-a="show'+b.id+'" class="book '+(b.nook?'nook':'')+'" style="width:'+w+'px;height:'+h+'px;background-color:'+(side&&b.tone?b.tone:b.color)+';'+bg+'">'+(!side&&!photo&&/^https:\/\/(otava\.kauppakv\.fi|books\.google\.com|covers\.openlibrary\.org|api\.finna\.fi)\//.test(b.coverUrl)?'<img alt="" referrerpolicy="no-referrer" src="'+esc(b.coverUrl)+'" style="position:absolute;inset:0;width:100%;height:100%;z-index:1" onerror="this.hidden=true">':'')+(side&&!photo&&!b.nook&&!b.tone&&(b.cover||/^https:\/\/(otava\.kauppakv\.fi|books\.google\.com|covers\.openlibrary\.org|api\.finna\.fi)\//.test(b.coverUrl))?'<img class="tint" alt="" referrerpolicy="no-referrer" src="'+esc(b.cover||b.coverUrl)+'" onerror="this.hidden=true">':'')+(photo||b.nook?'':side?'<span class="back" >✦<span>'+esc(b.title)+'</span><b>'+esc(b.part||'◆')+'</b></span>':'<span class="face">'+esc(String(b.author||'').replace(/^([^,;]+),\s*([^,;]+)$/,'$2 $1'))+'<strong style="font-size:'+Math.min(12.5,145/Math.max(...String(b.title).split(/\s+/).map(w=>w.length),1))+'cqw">'+esc(b.title)+'</strong></span>')+'</button>'
+ return '<button '+(sort==='series'&&b.series&&!b.nook?'data-group="'+esc(side?b.part||'◆':b.series+(b.part?' · '+b.part:''))+'" ':'')+'aria-label="'+esc(b.title)+'" data-a="show'+b.id+'" class="book '+(b.nook?'nook':'')+'" style="width:'+w+'px;height:'+h+'px;background-color:'+(side&&b.tone?b.tone:b.color)+';'+bg+'">'+(!side&&!photo&&/^https:\/\/((?:www\.)?gutenberg\.org|otava\.kauppakv\.fi|books\.google\.com|covers\.openlibrary\.org|api\.finna\.fi)\//.test(b.coverUrl)?'<img alt="" referrerpolicy="no-referrer" src="'+esc(b.coverUrl)+'" style="position:absolute;inset:0;width:100%;height:100%;z-index:1" onerror="this.hidden=true">':'')+(side&&!photo&&!b.nook&&!b.tone&&(b.cover||/^https:\/\/((?:www\.)?gutenberg\.org|otava\.kauppakv\.fi|books\.google\.com|covers\.openlibrary\.org|api\.finna\.fi)\//.test(b.coverUrl))?'<img class="tint" alt="" referrerpolicy="no-referrer" src="'+esc(b.cover||b.coverUrl)+'" onerror="this.hidden=true">':'')+(photo||b.nook?'':side?'<span class="back" >✦<span>'+esc(b.title)+'</span><b>'+esc(b.part||'◆')+'</b></span>':'<span class="face">'+esc(String(b.author||'').replace(/^([^,;]+),\s*([^,;]+)$/,'$2 $1'))+'<strong style="font-size:'+Math.min(12.5,145/Math.max(...String(b.title).split(/\s+/).map(w=>w.length),1))+'cqw">'+esc(b.title)+'</strong></span>')+'</button>'
 }
 function racks(){
  let el=$('#rack');if(!el||page==='stats')return
@@ -475,7 +475,7 @@ function show(b,details=false){
  '<button data-a="journal" class="'+(b.read?'on':'')+'" style="min-height:48px;padding:7px 5px;line-height:1.3;overflow-wrap:anywhere">'+t('Lukupäiväkirja','Reading journal')+
  '<span style="display:block;font-size:13px;font-weight:400;margin-top:2px">'+(b.read?'✓ ':'')+esc(progressOf(b))+'</span></button>'+starControl()+'</div>'+
  '<div class="tools">'+btn('edit',t('Muokkaa','Edit'))+(b.wish?btn('own',t('Siirrä hyllyyn','Move to shelf')):(!copiesOf(b)&&!b.loan?btn('own',t('Merkitse omaksi','Mark owned')):btn('loan',b.loan?t('Palauta','Return'):t('Lainaa','Lend'))))+btn('enrich',t('Täydennä','Compare'),'primary')+'</div>'+
- tagRow(b)+
+ ratingPanel986(b)+tagRow(b)+
  bookFacts(b)+bookPrices985(b)+
  (b.description?'<p style="white-space:pre-wrap;overflow-wrap:anywhere"><strong>'+t('Kuvaus','Description')+'</strong><br>'+esc(b.description)+'</p>':'')+
  (b.review?'<details '+(b.spoiler?'':'open')+'><summary>'+(b.spoiler?t('Juonipaljastus','Spoiler'):t('Sanallinen arvio','Written review'))+'</summary><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(b.review)+'</p></details>':'')+
@@ -484,14 +484,14 @@ function show(b,details=false){
  (needsCover(b)?btn('cvSingle',t('Hae kansi käsin','Search for a cover'),'wide'):'')+'</div>')+
  (rooms.length>1?btn('transfer',t('Hylly · ','Shelf · ')+esc(roomName(rooms.find(r=>r.id===roomOf(b))||rooms[0])),'wide'):'')+
  '<small>'+t('Oma järjestys','Custom order')+'</small><div class="row">'+btn('left','← '+t('Siirrä','Move'))+btn('right',t('Siirrä','Move')+' →')+btn('remove',t('Poista','Delete'),'danger')+'</div>')
- if(!b.nook){bindStars(rating);bindTagEntry(b)}
+ if(!b.nook){bindStars(rating);bindTagEntry(b);bindRating986(b)}
  for(const el of dialog.querySelectorAll('[data-tag-index]'))el.onclick=()=>{
   const tag=b.tags[+el.dataset.tagIndex]
   const matches=books.filter(x=>!x.nook&&x.tags?.some(v=>v.toLowerCase()===tag.toLowerCase()))
   modal('#'+tag+' · '+matches.length,btn('show'+b.id,t('Takaisin kirjaan','Back to book'),'wide')+matches.map(x=>btn('show'+x.id,esc([x.title,x.author,x.wish?t('Toive','Wishlist'):''].filter(Boolean).join(' · ')),'result')).join(''))
  }
 }
-const onlineCover=s=>/^https:\/\/(otava\.kauppakv\.fi|books\.google\.com|covers\.openlibrary\.org|api\.finna\.fi)\//.test(s)
+const onlineCover=s=>/^https:\/\/((?:www\.)?gutenberg\.org|otava\.kauppakv\.fi|books\.google\.com|covers\.openlibrary\.org|api\.finna\.fi)\//.test(s)
 // Detect long, nearly parallel edges on a small copy. Work in normalized coordinates.
 function detectBook(src,ratio){
  const c=document.createElement('canvas'),s=320/Math.max(src.width,src.height)
@@ -1440,7 +1440,7 @@ init().catch(err=>{
  stage==='SDK'?t('Supabase-kirjasto ei latautunut.','Supabase library failed to load.'):
  stage==='AUTH'?t('Istunnon tarkistus epäonnistui.','Session check failed.'):
  t('Hyllyn avaaminen epäonnistui. Jos virhe toistuu, ilmoita alla oleva koodi.','Could not open shelf. If this persists, report the code below.')
- main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.9.8.5 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
+ main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.9.8.6 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
  $('#retry').onclick=()=>location.reload()
 })
 async function exportShelf(){

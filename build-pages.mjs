@@ -24,11 +24,11 @@ for(const lang of ['fi','en']) for(const topic of ['pick','prices','dashboard','
  copyFileSync(file,'dist/'+file)
 }
 write('config.js',preview ? 'const config='+JSON.stringify({url,key}) : production)
-write('app.js',read('app.js').replaceAll('0.9.8.5 · ',preview?'0.9.8.5 BETA · ':'0.9.8.5 · '))
+write('app.js',read('app.js').replaceAll('0.9.8.6 · ',preview?'0.9.8.6 BETA · ':'0.9.8.6 · '))
 const manifest = JSON.parse(read('manifest.webmanifest'))
 if(preview) manifest.name=manifest.short_name='Kokoaite BETA'
 write('manifest.webmanifest',JSON.stringify(manifest))
-let page=read('index.html').replace(/app\.js\?v=073/g,'app.js?v=0985')
+let page=read('index.html').replace(/app\.js\?v=073/g,'app.js?v=0986')
 if(preview) page=page.replaceAll('Kokoaite','Kokoaite BETA').replace('<body>', '<body><div style="background:#103e31;color:white;text-align:center;padding:5px">BETA · Testiympäristö / Test environment</div>')
 write('index.html',page)
 write('_headers',`/*
@@ -40,4 +40,4 @@ write('_headers',`/*
   Cache-Control: no-cache
   X-Robots-Tag: noindex, nofollow
 `)
-console.log('Kokoaite 0.9.8.5',preview?'preview':'production')
+console.log('Kokoaite 0.9.8.6',preview?'preview':'production')
