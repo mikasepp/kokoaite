@@ -244,6 +244,7 @@ function restoreDialog(){
     }
     if(typeof b.goodreads?.['Book Id']==='string')out.goodreads=Object.fromEntries(Object.entries(b.goodreads).filter(([,v])=>typeof v==='string'))
     for(const k of ['format','publisher','language','originalLanguage','contributors','edition','originalYear','work','placeRoom','placeCase','placeLevel'])if(typeof b[k]==='string')out[k]=b[k]
+    if(['left','right'].includes(b.lean))out.lean=b.lean
     if(Number.isSafeInteger(b.copies)&&b.copies>=0)out.copies=b.copies
     if(Array.isArray(b.shelfIds))out.shelfIds=b.shelfIds.map(x=>ids.get(x)).filter(Boolean)
     if(Array.isArray(b.tags))out.tags=parseTags(b.tags.join(','))
@@ -298,7 +299,30 @@ function draw(){
 function book(b,scale,side){
  let w=(side?b.d:b.w)*scale,h=b.h*scale,i=b.art,photo=side?b.back:b.cover
  let bg=b.scene!=null?'background-image:url('+nookSheet+');background-size:300% 100%;background-position:'+b.scene*50+'% 0':photo?'background-image:url('+photo+')':(!side||b.nook)&&i!=null?'background-image:url(art.webp);background-size:400% 300%;background-position:'+i%4*100/3+'% '+Math.floor(i/4)*50+'%':''
- return '<button '+(sort==='series'&&b.series&&!b.nook?'data-group="'+esc(side?b.part||'◆':b.series+(b.part?' · '+b.part:''))+'" ':'')+'aria-label="'+esc(b.title)+'" data-a="show'+b.id+'" class="book '+(b.nook?'nook':'')+'" style="width:'+w+'px;height:'+h+'px;background-color:'+(side&&b.tone?b.tone:b.color)+';'+bg+'">'+(!side&&!photo&&/^https:\/\/((?:www\.)?gutenberg\.org|otava\.kauppakv\.fi|books\.google\.com|covers\.openlibrary\.org|api\.finna\.fi)\//.test(b.coverUrl)?'<img alt="" referrerpolicy="no-referrer" src="'+esc(b.coverUrl)+'" style="position:absolute;inset:0;width:100%;height:100%;z-index:1" onerror="this.hidden=true">':'')+(side&&!photo&&!b.nook&&!b.tone&&(b.cover||/^https:\/\/((?:www\.)?gutenberg\.org|otava\.kauppakv\.fi|books\.google\.com|covers\.openlibrary\.org|api\.finna\.fi)\//.test(b.coverUrl))?'<img class="tint" alt="" referrerpolicy="no-referrer" src="'+esc(b.cover||b.coverUrl)+'" onerror="this.hidden=true">':'')+(photo||b.nook?'':side?'<span class="back" >✦<span>'+esc(b.title)+'</span><b>'+esc(b.part||'◆')+'</b></span>':'<span class="face">'+esc(String(b.author||'').replace(/^([^,;]+),\s*([^,;]+)$/,'$2 $1'))+'<strong style="font-size:'+Math.min(12.5,145/Math.max(...String(b.title).split(/\s+/).map(w=>w.length),1))+'cqw">'+esc(b.title)+'</strong></span>')+'</button>'
+ return '<button data-angle="'+leanAngle(b)+'" data-solid="'+(+(!b.nook&&!b.decor&&!b.decoration))+'" '+(sort==='series' &&b.series&&!b.nook?'data-group="'+esc(side?b.part||'◆':b.series+(b.part?' · '+b.part:''))+'" ':'')+'aria-label="'+esc(b.title)+'" data-a="show'+b.id+'" class="book '+(b.nook?'nook':'')+'" style="width:'+w+'px;height:'+h+'px;background-color:'+(side&&b.tone?b.tone:b.color)+';'+bg+'">'+(!side&&!photo&&/^https:\/\/((?:www\.)?gutenberg\.org|otava\.kauppakv\.fi|books\.google\.com|covers\.openlibrary\.org|api\.finna\.fi)\//.test(b.coverUrl)?'<img alt="" referrerpolicy="no-referrer" src="'+esc(b.coverUrl)+'" style="position:absolute;inset:0;width:100%;height:100%;z-index:1" onerror="this.hidden=true">':'')+(side&&!photo&&!b.nook&&!b.tone&&(b.cover||/^https:\/\/((?:www\.)?gutenberg\.org|otava\.kauppakv\.fi|books\.google\.com|covers\.openlibrary\.org|api\.finna\.fi)\//.test(b.coverUrl))?'<img class="tint" alt="" referrerpolicy="no-referrer" src="'+esc(b.cover||b.coverUrl)+'" onerror="this.hidden=true">':'')+(photo||b.nook?'':side?'<span class="back" >✦<span>'+esc(b.title)+'</span><b>'+esc(b.part||'◆')+'</b></span>':'<span class="face">'+esc(String(b.author||'').replace(/^([^,;]+),\s*([^,;]+)$/,'$2 $1'))+'<strong style="font-size:'+Math.min(12.5,145/Math.max(...String(b.title).split(/\s+/).map(w=>w.length),1))+'cqw">'+esc(b.title)+'</strong></span>')+'</button>'
+}
+// Allocate horizontal space before wrapping. Only upright neighbours can carry weight.
+function leanAngle(b){
+ return !b.nook&&!b.decor&&!b.decoration?(b.lean==='left'?-1:b.lean==='right'?1:0)*.14:0
+}
+function supportRow(row){
+ const nodes=[...row.children],dirs=nodes.map(n=>Number(n.dataset.angle)||0),fixed=new Set()
+ row.style.paddingInline='0'
+ row.style.justifyContent='flex-start'
+ nodes.forEach((node,i)=>{
+  const angle=dirs[i],right=angle>0,j=i+Math.sign(angle),support=nodes[j]
+  if(!angle||fixed.has(i)||support&&(support.dataset.solid!=='1'||support.dataset.tilted))return
+  const height=parseFloat(getComputedStyle(node).height)
+  const reach=Math.min(height*Math.sin(.14),support?parseFloat(getComputedStyle(support).height)*Math.tan(.14):Infinity)
+  if(!reach||support&&height*Math.sin(.14)-reach>parseFloat(getComputedStyle(support).width))return
+  if(support){fixed.add(j);support.style.transform='none'}
+  else if(right)node.style.marginLeft='auto'
+  node.style[right?'marginRight':'marginLeft']=reach+'px'
+  node.style.transition='none'
+  node.style.transformOrigin=right?'right bottom':'left bottom'
+  node.style.transform='rotate('+angle+'rad)'
+  node.dataset.tilted='1'
+ })
 }
 function racks(){
  let el=$('#rack');if(!el||page==='stats')return
@@ -339,12 +363,13 @@ function racks(){
  if(!list.length){el.innerHTML='<div class="shelf"><div class="empty rack">'+t('Ei kirjoja tässä näkymässä','No books here')+'<p>'+btn('add',t('Lisää kirja','Add book'),'primary')+'</p></div><div class="rack"></div><div class="rack"></div></div>';return}
  let width=(el.clientWidth-14)*(spine?.93:.96),scale=Math.min(spine?1.14:.99,width/(spine?304:466),width/Math.max(...list.map(b=>spine?b.d:b.w)))
  let rows=[],row='',used=0
- for(let b of list){let size=(spine?b.d:b.w)*scale+(spine?0:3);if(row&&used+size>width){rows.push(row);row='';used=0}row+=book(b,scale,spine);used+=size}
+ for(let b of list){let size=(spine?b.d+b.h*Math.sin(Math.abs(leanAngle(b))):b.w)*scale+(spine?0:3);if(row&&used+size>width){rows.push(row);row='';used=0}row+=book(b,scale,spine);used+=size}
  rows.push(row)
  const height=Math.max(200,Math.min(338,scale*238+30))
  el.style.setProperty('--bay',height+'px')
  while(rows.length<Math.ceil((innerHeight-120)/(height+16)))rows.push('')
  el.innerHTML='<div class="shelf">'+rows.map(r=>'<div class="rack '+(spine?'spines':'')+'">'+r+'</div>').join('')+'</div>'
+ if(spine)el.querySelectorAll(".spines:has([data-angle]:not([data-angle='0']))").forEach(supportRow)
 }
 window.onresize=racks
 let active
@@ -494,51 +519,101 @@ function show(b,details=false){
 const onlineCover=s=>/^https:\/\/((?:www\.)?gutenberg\.org|otava\.kauppakv\.fi|books\.google\.com|covers\.openlibrary\.org|api\.finna\.fi)\//.test(s)
 // Detect long, nearly parallel edges on a small copy. Work in normalized coordinates.
 function detectBook(src,ratio){
- const c=document.createElement('canvas'),s=320/Math.max(src.width,src.height)
+ const c=document.createElement('canvas'),s=384/Math.max(src.width,src.height)
  const w=c.width=Math.max(2,Math.round(src.width*s)),h=c.height=Math.max(2,Math.round(src.height*s))
  const ctx=c.getContext('2d');ctx.drawImage(src,0,0,w,h)
  const pix=ctx.getImageData(0,0,w,h).data
- function edges(vertical,start,end){
+ function edges(vertical,start,end,tilt=0){
   const n=vertical?w:h,m=vertical?h:w,step=vertical?4:w*4
-  const grad=new Float32Array(n*m),a=Math.max(0,Math.floor(start)),z=Math.min(m,Math.ceil(end))
+  const sign=new Uint8Array(n*m),grad=new Float32Array(n*m),a=Math.max(0,Math.floor(start)),z=Math.min(m,Math.ceil(end))
   for(let y=a;y<z;y++)for(let x=1;x<n-1;x++){
-   const j=4*(vertical?y*w+x:x*w+y)
-   let contrast=0
-   for(let k=j;k<j+3;k++)contrast+=Math.abs(pix[k+step]-pix[k-step])
-   grad[y*n+x]=Math.min(1,Math.max(0,(contrast-36)/210))
+   const yy=vertical?y:Math.round(y+tilt*(x-h/2))
+   if(yy<0||yy>=m)continue
+   const j=4*(vertical?y*w+x:x*w+yy)
+   let contrast=0,wide=0
+   for(let k=j;k<j+3;k++){
+    contrast+=Math.abs(pix[k+step]-pix[k-step])
+    if(x>=3&&x<n-3)wide+=Math.abs(pix[k+3*step]-pix[k-3*step])
+   }
+   sign[y*n+x]=pix[j+step]+pix[j+step+1]+pix[j+step+2]>pix[j-step]+pix[j-step+1]+pix[j-step+2]
+   grad[y*n+x]=Math.min(1,Math.max(0,(contrast-8)/95))*.7+.3*Math.min(1,Math.max(0,(wide-15)/120))
   }
   let lines=[]
   for(let x=1;x<n-1;x++){
    let best={score:0,x,k:0}
-   const delta=1.5/Math.max(6,z-a)
-   for(let k=-.43;k<=.43;k+=delta){
-    let score=0
-    for(let y=a;y<z;y++){
-     const p=Math.round(x+k*(y-m/2))
-     if(p>0&&p<n-1)score+=grad[y*n+p]
+   const delta=1.6/Math.max(8,z-a)
+   for(let k=-Math.floor(.5/delta)*delta;k<=.50001;k+=delta){
+    let score=0,positive=0,negative=0
+    let coord=x+k*(a-m/2+(vertical?0:tilt*(x-h/2)))
+    for(let y=a;y<z;y++,coord+=k){
+     const p=Math.round(coord)
+     if(p>0&&p<n-1){
+      const g=grad[y*n+p]
+      score+=g
+      if(sign[y*n+p])positive+=g
+      else negative+=g
+     }
     }
-    score/=Math.max(1,z-a)
+    score=(score-.65*Math.min(positive,negative))/Math.max(1,z-a)
+    if(!vertical)score/=1+Math.abs(k+tilt)*.6
     if(score>best.score)best={score,x,k}
    }
    lines.push(best)
   }
-  return lines.sort((u,v)=>v.score-u.score).slice(0,70)
+  const distinct=[]
+  for(const l of lines.sort((u,v)=>v.score-u.score)){
+   if(distinct.every(r=>Math.abs(l.x-r.x)>2))distinct.push(l)
+   if(distinct.length===48)break
+  }
+  return distinct
  }
  function pair(lines,n,expected,vertical){
   let best=-1,result
   for(const l of lines)for(const r of lines){
    const gap=r.x-l.x
-   if(gap<n*(vertical?.035:.28)||gap<expected*.32||gap>expected*2.7)continue
+   if(gap<n*(vertical?.018:.28)||gap<expected*.32||gap>expected*2.7)continue
    const score=(l.score+r.score+Math.min(l.score,r.score))/
     (1+1.6*Math.abs(l.k-r.k)+.55*Math.abs(Math.log(gap/expected))+Math.abs((l.x+r.x)/n-1))
    if(score>best){best=score;result=[l,r]}
   }
-  if(best>.19)return result
+  if(best>.32)return result
   return [-1,1].map(sign=>({x:(n+sign*expected)/2,k:0}))
  }
  const [l,r]=pair(edges(true,h*.21,h*.79),w,Math.min(w*.93,h*.8*ratio),true)
  const gap=r.x-l.x
- const [u,d]=pair(edges(false,l.x+gap*.1,r.x-gap*.1),h,Math.min(.94*h,Math.max(.56*h,gap/ratio)),false)
+ const [u,d]=pair(edges(false,l.x+gap*.07,r.x-gap*.07,(l.k+r.k)/2),h,Math.min(.94*h,Math.max(.56*h,gap/ratio)),false)
+ // Refit each coarse line to local colour transitions in the original pixels.
+ const raw=src.getContext('2d',{willReadFrequently:true}).getImageData(0,0,src.width,src.height).data
+ function refine(line,vertical,a,b){
+  if(!line.score)return
+  const n=vertical?w:h,m=vertical?h:w,N=vertical?src.width:src.height,M=vertical?src.height:src.width
+  const step=vertical?4:4*M // horizontal scan steps by source width
+  const radius=Math.max(1,Math.round(N/n*.65))
+  let weight=0,X=0,Y=0,YY=0,XY=0
+  for(let i=0;i<100;i++){
+   const y=a+(b-a)*(.05+.9*i/99),v=Math.floor(y*M/m),dy=y-m/2
+   if(v<0||v>=M)continue
+   const center=(line.x+.5+line.k*dy)*N/n
+   let peak=0,hit
+   for(let x=Math.round(center-3*N/n);x<=center+3*N/n;x++){
+    if(x<radius||x>=N-radius)continue
+    const j=4*(vertical?v*N+x:x*M+v)
+    let diff=0
+    for(let c=0;c<3;c++)diff+=Math.abs(raw[j+c+radius*step]-raw[j+c-radius*step])
+    const score=Math.min(180,diff)/(1+((x-center)*n/N)**2*.36)
+    if(score>peak){peak=score;hit=x}
+   }
+   if(peak<24)continue
+   const x=(hit+.5)*n/N
+   weight+=peak;X+=peak*x;Y+=peak*dy;YY+=peak*dy*dy;XY+=peak*x*dy
+  }
+  if(weight<1500||weight*YY<=Y*Y)return
+  const k=(weight*XY-X*Y)/(weight*YY-Y*Y)
+  if(Math.abs(k-line.k)*Math.max(30,b-a)>5)return
+  line.k=k;line.x=(X-k*Y)/weight
+ }
+ refine(l,true,u.x,d.x);refine(r,true,u.x,d.x)
+ for(const edge of [u,d])refine(edge,false,l.x+l.k*(edge.x-h/2),r.x+r.k*(edge.x-h/2))
  function cross(v,b){
   const x=(v.x+v.k*(b.x-h/2-b.k*w/2))/(1-v.k*b.k)
   const y=b.x+b.k*(x-w/2)
@@ -587,63 +662,94 @@ async function cropPhoto(source,side,ratio){
  if(src.width>src.height*1.25)rotate()
  const box=document.createElement('dialog')
  box.style.cssText='max-height:96dvh;padding:14px;width:min(98vw,560px)'
- box.innerHTML='<strong>'+t(side?'Rajaa selkämys':'Rajaa kansi',side?'Crop spine':'Crop cover')+'</strong><p style="font-size:14px;margin:6px 0">'+t('Vedä pisteet kirjan kulmiin. Tarkista suoristettu kuva.','Drag the dots to the corners. Check the corrected image.')+'</p><canvas style="display:block;margin:auto;touch-action:none;width:100%;cursor:crosshair"></canvas><div class="row"><div class="tools" style="flex:1"></div><div class="proof"></div></div><div class="row" style="margin-top:8px"><button>'+t('Peruuta','Cancel')+'</button><button class="primary">'+t('Käytä rajausta','Apply crop')+'</button></div>'
- const view=box.querySelector('canvas'),ctx=view.getContext('2d'),proof=box.querySelector('.proof')
+ box.innerHTML='<strong>'+t(side?'Rajaa selkämys':'Rajaa kansi',side?'Crop spine':'Crop cover')+'</strong><div style="display:flex;align-items:center;gap:8px;height:96px"><div class="proof" style="flex:1;min-width:0;display:grid;place-items:center"></div><canvas class="lens" width="184" height="184" style="width:92px;height:92px;border-radius:12px"></canvas></div><div class="tools" style="display:flex;flex-wrap:wrap;gap:4px;margin:6px 0"></div><canvas class="work" style="display:block;width:100%;height:clamp(150px,calc(92dvh - 295px),540px);touch-action:none;cursor:crosshair;border-radius:6px"></canvas><small>'+t('Vedä pisteitä. Zoomaa nipistämällä tai painikkeilla. Siirrä kuvaa vetämällä muualta.','Drag corners. Pinch or use buttons to zoom. Drag elsewhere to pan.')+'</small><div class="row"><button>'+t('Peruuta','Cancel')+'</button><button class="primary">'+t('Käytä rajausta','Apply crop')+'</button></div>'
+ const view=box.querySelector('.work'),ctx=view.getContext('2d'),proof=box.querySelector('.proof'),lens=box.querySelector('.lens').getContext('2d')
  const [cancel,accept]=box.querySelectorAll('button')
- let points,index=-1,offset,frame
+ let points,index=-1,activeCorner=0,frame,z=1,X=0,Y=0,W,H,gesture
+ const touches=new Map()
  function paint(){
-  const W=view.width,H=view.height
-  ctx.drawImage(src,0,0,W,H)
+  const cw=view.clientWidth,ch=view.clientHeight
+  const factor=Math.min((cw-32)/src.width,(ch-32)/src.height)*z
+  W=src.width*factor;H=src.height*factor
+  const clamp=(v,d,m)=>Math.max(Math.min(16,m-d-16),Math.min(Math.max(16,m-d-16),v))
+  X=W<=cw-32?(cw-W)/2:clamp(X,W,cw)
+  Y=H<=ch-32?(ch-H)/2:clamp(Y,H,ch)
+  view.width=cw*2;view.height=ch*2
+  ctx.scale(2,2);ctx.fillStyle='#182523';ctx.fillRect(0,0,cw,ch)
+  ctx.translate(X,Y);ctx.drawImage(src,0,0,W,H)
   ctx.beginPath();points.forEach(([x,y])=>ctx.lineTo(x*W,y*H));ctx.closePath()
-  ctx.strokeStyle='#ffcf65';ctx.lineWidth=4;ctx.stroke()
+  ctx.strokeStyle='#ffcf65';ctx.lineWidth=2;ctx.stroke()
   ctx.rect(0,0,W,H);ctx.fillStyle='#061d2088';ctx.fill('evenodd')
-  const radius=14*W/view.clientWidth
-  for(const [x,y] of points){
-   ctx.beginPath();ctx.arc(x*W,y*H,radius*.7,0,Math.PI*2);ctx.fillStyle='#0c523d';ctx.fill();ctx.strokeStyle='white';ctx.stroke()
-  }
+  points.forEach(([x,y],i)=>{
+   ctx.beginPath();ctx.arc(x*W,y*H,8,0,Math.PI*2);ctx.fillStyle=i===activeCorner?'#cf8626':'#0c523d';ctx.fill();ctx.strokeStyle='white';ctx.stroke()
+  })
+  const [x,y]=points[activeCorner],mag=Math.max(2,6*factor)
+  lens.fillStyle='#172522';lens.fillRect(0,0,184,184)
+  lens.drawImage(src,92-x*src.width*mag,92-y*src.height*mag,src.width*mag,src.height*mag)
+  lens.beginPath()
+  for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){lens.moveTo(92+a*6,92+b*6);lens.lineTo(92+a*46,92+b*46)}
+  lens.lineWidth=6;lens.strokeStyle='black';lens.stroke();lens.lineWidth=3;lens.strokeStyle='#ffdb63';lens.stroke()
+  reset.textContent=Math.round(z*100)+' %'
   cancelAnimationFrame(frame)
   frame=requestAnimationFrame(()=>{
    const preview=rectify(src,points,ratio,side?540:180)
    if(side&&ratio<.45){
     const strip=document.createElement('canvas');strip.width=preview.height;strip.height=preview.width
     const g=strip.getContext('2d');g.translate(0,strip.height);g.rotate(-Math.PI/2);g.drawImage(preview,0,0)
-    proof.parentNode.style.flexDirection='column-reverse';proof.parentNode.style.gap='0'
-    proof.style.width='100%';strip.style.cssText='display:block;width:100%;margin-top:8px;max-height:80px'
-    proof.replaceChildren(strip)
+    strip.style.cssText='width:100%;max-height:92px;object-fit:contain';proof.replaceChildren(strip)
    }else{
-    preview.style.cssText='height:90px;max-width:95px;display:block;margin:6px'
-    proof.replaceChildren(preview)
+    preview.style.cssText='height:92px;max-width:100%;object-fit:contain';proof.replaceChildren(preview)
    }
   })
  }
- function detect(){
-  const scale=Math.min(1,1000/Math.max(src.width,src.height))
-  view.width=Math.round(src.width*scale);view.height=Math.round(src.height*scale)
-  view.style.width=Math.min(box.clientWidth-34,innerHeight*.49*src.width/src.height)+'px'
-  points=detectBook(src,ratio);paint()
- }
+ function detect(){points=detectBook(src,ratio);z=1;activeCorner=0;paint()}
  function action(label,fn){
-  const button=document.createElement('button');button.textContent=label;button.onclick=fn;box.querySelector('.tools').append(button)
+  const button=document.createElement('button');button.textContent=label;button.onclick=fn;button.style.cssText='font-size:14px;padding:5px 9px;min-height:38px;flex:auto';box.querySelector('.tools').append(button);return button
  }
+ function zoom(mult,x=view.clientWidth/2,y=view.clientHeight/2,dx=0,dy=0){
+  const next=Math.max(1,Math.min(8,z*mult))
+  X=x-(x-X)*next/z+dx;Y=y-(y-Y)*next/z+dy;z=next;paint()
+ }
+ action('−',()=>zoom(1/1.5))
+ const reset=action('100 %',()=>zoom(1/z))
+ action('+',()=>zoom(1.5))
  action(t('↻ Kierrä','↻ Rotate'),()=>{rotate();detect()})
  action(t('Tunnista','Detect'),detect)
- action(t('Koko kuva','Full image'),()=>{points=[[0,0],[1,0],[1,1],[0,1]];paint()})
- function pos(e){const r=view.getBoundingClientRect();return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]}
+ action(t('Koko kuva','Full image'),()=>{points=[[0,0],[1,0],[1,1],[0,1]];z=1;paint()})
+ function pos(e){const r=view.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
+ function pinch(){
+  const [[a,b],[c,d]]=touches.values()
+  return [(a+c)/2,(b+d)/2,Math.max(1,Math.hypot(c-a,d-b))]
+ }
  view.onpointerdown=e=>{
+  if(touches.size>=2)return
   const [x,y]=pos(e)
-  const distances=points.map(([a,b])=>Math.hypot((a-x)*view.clientWidth,(b-y)*view.clientHeight))
-  index=distances.indexOf(Math.min(...distances));offset=[points[index][0]-x,points[index][1]-y];view.setPointerCapture(e.pointerId)
+  touches.set(e.pointerId,[x,y]);view.setPointerCapture(e.pointerId)
+  if(touches.size===2){index=-1;gesture=pinch();return}
+  const distances=points.map(([a,b])=>Math.hypot(a*W+X-x,b*H+Y-y))
+  index=Math.min(...distances)<=27?distances.indexOf(Math.min(...distances)):-1
+  if(index>=0){activeCorner=index;paint()}
  }
  view.onpointermove=e=>{
-  if(index<0||!view.hasPointerCapture(e.pointerId))return
-  const next=points.slice();next[index]=pos(e).map((v,i)=>Math.min(1,Math.max(0,v+offset[i])))
+  const old=touches.get(e.pointerId)
+  if(!old)return
+  const [x,y]=pos(e),dx=x-old[0],dy=y-old[1]
+  touches.set(e.pointerId,[x,y])
+  if(touches.size===2){
+   const [u,v,d]=gesture;gesture=pinch();zoom(gesture[2]/d,u,v,gesture[0]-u,gesture[1]-v);return
+  }
+  if(index<0){X+=dx;Y+=dy;paint();return}
+  const next=points.slice()
+  next[index]=points[index].map((v,i)=>Math.min(1,Math.max(0,v+(i?dy/H:dx/W))))
   if(validCorners(next)){points=next;paint()}
  }
- view.onlostpointercapture=()=>index=-1
+ view.onpointerup=view.onpointercancel=view.onlostpointercapture=e=>{if(touches.delete(e.pointerId))index=-1}
+ const resize=new ResizeObserver(()=>{if(box.open&&points)paint()})
+ resize.observe(view)
  document.body.append(box);box.showModal();detect()
  return new Promise(resolve=>{
   let result
-  box.onclose=()=>{cancelAnimationFrame(frame);box.remove();resolve(result)}
+  box.onclose=()=>{resize.disconnect();cancelAnimationFrame(frame);box.remove();resolve(result)}
   cancel.onclick=()=>box.close()
   accept.onclick=()=>{const dist=(i,j)=>Math.hypot((points[i][0]-points[j][0])*src.width,(points[i][1]-points[j][1])*src.height)
    const height=Math.max(4,Math.floor(Math.min(1080,(dist(0,3)+dist(1,2))/2,(dist(0,1)+dist(3,2))/(2*ratio))))
@@ -724,6 +830,16 @@ function edit(b,searchNow=false){
  let f=(k,l,type,extra)=>field(k,l,b[k],type,extra)
  modal(t('Kirjan tiedot','Book details'),'<form id="edit">'+f('title',t('Nimi','Title'),'text','required')+f('author',t('Kirjailija','Author'))+'<div class="grid">'+f('isbn','ISBN')+f('year',t('Julkaisuvuosi','Year'))+f('published',t('Julkaisupäivä','Publication date'),'date')+f('series',t('Sarja','Series'))+f('part',t('Osa','Part'))+f('genre','Genre')+f('pages',t('Sivuja','Pages'),'number','min="1"')+'</div><label>'+t('Sidos','Binding')+'<select name="binding">'+options({'':'—',hard:t('Kovakantinen','Hardcover'),soft:t('Pehmeäkantinen','Paperback')},b.binding)+'</select></label><label>'+t('Kuvaus','Description')+'<textarea name="description" rows="4">'+esc(b.description)+'</textarea></label>'+field('tags',t('Omat tunnisteet (erota pilkulla)','My tags (comma separated)'),(b.tags||[]).join(', '))+editionFields(b)+'<details><summary>'+t('Fyysinen sijainti','Physical location')+'</summary>'+f('placeRoom',t('Huone','Room'))+f('placeCase',t('Kirjahylly','Bookcase'))+f('placeLevel',t('Taso','Level'))+'</details>'+f('acquired',t('Hankittu','Acquired'),'date')+'<div class="grid">'+['w','h','d'].map((k,i)=>f(k,t(['Leveys','Korkeus','Paksuus'][i],['Width','Height','Thickness'][i])+' mm','number','required min="1" max="600"')).join('')+f('color',t('Väri','Colour'),'color')+'</div><small>'+t('Oletusmitat ovat arvioita.','Default dimensions are estimates.')+'</small>'+field('cover',t('Kansikuva','Cover photo'),'','file','accept="image/*"')+field('back',t('Selkämys','Spine photo'),'','file','accept="image/*"')+'<label><select name="wish">'+options({no:t('Kirjahylly','Bookshelf'),yes:t('Toiveet','Wishlist')},b.wish?'yes':'no')+'</select></label><button class="primary wide">'+t('Tallenna','Save')+'</button></form>')
  const form=$('#edit')
+ const tilt=document.createElement('label')
+ tilt.textContent=t('Asento selkämysnäkymässä','Spine view position')
+ const lean=document.createElement('select')
+ lean.name='lean'
+ for(const [key,fi,eng] of [['','Pystyssä','Upright'],['left','Nojaa vasemmalle','Lean left'],['right','Nojaa oikealle','Lean right']])lean.add(new Option(t(fi,eng),key,false,b.lean===key))
+ tilt.append(lean)
+ const hint=document.createElement('small')
+ hint.textContent=t('Ilman pystykirjaa tai hyllyn reunaa kirja pysyy pystyssä.','Requires an upright book or shelf wall for support.')
+ tilt.append(hint)
+ form.elements.title.closest('label').after(tilt)
  priceFields985(form,b);bindDescriptionPhoto(form.elements.description)
  let measured=false
  for(const k of ['w','h','d'])form.elements[k].addEventListener('input',()=>measured=true)
@@ -1441,7 +1557,7 @@ init().catch(err=>{
  stage==='SDK'?t('Supabase-kirjasto ei latautunut.','Supabase library failed to load.'):
  stage==='AUTH'?t('Istunnon tarkistus epäonnistui.','Session check failed.'):
  t('Hyllyn avaaminen epäonnistui. Jos virhe toistuu, ilmoita alla oleva koodi.','Could not open shelf. If this persists, report the code below.')
- main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.9.8.9 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
+ main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.9.8.10 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
  $('#retry').onclick=()=>location.reload()
 })
 async function exportShelf(){

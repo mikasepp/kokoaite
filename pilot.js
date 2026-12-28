@@ -1,7 +1,7 @@
 let pilotUser, pilotAdmin=false
 const pilotButton=(a,f,e)=>btn(a,t(f,e),'wide')
 const pilotPrivacy=()=>pilotButton('privacy','Tietosuojaseloste','Privacy notice')
-const pilotLabel='BETA · 0.9.8.9'
+const pilotLabel='BETA · 0.9.8.10'
 function pilotMenu(){
  return uid?pilotButton('myPhotos','Omat jaetut kuvat','My shared photos')+pilotButton('account','Oma tili','My account')+pilotButton('feedback','Palaute ja virheilmoitus','Feedback and bugs')+(pilotAdmin?pilotButton('manage','Pilotin hallinta','Pilot admin'):''):''
 }
@@ -122,6 +122,7 @@ function pilotAction(a){
 // Add the newest release first. Dates are local calendar dates in Finland.
 const releaseDays=[
  ['2026-12-28',[
+  ['0.9.8.10','Kuvien rajaus ja nojaavat kirjat','Photo cropping and leaning books'],
   ['0.9.8.9','Lukuvuosi ja kirjojen arvo','Reading year and book values'],
   ['0.9.8.8','Lisää-valikko ja pikavalinnat','More menu and shortcuts'],
   ['0.9.8.7','Ajantasaiset ohjeet ja erilliset hinnat','Current help and separate prices'],
@@ -325,7 +326,8 @@ start|Näin pääset alkuun|Getting started|Avaa kutsulinkki ja aseta salasana. 
 look|Lisää → Oma kirjasto → Omat kirjahyllyt → Valaistus ja köynnös|More → My library → My shelves → Lighting and vine|Valitse hylly ja nimeä se. Vaihda valaistusta ja köynnöksen paikkaa. Paina Tallenna. Hyllyn poistaminen siirtää sisällön ensimmäiseen hyllyyn.|Select and name the shelf. Choose lighting and vine position, then save. Removing a shelf moves its contents to the first shelf.|rooms layout
 move|Kirja → Hylly / Oma järjestys|Book → Shelf / Custom order|Kun hyllyjä on useita, vaihda hyllyä Hylly-painikkeesta. Siirrä kirjaa yksi paikka kerrallaan nuolilla.|With multiple shelves, use Shelf to move the book. Move one position at a time with the arrows.|layout rooms
 world|Hyllyt → Book Nook → Koristeen tiedot|Shelves → Book Nook → Decoration details|Avaa pienoismaailma napauttamalla koristetta. Vedä näkymää tai käytä nuolinäppäimiä. Kokeile kallistusta tuetulla laitteella. Tauko pysäyttää liikkeen. Koristeen tiedoista voit siirtää tai poistaa sen.|Tap the decoration to enter. Drag or use arrow keys. Try tilt on supported devices. Pause stops motion. Open decoration details to move or remove it.|nook layout
-crop|Kirja → Muokkaa → Omat kuvat|Book → Edit → My photos|Valitse kansi tai selkämys ja ota kuva tai valitse tiedosto. ~ Käännä tarvittaessa. Kokeile Tunnista tai vedä pisteet kulmiin. ~ Tarkista esikatselu ja paina Käytä rajausta. Tallenna kirja.|Choose cover or spine and take or select a photo. ~ Rotate if needed. Try detection or drag the dots to the corners. ~ Check the preview, apply the crop and save the book.|photos cover
+lean|Kirja → Muokkaa → Asento selkämysnäkymässä|Book → Edit → Spine view position|Valitse suunta ja tallenna kirja. ~ Katso hyllyä selkämysnäkymässä. Kirja nojaa vain saman rivin pystykirjaan tai reunaan. Jos tuki puuttuu, kirja pysyy pystyssä. ~ Valitse Pystyssä poistaaksesi asetuksen.|Choose a direction and save. ~ In spine view the book needs an upright neighbour or the shelf wall in the same row. Otherwise it stays upright. ~ Choose Upright to reset.|view layout
+crop|Kirja → Muokkaa → Omat kuvat|Book → Edit → My photos|Kuvaa kansi tai selkämys kokonaan keskellä kuvaa. Jätä reunoille taustaa. ~ Käännä tarvittaessa. Tunnista etsii kulmat uudelleen. Zoomaa nipistämällä tai paina + ja −. Prosenttipainike palauttaa näkymän. ~ Siirrä suurennettua kuvaa vetämällä pisteiden ulkopuolelta. Vedä kulmapistettä ja seuraa yläreunan suurennuslasin tähtäintä. ~ Tarkista esikatselu ylhäältä. Paina Käytä rajausta ja tallenna kirja.|Centre the cover or spine with some background around it. ~ Rotate if needed. Detect finds corners again. Pinch or use + and − to zoom. Tap the percentage to reset zoom. ~ Drag outside the handles to pan. Drag a corner and watch the crosshair above. ~ Check the preview above, apply the crop and save the book.|photos cover
 storage|Lisää → Asetukset → Kuvien tallennustila|More → Settings → Image storage|Jos kuvia jäi lataamatta, paina Yritä uudelleen. Jos Siirrä kuvat Storageen näkyy, voit pakata ja siirtää vanhat kuvat yksityiseen tallennustilaan.|Retry images if some failed to load. If migration is offered, compress and move older photos to private storage.|backup crop
 again|Kirja → Lukupäiväkirja → Aloita uudelleenluku|Book → Reading journal → Start rereading|Avaa luettu kirja ja aloita uusi lukukerta. Edellinen säilyy. Hallitse lukukertoja -kohdasta voit lisätä, korjata tai poistaa lukukerran.|Start a new read on a completed book to retain its history. Manage completed reads lets you add, correct or delete a read.|journal stats
 extra|Lisää → Skannaus ja inventointi → Inventointi → Muut havainnot|More → Scan and inventory → Inventory → Other observations|Kun ISBN ei kuulu tarkistettavaan joukkoon, tarkista muut hyllyt ja merkitse ylimääräinen havainto. Voit hakea uutta ISBN:ää raportista.|If the ISBN is outside the scope, check other shelves and record the extra item. Look up new ISBNs from the report.|inventory report
@@ -388,14 +390,14 @@ feedback|Lisää → Ohjeet ja palaute → Anna palautetta / Ilmoita virheestä|
 admin|Lisää → Ylläpito → Pilotin hallinta ja kutsut|More → Administration → Pilot and invitations|Vain ylläpidolle. Salli tilin luonti 24 tunniksi. Lähetä kutsu erikseen Supabasen Users-näkymästä. Tarkista myös ehdotukset ja kuvailmoitukset.|Admins only. Allow account creation for 24 hours. Send the invitation separately from Supabase Users. Review proposals and photo reports.|catalog photos
 `.trim().split('\n').map(line=>line.split('|'))
 const paths98={
- '8.9':'goal dashboard breakdown bulkvalue prices','8.8':'moremenu pins tagsmanage voteslist locationslist dimensionslist','8.7':'prices dashboard notes','8.6':'ratings pick notes',
+ '8.10':'crop lean','8.9':'goal dashboard breakdown bulkvalue prices','8.8':'moremenu pins tagsmanage voteslist locationslist dimensionslist','8.7':'prices dashboard notes','8.6':'ratings pick notes',
  '8.5':'pick dashboard prices nav description covers catalog','8.4':'help','8.3':'description','8.2':'start help','8.1':'help notes','8':'inventory photo location report','7.2':'series','7.1':'isbn size','7':'add isbn size updates clear',
  '6':'format edition journal','5.3':'covers','5.2':'tags','5.1':'import tags','5':'photos tags','4':'photos shared',
  '3.13':'notes','3.12':'journal stars','3.11':'stars','3.10':'stars book','3.9':'import book','3.8':'shelf rooms layout',
  '3.7':'sort','3.6':'cover covers','3.5':'covers filter','3.3':'format shelf book','3.2':'import',
  '3.1':'account password feedback admin','3':'catalog','2':'add','1':'finna','0':'journal goal stats missing duplicates'
 }
-const guideTitles={bulkvalue:['Kirjojen arvon määrittäminen','Set book values'],breakdown:['Genre- ja kielitilastot','Genre and language statistics'],moremenu:['Lisää-valikko ja haku','More and search'],pins:['Pikavalinnat','Shortcuts'],tagsmanage:['Tunnisteiden hallinta','Manage tags'],voteslist:['Jaetut arvosanat','Shared ratings'],locationslist:['Sijaintiluettelo','Location list'],dimensionslist:['Pelkkien mittojen haku','Dimensions only'],readingmenu:['Lukemisen työkalut','Reading tools'],catalogmenu:['Luettelohaku','Catalog search'],ratings:["Arvosanojen vertailu ja jakaminen","Comparing and sharing ratings"],pick:['Omasta kirjastosta','From your library'],dashboard:['Kotisivun vuositilastot','Annual Home stats'],prices:['Hankintatapa ja hinnat','Acquisition and prices'],nav:['Edelliseen näkymään','Going back'],"start": ["Näin pääset alkuun", "Getting started"],
+const guideTitles={lean:["Kirjan kallistaminen","Leaning a book"],bulkvalue:['Kirjojen arvon määrittäminen','Set book values'],breakdown:['Genre- ja kielitilastot','Genre and language statistics'],moremenu:['Lisää-valikko ja haku','More and search'],pins:['Pikavalinnat','Shortcuts'],tagsmanage:['Tunnisteiden hallinta','Manage tags'],voteslist:['Jaetut arvosanat','Shared ratings'],locationslist:['Sijaintiluettelo','Location list'],dimensionslist:['Pelkkien mittojen haku','Dimensions only'],readingmenu:['Lukemisen työkalut','Reading tools'],catalogmenu:['Luettelohaku','Catalog search'],ratings:["Arvosanojen vertailu ja jakaminen","Comparing and sharing ratings"],pick:['Omasta kirjastosta','From your library'],dashboard:['Kotisivun vuositilastot','Annual Home stats'],prices:['Hankintatapa ja hinnat','Acquisition and prices'],nav:['Edelliseen näkymään','Going back'],"start": ["Näin pääset alkuun", "Getting started"],
 "help": ["Ohjeiden käyttö", "Using help"],
 "notes": ["Muutoshistoria", "Release notes"],
 "scan": ["Viivakoodilla", "By barcode"],
@@ -463,7 +465,7 @@ const guideTitles={bulkvalue:['Kirjojen arvon määrittäminen','Set book values
 const sections982=[
  ['Alkuun','First steps','start moremenu pins nav help notes'],
  ['Kirjojen lisääminen','Adding books','scan manual add title pick batch shop import duplicates'],
- ['Hyllyt ja koristeet','Shelves and decorations','shelf rooms tagsmanage look view filter sort layout move nook world'],
+ ['Hyllyt ja koristeet','Shelves and decorations','shelf rooms tagsmanage look view filter sort layout lean move nook world'],
  ['Kirjan tiedot','Book details','book description prices format owned edition size location tags loans wish series finna'],
  ['Lukeminen','Reading','readingmenu journal again stars ratings voteslist goal stats dashboard breakdown bulkvalue authors'],
  ['Tietojen täydentäminen','Completing details','compare isbn dimensionslist locationslist catalogmenu updates missing catalog'],
@@ -473,6 +475,7 @@ const sections982=[
  ['Tili ja tuki','Account and support','account password privacy language feedback admin']
 ]
 const pictures982={
+ lean:['Nojaava kirja','Leaning book'],
  bulkvalue:['Määritä arvo','Set values'],breakdown:['Avaa genren kirjat','Open genre books'],
  moremenu:['Lisää-valikko','More menu'],pins:['Kiinnitä tähdestä','Pin using the star'],
  pick:['Valitse kirjoja','Select books'],prices:['Valitse kirjoja','Select books'],dashboard:['Tallenna','Save'],
@@ -561,7 +564,11 @@ function showHelp(target='',back=null){
 const changes986={}
 {
  let group
- for(let line of `8.9 goal Lukukerrat, eri kirjat ja tavoitteen eteneminen|Completed reads, distinct books and goal progress
+ for(let line of `8.10 crop Kannen ja selkämyksen reunojen tarkempi tunnistus|Improved cover and spine edge detection
+crop Zoomaus ja kuvan siirtäminen rajauksessa|Zoom and pan while cropping
+crop Esikatselu ja kulman suurennuslasi kuvan yläpuolella|Top preview and corner magnifier
+lean Kirjan voi asettaa nojaamaan pystykirjaan tai hyllyn reunaan|Lean a book against an upright book or shelf wall
+8.9 goal Lukukerrat, eri kirjat ja tavoitteen eteneminen|Completed reads, distinct books and goal progress
 dashboard Sivujen kokonaismäärä ja keskiarvo|Total and average page counts
 breakdown Genret myös tunnisteista ja hyllyistä|Genre fallback from tags and shelves
 breakdown Avaa tilastorivin kirjat|Open books from a statistic
