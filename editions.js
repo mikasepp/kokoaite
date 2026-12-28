@@ -342,13 +342,13 @@ function clear97(){
  button.onclick=async()=>{
   if(input.value!=='TYHJENNÄ'||saving||uid!==owner||version!==rev||books!==initial)return
   const base=[{id:'base',name:''}]
-  if(!owner){if(!config.url)await save([],'home',base);return}
+  if(!owner){if(!config.url&&await save([],'home',base))localStorage.removeItem(invKey());return}
   if(!protectedShelf)return
   saving=true;dialog.inert=true
   try{
    const {data,error:err}=await db.rpc('ko_clear_library',{p_owner:owner,p_rev:rev,p_confirm:input.value})
    if(err||Number(data)!==Number(rev)+1)throw err||Error()
-   localStorage.removeItem(newsKey97())
+   localStorage.removeItem(invKey());localStorage.removeItem(newsKey97())
    localStorage.removeItem('koRoom:'+owner)
    location.reload()
   }catch{error.textContent=t('Tyhjennystä ei vahvistettu. Lataa sivu uudelleen ja tarkista 0.9.7 SQL-asennus.','Clear not confirmed. Reload and verify SQL 0.9.7.')}

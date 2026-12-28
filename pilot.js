@@ -1,7 +1,7 @@
 let pilotUser, pilotAdmin=false
 const pilotButton=(a,f,e)=>btn(a,t(f,e),'wide')
 const pilotPrivacy=()=>pilotButton('privacy','Tietosuojaseloste','Privacy notice')
-const pilotLabel='BETA · 0.9.7.2'
+const pilotLabel='BETA · 0.9.8'
 function pilotMenu(){
  return uid?pilotButton('myPhotos','Omat jaetut kuvat','My shared photos')+pilotButton('account','Oma tili','My account')+pilotButton('feedback','Palaute ja virheilmoitus','Feedback and bugs')+(pilotAdmin?pilotButton('manage','Pilotin hallinta','Pilot admin'):''):''
 }
@@ -110,6 +110,7 @@ function pilotAction(a){
 // Add the newest release first. Dates are local calendar dates in Finland.
 const releaseDays=[
  ['2026-12-28',[
+  ['0.9.8','Inventoi hylly skannaamalla tai käsin. Kokeile hyllykuvaa, merkitse sijainnit ja tallenna raportti.','Check shelves by barcode or by hand. Try shelf photos, record locations and save reports.'],
   ['0.9.7.2','Avaa sarjahylly kirjan sarjanimestä. Puuttuvat osat näkyvät haamukirjoina, joista voit lisätä toiveen.','Tap a series name to see its shelf. Tap a missing volume to add it to your wishlist.'],
   ['0.9.7.1','Täydennä tiedot hyllyittäin, valitse kaikki ehdotukset ja vertaa lähteitä. Mittoja haetaan myös Finnasta ja Google Booksista.','Fill gaps by shelf, select all and compare sources. Dimensions now include Finna and Google Books.'],
   ['0.9.7','Vertaile hakutuloksia ja kansia, yhdistä saman ISBN:n tietoja ja täydennä hyllyä. Kirjojen mitat arvioidaan. Lisää-valikossa voit tarkistaa painospäivitykset ja tyhjentää oman kirjastosi.','Compare covers, combine matching editions and fill gaps. Print sizes are estimated. Check edition updates or clear your own library under More.'],
