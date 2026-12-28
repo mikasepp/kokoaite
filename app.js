@@ -337,8 +337,8 @@ function dateText(s){
  return /^\d{4}-\d\d-\d\d$/.test(s)?new Date(s+'T12:00:00').toLocaleDateString(en?'en-GB':'fi-FI'):s
 }
 function starControl(){
- return '<div class="rating" role="slider" tabindex="0" aria-label="'+t('Tähtiarvio','Star rating')+'" aria-valuemin="0" aria-valuemax="5" style="position:relative;width:min(100%,290px);margin:4px auto;align-items:center;height:54px;color:#a47722;cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none">'+
- Array.from({length:5},()=>'<svg aria-hidden="true" style="width:20%;height:42px;pointer-events:none" viewBox="0 0 24 24"><svg width="0" height="24" overflow="hidden"><path d="M12 2 15 9 23 9 17 14 19 22 12 17.5 5 22 7 14 1 9 9 9Z" fill="currentColor"/></svg><path d="M12 2 15 9 23 9 17 14 19 22 12 17.5 5 22 7 14 1 9 9 9Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" fill="none"/></svg>').join('')+
+ return '<div class="rating" role="slider" tabindex="0" aria-label="'+t('Tähtiarvio','Star rating')+'" aria-valuemin="0" aria-valuemax="5" style="position:relative;width:100%;margin:0;align-items:center;height:48px;color:#a47722;cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none">'+
+ Array.from({length:5},()=>'<svg aria-hidden="true" style="width:20%;height:24px;pointer-events:none" viewBox="0 0 24 24"><svg width="0" height="24" overflow="hidden"><path d="M12 2 15 9 23 9 17 14 19 22 12 17.5 5 22 7 14 1 9 9 9Z" fill="currentColor"/></svg><path d="M12 2 15 9 23 9 17 14 19 22 12 17.5 5 22 7 14 1 9 9 9Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" fill="none"/></svg>').join('')+
  '<span hidden style="position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% + 24px);z-index:5;pointer-events:none;white-space:nowrap;border-radius:20px;background:#103e31;color:white;font-size:19px;font-weight:700;padding:8px 18px;box-shadow:0 3px 14px #0003"></span></div>'
 }
 function bindStars(value){
@@ -422,9 +422,9 @@ function show(b,details=false){
  const rating=Number(b.rating)||0
  modal(b.nook?'Book Nook':b.title,'<div class="hero">'+book(b,Math.min(1.25,200/b.w,245/b.h),false)+'</div>'+
  (b.nook?'':'<div class="details"><h2>'+esc(byline(b.author))+'</h2><strong>'+esc([seriesLabel(b).series,seriesLabel(b).part&&t('Osa ','Part ')+seriesLabel(b).part].filter(Boolean).join(' · '))+'</strong><div class="tags">'+bits.filter(Boolean).map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>'+
- '<div class="row">'+btn('read',b.read?t('✓ Luettu · Muokkaa','✓ Read · Edit'):t('Merkitse luetuksi','Mark read'),b.read?'on':'')+
- '</div>'+starControl()+
- btn('journal',t('Lukupäiväkirja','Reading journal')+' · '+progressOf(b),'wide')+
+ '<div style="display:grid;grid-template-columns:minmax(0,1fr) min(48%,170px);gap:10px;align-items:center;margin:10px 0">'+
+ '<button data-a="journal" class="'+(b.read?'on':'')+'" style="min-height:48px;padding:7px 5px;line-height:1.3;overflow-wrap:anywhere">'+t('Lukupäiväkirja','Reading journal')+
+ '<span style="display:block;font-size:13px;font-weight:400;margin-top:2px">'+(b.read?'✓ ':'')+esc(progressOf(b))+'</span></button>'+starControl()+'</div>'+
  '<div class="tools">'+btn('edit',t('Muokkaa','Edit'))+(b.wish?btn('own',t('Siirrä hyllyyn','Move to shelf')):(!copiesOf(b)&&!b.loan?btn('own',t('Merkitse omaksi','Mark owned')):btn('loan',b.loan?t('Palauta','Return'):t('Lainaa','Lend'))))+btn('enrich',t('Täydennä','Compare'),'primary')+'</div>'+
  bookFacts(b)+
  (b.description?'<p style="white-space:pre-wrap;overflow-wrap:anywhere"><strong>'+t('Kuvaus','Description')+'</strong><br>'+esc(b.description)+'</p>':'')+
@@ -1291,7 +1291,7 @@ init().catch(err=>{
  stage==='SDK'?t('Supabase-kirjasto ei latautunut.','Supabase library failed to load.'):
  stage==='AUTH'?t('Istunnon tarkistus epäonnistui.','Session check failed.'):
  t('Hyllyn avaaminen epäonnistui. Jos virhe toistuu, ilmoita alla oleva koodi.','Could not open shelf. If this persists, report the code below.')
- main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.9.3.11 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
+ main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.9.3.12 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
  $('#retry').onclick=()=>location.reload()
 })
 async function exportShelf(){
