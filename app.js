@@ -38,6 +38,17 @@ function selectRoom(id){
 }
 const skin=document.createElement('style')
 skin.textContent=`
+dialog button.sagaLink{display:block;text-align:left;background:none;border:0;padding:5px 0;min-height:36px;font-size:15px;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;overflow-wrap:anywhere}
+.sagaShelf{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:18px 0;margin-top:16px}
+.sagaTile{min-width:0;text-align:center}
+.sagaTile>div{height:128px;display:flex;align-items:end;justify-content:center;border-bottom:6px solid #bc996e;background:linear-gradient(#99744915,#bd995620);box-shadow:0 3px 4px #39230c26}
+.sagaTile.wished .book{opacity:.55}
+dialog .sagaGhost{width:74px;height:110px;border:2px dashed currentColor;border-radius:3px 6px 2px 3px;background:#8881;display:grid;align-content:center;gap:8px;opacity:.76}
+.sagaGhost b{font:30px Georgia,serif}
+dialog .sagaCaption{display:grid;width:100%;padding:10px 4px 2px;gap:3px;font-size:13px;border:0;background:none;overflow-wrap:anywhere}
+.sagaCaption span{font-weight:400}
+.sagaCaption small{font-size:12px}
+
 .library main[data-leaf="none"]:before,.library main[data-leaf="none"] .hero:before{display:none}
 .library main[data-leaf="right"]:before{left:auto;right:0;transform:scaleX(-1);width:14vw;max-width:92px;height:120px}
 .library main[data-leaf="right"] .mast>div{z-index:5;background:#faf5ebee;border-radius:20px}
@@ -458,7 +469,7 @@ function show(b,details=false){
  const bits=[b.year,b.genre,b.pages&&b.pages+t(' s.',' pp.'),b.binding==='hard'?t('Kovakantinen','Hardcover'):b.binding==='soft'?t('Pehmeäkantinen','Paperback'):'']
  const rating=Number(b.rating)||0
  modal(b.nook?'Book Nook':b.title,'<div class="hero">'+book(b,Math.min(1.25,200/b.w,245/b.h),false)+'</div>'+
- (b.nook?'':'<div class="details"><h2>'+esc(byline(b.author))+'</h2><strong>'+esc([seriesLabel(b).series,seriesLabel(b).part&&t('Osa ','Part ')+seriesLabel(b).part].filter(Boolean).join(' · '))+'</strong><div class="tags">'+bits.filter(Boolean).map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>'+
+ (b.nook?'':'<div class="details"><h2>'+esc(byline(b.author))+'</h2>'+seriesLink(b)+'<div class="tags">'+bits.filter(Boolean).map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>'+
  '<div style="display:grid;grid-template-columns:minmax(0,1fr) min(48%,170px);gap:10px;align-items:center;margin:10px 0">'+
  '<button data-a="journal" class="'+(b.read?'on':'')+'" style="min-height:48px;padding:7px 5px;line-height:1.3;overflow-wrap:anywhere">'+t('Lukupäiväkirja','Reading journal')+
  '<span style="display:block;font-size:13px;font-weight:400;margin-top:2px">'+(b.read?'✓ ':'')+esc(progressOf(b))+'</span></button>'+starControl()+'</div>'+
@@ -952,7 +963,7 @@ function seriesLabel(b){
  const guide=guideFor(b)
  const name=guide?.name||cleanSeries(b.series,b.author)
  const number=guide?.titles.findIndex(x=>normSeries(x)===normSeries(b.title))+1
- return {...b,series:name,part:b.part||number||''}
+ return {...b,series:name,part:b.part===0?'0':b.part||number||''}
 }
 function guideBook(b,n){
  const guide=guideFor(b)
@@ -983,6 +994,54 @@ function seriesInfo(x){
  const r=seriesRows(x)[0]
  return {series:r?.series||'',part:r?.part||''}
 }
+function seriesLink(b){
+ const {series,part}=seriesLabel(b)
+ const label=esc([series,part!==''&&part!=null&&t('Osa ','Part ')+part].filter(Boolean).join(' · '))
+ return series?btn('saga'+b.id,label+' ›','sagaLink'):'<strong>'+label+'</strong>'
+}
+function seriesShelf(origin){
+ const name=seriesLabel(origin).series,key=normSeries(name)
+ if(!key)return
+ const members=books.filter(b=>!b.nook&&normSeries(seriesLabel(b).series)===key)
+ const guide=guideFor(origin)
+ const slots=new Map(),unknown=[]
+ const put=(n,b)=>{if(!slots.has(n))slots.set(n,[]);slots.get(n).push(b)}
+ let last=guide?.titles.length||0
+ for(const b of members){
+  const raw=String(seriesLabel(b).part??'').trim().replace(',','.')
+  const range=raw.match(/^(\d+)\s*[-–]\s*(\d+)$/)
+  if(range&&+range[1]<=+range[2]&&+range[2]<=500){
+   for(let n=+range[1];n<=+range[2];n++)put(n,b)
+   last=Math.max(last,+range[2])
+  }else if(/^\d+(?:\.\d+)?$/.test(raw)&&+raw<=500){
+   put(+raw,b);last=Math.max(last,Math.floor(+raw))
+  }else unknown.push(b)
+ }
+ for(let n=1;n<=last;n++)if(!slots.has(n))slots.set(n,[])
+ const part=n=>t('Osa ','Part ')+String(n).replace('.',en?'.':',')
+ const tile=(b,n)=>{
+  const label=n===null?String(seriesLabel(b).part||t('Numero puuttuu','Unnumbered')):part(n)
+  const wish=b.wish,ghost=wish&&!copiesOf(b)
+  const state=wish?t('♡ Toive','♡ Wish'):copiesOf(b)?progressOf(b):holdingLabels()[holdingOf(b)]
+  return '<div class="sagaTile'+(ghost?' wished':'')+'"><div>'+book(b,Math.min(76/(+b.w||145),113/(+b.h||215)),false)+'</div>'+btn('show'+b.id,'<b>'+esc(label)+'</b><span>'+esc(b.title)+'</span><small>'+esc(state)+'</small>','sagaCaption')+'</div>'
+ }
+ let html='',missing=0
+ for(const [n,items] of [...slots].sort(([a],[b])=>a-b)){
+  const real=items.filter(b=>!b.wish)
+  if(real.length){html+=real.map(b=>tile(b,n)).join('');continue}
+  if(n>=1&&Number.isInteger(n))missing++
+  if(items.length){html+=tile(items[0],n);continue}
+  const title=guide?.titles[n-1]||''
+  const future=guide?.release&&n===2&&today()<guide.release
+  html+='<div class="sagaTile"><div>'+btn('gap'+origin.id+'-'+n,'<b>'+n+'</b><span>♡ +</span>','sagaGhost')+'</div>'+btn('gap'+origin.id+'-'+n,'<b>'+part(n)+'</b><span>'+esc(title)+'</span><small>'+(future?t('Tulossa','Upcoming'):t('Puuttuu','Missing'))+'</small>','sagaCaption')+'</div>'
+ }
+ html+=unknown.map(b=>tile(b,null)).join('')
+ modal(name,btn('show'+origin.id,'‹ '+esc(origin.title),'sagaLink')+
+  '<p style="font-size:14px">'+(last?t('Puuttuvia pääosia','Missing main volumes')+' · '+missing+' / '+last+'. ':'')+
+  t('Mukana ovat kaikki hyllyt. Katkoviiva merkitsee mahdollista puuttuvaa osaa. Napauta sitä lisätäksesi toiveen.','Includes all shelves. Tap a dashed outline to add a possible missing volume to your wishlist.')+'</p>'+
+  '<div class="sagaShelf">'+html+'</div><p><small>'+t('Aukot päätellään tunnetuista osanumeroista. Sarja voi jatkua.','Gaps are inferred from known volume numbers. There may be later books.')+'</small></p>'+
+  btn('volumes'+origin.id,t('Hae sarjan muita osia Finnasta','Find other volumes in Finna'),'wide')+'<div aria-live="polite"></div>')
+}
 function seriesView(){
  const groups=new Map()
  for(const b of books){
@@ -999,7 +1058,7 @@ function seriesView(){
   const last=Math.max(guide?.titles.length||0,...items.map(b=>+b.part).filter(n=>Number.isInteger(n)&&n<=500)),missing=Array.from({length:last},(_,i)=>i+1).filter(n=>!owned.has(n))
   const first=items[0]
   const suggest=n=>btn('gap'+first.id+'-'+n,'♡ + '+t('Osa ','Part ')+n+(guide?.titles[n-1]?' · '+guide.titles[n-1]:'')+(guide?.release&&n===2?' · '+(today()<guide.release?t('Tulossa ','Expected '):'')+dateText(guide.release):''),'result')
-  content+='<h2>'+esc(name)+'</h2><small>'+(last?owned.size+' / '+last+' '+t('tunnetuista osista hyllyssä','known volumes owned'):t('Osanumero puuttuu','Volume number missing'))+(guide?' · <a target="_blank" rel="noreferrer" href="'+guide.source+'">'+(guide.release?'Otava':'Risingshadow')+'</a>':'')+'</small>'+
+  content+=btn('saga'+first.id,esc(name)+' ›','sagaLink')+'<small>'+(last?owned.size+' / '+last+' '+t('tunnetuista osista hyllyssä','known volumes owned'):t('Osanumero puuttuu','Volume number missing'))+(guide?' · <a target="_blank" rel="noreferrer" href="'+guide.source+'">'+(guide.release?'Otava':'Risingshadow')+'</a>':'')+'</small>'+
    items.sort((a,b)=>a.part-b.part).map(b=>btn('show'+b.id,esc((b.part||'–')+' · '+b.title)+(b.wish?' ♡':' · '+progressOf(b)),'result')).join('')+
    missing.filter(n=>!items.some(b=>+b.part===n)).map(suggest).join('')+
    (guide||!last?'':'<small>'+t('Jos sarja jatkuu','If the series continues')+'</small>'+suggest(last+1))+btn('volumes'+first.id,t('Hae sarjan nimellä Finnasta','Search Finna by series name'),'wide')+'<div aria-live="polite"></div>'
@@ -1217,6 +1276,7 @@ document.addEventListener('click',e=>{
   if(n!==null&&/^[0-9]{1,4}$/.test(n))return save(books,page,rooms.map((r,i)=>i?r:{...r,goals:{...r.goals,[y]:Number(n)}})).then(ok=>{if(ok)$('#tracking').outerHTML=journalStats(books.filter(b=>!b.nook&&!b.wish),+y)})
   return
  }
+ if(/^saga[0-9]+$/.test(a))return seriesShelf(books.find(b=>b.id===+a.slice(4)))
  if(/^volumes[0-9]+$/.test(a))return findVolumes(e.target.closest('button'),books.find(b=>b.id===+a.slice(7)))
  const gap=a.match(/^gap([0-9]+)-([0-9]+)$/)
  if(gap){
@@ -1365,7 +1425,7 @@ init().catch(err=>{
  stage==='SDK'?t('Supabase-kirjasto ei latautunut.','Supabase library failed to load.'):
  stage==='AUTH'?t('Istunnon tarkistus epäonnistui.','Session check failed.'):
  t('Hyllyn avaaminen epäonnistui. Jos virhe toistuu, ilmoita alla oleva koodi.','Could not open shelf. If this persists, report the code below.')
- main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.9.7.1 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
+ main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.9.7.2 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
  $('#retry').onclick=()=>location.reload()
 })
 async function exportShelf(){
