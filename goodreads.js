@@ -150,11 +150,12 @@ function formats(){
  return {print:t('Painettu','Print'),ebook:t('E-kirja','E-book'),audio:t('Äänikirja','Audiobook'),unknown:t('Tuntematon','Unknown')}
 }
 function smartShelves(){
- return {'@read':t('Luettu','Read'),'@unread':t('Lukematon','Unread'),'@owned':t('Omistetut','Owned'),'@other':t('Ei merkitty omaksi','Not marked owned'),'@print':t('Painetut kirjat','Print books'),'@ebook':t('E-kirjat','E-books'),'@audio':t('Äänikirjat','Audiobooks')}
+ return {'@read':t('Luettu','Read'),'@unread':t('Lukematon','Unread'),'@owned':t('Omistetut','Owned'),'@borrowed':t('Lainassa minulla','Borrowed'),'@former':t('Aiemmin omistetut','Previously owned'),'@other':t('Ei merkitty omaksi','Not marked owned'),'@print':t('Painetut kirjat','Print books'),'@ebook':t('E-kirjat','E-books'),'@audio':t('Äänikirjat','Audiobooks')}
 }
 function copiesOf(b){return b.copies??(b.wish?0:1)}
 function onShelf(b,id){
  if(id==='@read'||id==='@unread')return !b.wish&&!b.nook&&!b.decor&&!b.decoration&&(id==='@read'?!!b.read:!b.read&&copiesOf(b)>0)
+ if(id==='@borrowed'||id==='@former')return !b.nook&&!b.wish&&!copiesOf(b)&&b.holding===id.slice(1)
  if(id==='@owned'||id==='@other')return !b.nook&&(copiesOf(b)>0)===(id==='@owned')
  if(id.startsWith('@'))return !b.nook&&id==='@'+(b.format||'print')
  return roomOf(b)===id||b.shelfIds?.includes(id)
@@ -192,9 +193,11 @@ function editionInfo(b){
 }
 function editionFields(b){
  return '<label>'+t('Muoto','Format')+'<select name="format">'+options(formats(),b.format||'print')+'</select></label>'+
+ '<label>'+t('Omistus','Ownership')+'<select name="holding">'+options(holdingLabels(),holdingOf(b))+'</select></label>'+
  field('copies',t('Omia kappaleita (0 = ei omistusta)','Owned copies (0 = not owned)'),copiesOf(b),'number','min="0" max="99999" required')+
  field('contributors',t('Muut tekijät pilkulla eroteltuna','Contributors separated by commas'),b.contributors)+
  field('publisher',t('Kustantaja','Publisher'),b.publisher)+field('language',t('Julkaisukieli','Publication language'),b.language)+field('originalLanguage',t('Alkuperäiskieli','Original language'),b.originalLanguage)+
+ '<label>'+t('Yhdistä saman teoksen painokseen','Link to another edition')+'<select id="linkWork"><option value="">'+t('Valitse kirja…','Choose book…')+'</option>'+books.map((x,i)=>x.nook||x.id===b.id?'':'<option value="'+i+'">'+esc([x.title,x.author,x.year,formats()[x.format||'print'],x.isbn].filter(Boolean).join(' · '))+'</option>').join('')+'</select></label>'+
  field('originalYear',t('Alkuperäinen julkaisuvuosi','Original publication year'),b.originalYear,'number')+
  field('edition',t('Painoksen tiedot','Edition details'),b.edition)+field('work',t('Teostunniste (valinnainen)','Work identifier (optional)'),b.work)+
  '<small>'+t('Sama tunniste yhdistää myös erikieliset painokset. Tyhjänä verrataan nimeä ja tekijää.','Use a shared identifier for translations. Blank compares title and author.')+'</small>'+
@@ -206,4 +209,11 @@ function shelfFields(b){
 }
 function selectedShelves(id){
  return [...dialog.querySelectorAll('[name=extraShelf]:checked')].map(e=>e.value).filter(x=>x!==id)
+}
+
+function holdingLabels(){
+ return {owned:t('Omistan','Owned'),borrowed:t('Lainassa minulla','Borrowed'),former:t('Aiemmin omistettu','Previously owned'),other:t('Ei merkitty omaksi','Not marked owned')}
+}
+function holdingOf(b){
+ return copiesOf(b)?'owned':['borrowed','former'].includes(b.holding)?b.holding:'other'
 }

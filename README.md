@@ -1,3 +1,23 @@
+# Kokoaite · 0.9.7
+8bit Media · FI / EN
+
+## Päivitys versiosta 0.9.5.3
+
+Tämä julkaisu sisältää myös 0.9.6:n lukukerrat, painosten yhdistämisen, lainatut ja aiemmin omistetut kirjat sekä ääni- ja e-kirjojen edistymisen.
+
+Suorita Kokoaite_097.sql Supabasen SQL Editorissa versiohistorialliseen pilottiin. Asennus luo tyhjennystoiminnon ja jättää kirjastot ennalleen. Ilman asennusta muut ominaisuudet toimivat, mutta pilvikirjaston tyhjennys ei onnistu. Tyhjennys kohdistuu kirjautuneen käyttäjän nykyiseen kirjastoversioon. Historia, kuvavarasto, yhteisökuvat ja muiden käyttäjien tiedot säilyvät. Lataa ensin varmuuskopio. Testaa erillisellä tilillä ennen varsinaista käyttöä.
+
+## Kirjojen täydentäminen
+
+- Avaa hakutulos ja valitse painos tai yhdistä saman ISBN:n tietoja. Ristiriidat ratkaistaan käsin. Kansi tarkistetaan erikseen.
+- Lisää → Täydennä ISBN-tiedot lähettää kelvolliset ISBN-tunnukset Finnaan, Google Booksiin ja Open Libraryyn. Valitse tallennettavat rivit. Keskeytä sulkemalla näkymä.
+- Lisää → Painospäivitykset tarkistaa Kokoaiten luettelon ja jaetut kuvat. Ensimmäinen tarkistus näyttää myös jo saatavilla olevat täydennykset. Automaattinen tarkistus ja lukukuittaukset ovat selain- ja tilikohtaisia.
+- Painetun kirjan vanha oletus 145 × 215 × 32 mm tulkitaan arvioksi. Muut mitat säilyvät. Open Libraryn kolmen mitan tiedoista pienin tulkitaan paksuudeksi ja suurin korkeudeksi. Tarkista erityisesti vaakakirjat.
+
+## Alkuperäisen prototyypin arkistomuistiinpanot
+
+Alla olevat ohjeet koskevat vanhaa prototyyppiä. Älä käytä niitä nykyisen pilotin asennukseen.
+
 # Kokoaite · 0.1
 8bit Media · FI / EN
 
@@ -19,4 +39,5 @@ const config={url:"https://PROJEKTI.supabase.co",key:"sb_publishable_..."}
 
 Kun URL on asetettu, sovellus vaatii kirjautumisen. Demotietoja ei siirretä. Kokeile kahdella testikäyttäjällä ennen oikean kokoelman syöttämistä.
 Tässä kokeiluversiossa koko hylly kuvineen on yksi versioitu JSON-rivi käyttäjää kohden. Jos toinen laite tallensi ensin, lataa sivu uudelleen ennen uutta muokkausta. Laajaa kokoelmaa varten tarvitaan kappalekohtaiset taulut ja erillinen kuvatallennus.
+
 
