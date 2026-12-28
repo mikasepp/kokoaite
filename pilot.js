@@ -1,7 +1,7 @@
 let pilotUser, pilotAdmin=false
 const pilotButton=(a,f,e)=>btn(a,t(f,e),'wide')
 const pilotPrivacy=()=>pilotButton('privacy','Tietosuojaseloste','Privacy notice')
-const pilotLabel='BETA · 0.9.4'
+const pilotLabel='BETA · 0.9.5'
 function pilotMenu(){
  return uid?pilotButton('myPhotos','Omat jaetut kuvat','My shared photos')+pilotButton('account','Oma tili','My account')+pilotButton('feedback','Palaute ja virheilmoitus','Feedback and bugs')+(pilotAdmin?pilotButton('manage','Pilotin hallinta','Pilot admin'):''):''
 }
@@ -19,6 +19,7 @@ async function privacy(){
  t('Käsittelemme sähköpostia, tunnistetta, kirjahyllyä, kuvia ja lukutietoja palvelun tarjoamiseksi pilottisopimuksen perusteella. Ilman tiliä palvelua ei voi käyttää.','We use email, account ID, shelves, photos and reading data to provide the pilot under our agreement. An account is required.'),
  t('Supabase tallentaa tiedot. Selain säilyttää istunnon ja asetukset. GitHub Pages ja käytetyt jakeluverkot saavat teknisiä yhteystietoja. Kirjahaku voi välittää ISBN:n, nimen ja tekijän Finnalle, Open Librarylle ja Google Booksille. Verkkokannet latautuvat lähdepalveluista.','Supabase stores data. Your browser keeps session and settings. GitHub Pages and CDNs receive connection data. Searches may send ISBN, title and author to Finna, Open Library and Google Books. Online covers load from their providers.'),
  t('Muut testaajat eivät saa pääsyä omaan hyllyysi. Ylläpito käsittelee vapaaehtoiset palautteet kehittämistä varten oikeutetun edun perusteella. Hyväksytyt luetteloehdotukset näkyvät muille. Älä lisää arkaluonteisia tietoja.','Shelves are private. Admins use optional feedback to improve the app based on legitimate interest. Approved catalog suggestions are shared. Avoid sensitive data.'),
+ t('Äänet ja kuvailmoitukset tallennetaan tilikohtaisesti. Muut käyttäjät näkevät äänten määrät. Tunnisteet kuuluvat omaan kokoelmaan.','Votes and reports are linked to your account. Other users see vote totals. Tags belong to your personal collection.'),
  t('Kun annat luvan, muut kirjautuneet käyttäjät voivat kopioida jakamasi kansi- tai selkämyskuvan ISBN:n perusteella. Voit perua luvan kohdasta Lisää → Omat jaetut kuvat. Jo tallennetut kopiot säilyvät.','With your consent, signed-in users can copy shared cover or spine images by ISBN. Withdraw via More → My shared photos. Existing copies remain.'),
  t('Säilytämme tilitiedot ja palautteen pilotin ajan ja arvioimme poistotarpeen sen päättyessä. Hyllyn versiohistoria on käytettävissä 30 päivää.','Accounts and feedback are retained for the pilot and reviewed for deletion at its end. Shelf history is available for 30 days.'),
  t('Voit pyytää tietojen tarkastusta, oikaisua, poistoa, rajoitusta tai siirtoa sekä vastustaa käsittelyä ottamalla yhteyttä rekisterinpitäjään. Voit kannella tietosuojavaltuutetulle.','Contact the controller for access, correction, erasure, restriction, portability or objections. You can complain to the Finnish Data Protection Ombudsman.')
@@ -86,7 +87,7 @@ async function pilotManage(op='list',val=''){
   const {passes,notes}=await pilotRpc(op,val)
   if(!root.isConnected)return
   pilotForm(title,'<p>'+t('Salli uuden tilin luonti 24 tunniksi. Lähetä kutsu erikseen Supabasen Users-näkymästä. Peruuttaminen poistaa vain käyttämättömän luvan.','Allow account creation for 24 hours. Invite separately from Supabase Users. Cancellation removes unused permission only.')+'</p>'+field('email',t('Sähköposti','Email'),'','email','required'),t('Salli tilin luonti','Allow account'),({email})=>pilotManage('allow',email))
-  $('#pilot').insertAdjacentHTML('afterend',passes.map((p,i)=>'<p>'+esc(p)+'</p>'+btn('cancelPass'+i,t('Peru lupa','Cancel permission'),'wide')).join('')+pilotButton('reviewProps','Tarkistusjono','Review queue')+'<h3>'+t('Avoimet palautteet','Open feedback')+' · '+notes.length+'</h3>'+notes.map((n,i)=>'<article style="overflow-wrap:anywhere"><strong>'+noteTypes()[n.kind]+' · '+esc(n.created.slice(0,10))+' · '+esc(n.version)+'</strong><p>'+esc(n.body)+'</p>'+btn('doneNote'+i,t('Merkitse käsitellyksi','Resolve'),'wide')+'</article>').join(''))
+  $('#pilot').insertAdjacentHTML('afterend',passes.map((p,i)=>'<p>'+esc(p)+'</p>'+btn('cancelPass'+i,t('Peru lupa','Cancel permission'),'wide')).join('')+pilotButton('photoReview','Kuvailmoitukset','Photo reports')+pilotButton('reviewProps','Tarkistusjono','Review queue')+'<h3>'+t('Avoimet palautteet','Open feedback')+' · '+notes.length+'</h3>'+notes.map((n,i)=>'<article style="overflow-wrap:anywhere"><strong>'+noteTypes()[n.kind]+' · '+esc(n.created.slice(0,10))+' · '+esc(n.version)+'</strong><p>'+esc(n.body)+'</p>'+btn('doneNote'+i,t('Merkitse käsitellyksi','Resolve'),'wide')+'</article>').join(''))
   passes.forEach((v,i)=>$('[data-a=cancelPass'+i+']').onclick=()=>pilotManage('cancel',v))
   notes.forEach((v,i)=>$('[data-a=doneNote'+i+']').onclick=()=>pilotManage('done',v.id))
  }catch(err){root.textContent=t('Tarkista käyttöoikeudet ja sähköpostiosoite. Tili saattaa olla jo olemassa.','Check access and email. Account may already exist.')}
@@ -109,6 +110,7 @@ function pilotAction(a){
 // Add the newest release first. Dates are local calendar dates in Finland.
 const releaseDays=[
  ['2026-12-28',[
+  ['0.9.5','Voit arvioida yhteisökuvia, ilmoittaa asiattomista kuvista ja hakea kirjoja omilla tunnisteilla.','Vote on community photos, report inappropriate images and find books by personal tags.'],
   ['0.9.4','Voit jakaa omia kansi- ja selkämyskuvia saman painoksen lukijoille ja tallentaa yhteisön kuvia omaan hyllyysi.','Share cover and spine photos by edition and use community photos on your shelf.'],
   ['0.9.3.13','Näet sovelluksen päivitykset kohdasta Lisää → Muutoshistoria.','Find app updates under More → Release notes.'],
   ['0.9.3.12','Lukupäiväkirja näyttää lukutilan. Pienemmät tähdet ovat sen vieressä.','The reading journal shows your reading status alongside smaller stars.'],
@@ -148,7 +150,8 @@ async function communityPhotos(book=null,side='cover',offset=0){
  const owner=uid,code=photoISBN(book?.isbn)
  if(!owner)return
  const label=k=>k==='cover'?t('Kansi','Cover'):t('Selkämys','Spine')
- const header=book?t('Yhteisön kuvat','Community photos'):t('Omat jaetut kuvat','My shared photos')
+ const review=side==='review'
+ const header=review?t('Kuvailmoitukset','Photo reports'):book?t('Yhteisön kuvat','Community photos'):t('Omat jaetut kuvat','My shared photos')
  modal(header,'<div id="community" style="overflow-wrap:anywhere"></div>')
  const root=$('#community'),live=()=>root.isConnected&&dialog.open&&uid===owner
  const add=(tag,txt='')=>{const el=document.createElement(tag);el.textContent=txt;root.append(el);return el}
@@ -188,7 +191,7 @@ async function communityPhotos(book=null,side='cover',offset=0){
  const status=add('p',t('Haetaan…','Loading…'));status.role='status'
  const args=book?{p_isbn:code,p_side:side}:{}
  let rows
- try{rows=await rpc({...args,p_op:book?'list':'mine',p_offset:offset})}
+ try{rows=await rpc({...args,p_op:review?'review':book?'list':'mine',p_offset:offset})}
  catch{
   if(live()){
    status.textContent=t('Yhteisökuvat eivät ole käytettävissä. Omat kuvat säilyvät yksityisinä.','Community photos unavailable. Personal photos remain private.')
@@ -198,6 +201,7 @@ async function communityPhotos(book=null,side='cover',offset=0){
  }
  if(!live())return
  status.textContent=rows.length?'':t('Ei jaettuja kuvia.','No shared photos.')
+ if(book&&rows[0]?.up!=null)add('small',t('Peukuta kuvan laatua. Sama peukku peruu äänen.','Rate image quality. Tap again to undo.'))
  if(book){
   const src=book[side]
   if(/^data:image\/(jpeg|png|webp);base64,/i.test(src)&&!book.sources?.[side]){
@@ -224,6 +228,37 @@ async function communityPhotos(book=null,side='cover',offset=0){
   add('hr')
   add('strong',label(row.side)+' · '+row.isbn+(row.mine?t(' · Oma',' · Mine'):''))
   const img=preview('data:image/jpeg;base64,'+row.data);img.alt=label(row.side)
+  if(row.up!=null){
+   const controls=add('div');controls.style.cssText='display:flex;gap:8px;justify-content:center;margin:10px 0'
+   const update=async op=>{
+    const top=dialog.scrollTop
+    root.inert=true
+    try{
+     await rpc({p_op:op,p_id:row.id})
+     if(live()){
+      await communityPhotos(book,side,offset)
+      dialog.scrollTop=top
+     }
+    }finally{root.inert=false}
+   }
+   for(const [key,n,icon,title] of [['up',1,'👍',t('Hyvä kuva','Helpful')],['down',-1,'👎',t('Heikko kuva','Poor quality')]]){
+    const selected=row.vote===n
+    const button=action(icon+' '+row[key],()=>update(selected?'clear':key),selected)
+    button.disabled=row.mine||review
+    button.setAttribute('aria-label',title+' · '+row[key])
+    button.setAttribute('aria-pressed',String(selected))
+    controls.append(button)
+   }
+   if(row.hidden)add('p',row.blocked?t('Ylläpito on piilottanut kuvan.','Hidden by admin.'):t('Piilotettu arvioiden perusteella.','Hidden based on votes.'))
+   if(review){
+    add('p',t('Ilmoituksia · ','Reports · ')+row.flags)
+    action(row.blocked?t('Palauta näkyviin','Restore'):t('Piilota kuva','Hide photo'),()=>update(row.blocked?'unblock':'block'))
+    if(row.flags)action(t('Kuittaa ilmoitukset','Dismiss reports'),()=>update('dismiss'))
+   }else if(!row.mine){
+    if(row.reported)add('small',t('Ilmoitettu ylläpidolle','Reported to admin'))
+    else action(t('Ilmoita ylläpidolle','Report photo'),()=>confirm(t('Ilmoitetaanko väärä tai asiaton kuva ylläpidolle?','Report an incorrect or inappropriate image?'))&&update('report'))
+   }
+  }
   if(book)action(t('Käytä omassa hyllyssä','Use on my shelf'),async()=>{
    if(!confirm(t('Tallennetaanko kuva omaan hyllyyn? Se korvaa nykyisen kuvan.','Save to your shelf and replace the current image?')))return
    const jpeg=await resizeImage(img.src,side)
