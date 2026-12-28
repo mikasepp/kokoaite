@@ -119,10 +119,11 @@ function formats(){
  return {print:t('Painettu','Print'),ebook:t('E-kirja','E-book'),audio:t('Äänikirja','Audiobook'),unknown:t('Tuntematon','Unknown')}
 }
 function smartShelves(){
- return {'@owned':t('Omistetut','Owned'),'@other':t('Ei merkitty omaksi','Not marked owned'),'@print':t('Painetut kirjat','Print books'),'@ebook':t('E-kirjat','E-books'),'@audio':t('Äänikirjat','Audiobooks')}
+ return {'@read':t('Luettu','Read'),'@unread':t('Lukematon','Unread'),'@owned':t('Omistetut','Owned'),'@other':t('Ei merkitty omaksi','Not marked owned'),'@print':t('Painetut kirjat','Print books'),'@ebook':t('E-kirjat','E-books'),'@audio':t('Äänikirjat','Audiobooks')}
 }
 function copiesOf(b){return b.copies??(b.wish?0:1)}
 function onShelf(b,id){
+ if(id==='@read'||id==='@unread')return !b.wish&&!b.nook&&!b.decor&&!b.decoration&&(id==='@read'?!!b.read:!b.read&&copiesOf(b)>0)
  if(id==='@owned'||id==='@other')return !b.nook&&(copiesOf(b)>0)===(id==='@owned')
  if(id.startsWith('@'))return !b.nook&&id==='@'+(b.format||'print')
  return roomOf(b)===id||b.shelfIds?.includes(id)

@@ -1,7 +1,7 @@
 let pilotUser, pilotAdmin=false
 const pilotButton=(a,f,e)=>btn(a,t(f,e),'wide')
 const pilotPrivacy=()=>pilotButton('privacy','Tietosuojaseloste','Privacy notice')
-const pilotLabel='BETA · 0.9.3.7'
+const pilotLabel='BETA · 0.9.3.8'
 function pilotMenu(){
  return uid?pilotButton('account','Oma tili','My account')+pilotButton('feedback','Palaute ja virheilmoitus','Feedback and bugs')+(pilotAdmin?pilotButton('manage','Pilotin hallinta','Pilot admin'):''):''
 }
@@ -92,7 +92,7 @@ async function pilotManage(op='list',val=''){
 }
 function pilotAction(a){
  switch(a){
- case 'account':modal(t('Oma tili','My account'),'<p style="overflow-wrap:anywhere">'+esc(pilotUser.email)+'</p>'+pilotButton('password','Vaihda salasana','Change password')+pilotButton('language','Kieli · English','Language · Suomi')+pilotButton('welcome','Aloitusohje','Quick start')+pilotPrivacy()+pilotButton('logout','Kirjaudu ulos','Sign out'));break
+ case 'account':modal(t('Oma tili','My account'),'<p style="overflow-wrap:anywhere">'+esc(pilotUser.email)+'</p>'+btn('visibleShelves',t('Näkyvät hyllyt','Visible shelves'),'wide')+pilotButton('password','Vaihda salasana','Change password')+pilotButton('language','Kieli · English','Language · Suomi')+pilotButton('welcome','Aloitusohje','Quick start')+pilotPrivacy()+pilotButton('logout','Kirjaudu ulos','Sign out'));break
  case 'privacy':privacy();break
  case 'forgot':forgot();break
  case 'welcome':welcome();break
