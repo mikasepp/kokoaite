@@ -1,7 +1,7 @@
 // 0.9.8.5. All collection changes use the existing versioned shelf save.
 function tools985(){
  const style=document.createElement('style')
- style.textContent='dialog label:has(>input[type=checkbox]){display:flex!important;align-items:center;gap:10px;min-height:44px;cursor:pointer;overflow-wrap:anywhere}dialog label>input[type=checkbox]{width:20px!important;height:20px;flex:none;margin:0;accent-color:#145140}.annual985{padding:12px 0;border-bottom:1px solid #ccc}.annual985 progress{width:100%;height:8px}.annual985 h3{margin:4px 0 10px}.bar985{display:flex;justify-content:space-between;gap:8px;align-items:center}.bar985 span{overflow-wrap:anywhere}.pick985{max-height:42dvh;overflow:auto}'
+ style.textContent='dialog label:has(>input[type=checkbox]){display:flex!important;align-items:center;gap:10px;min-height:44px;cursor:pointer;overflow-wrap:anywhere}dialog label>input[type=checkbox]{width:20px!important;height:20px;flex:none;margin:0;accent-color:#145140}.link989{display:block;color:inherit;background:transparent;border:0;text-align:left;padding:8px 0;font:inherit;line-height:1.45;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere;cursor:pointer}.annual985{padding:12px 0;border-bottom:1px solid #ccc}.annual985 progress{width:100%;height:8px}.annual985 h3{margin:4px 0 10px}.bar985{display:flex;justify-content:space-between;gap:8px;align-items:center}.bar985 span{overflow-wrap:anywhere}.pick985{max-height:42dvh;overflow:auto}'
  document.head.append(style)
 }
 tools985()
@@ -13,9 +13,9 @@ function splitPrice987(b){
  const {estimate,priceSource,priceDate,...book}=b
  return {...book,manualPrice:hasPrice987(book.manualPrice)?book.manualPrice:estimate}
 }
-function picker985(prices=false,single=null){
+function picker985(prices=false,single=null,subset=null){
  const base=books, owner=uid, selected=new Set()
- const pool=books.filter(b=>!b.nook&&!b.decor&&!b.decoration&&(prices||!b.wish))
+ const pool=(subset||books).filter(b=>!b.nook&&!b.decor&&!b.decoration&&(prices||!b.wish))
  const initial=rooms.some(r=>r.id===room)?room:rooms[0].id
  const all='<option value="">'+t('Koko kirjasto','Whole library')+'</option>'
  modal(prices?t('Hintahaku','Price lookup'):t('Lisää omasta kirjastosta','Add from library'),
@@ -49,6 +49,7 @@ function picker985(prices=false,single=null){
  source.onchange=q.oninput=render
  $('#none985').onclick=()=>{selected.clear();render()}
  if(single)selected.add(single)
+ if(prices&&subset)for(const b of pool)if(photoISBN(b.isbn))selected.add(b)
  render()
  run.onclick=async()=>{
   if(!live())return
@@ -159,33 +160,145 @@ function settings985(){
  paint()
  $('#save985').onclick=()=>save(books,page,rooms.map((r,i)=>i?r:{...r,dashboard:{order,hide:[...hide]}}))
 }
+const fmt989=n=>n.toLocaleString(en?'en-IE':'fi-FI')
+const money989=n=>n.toLocaleString(en?'en-IE':'fi-FI',{style:'currency',currency:'EUR'})
+function goal989(done,goal){
+ const n=done.length,unique=new Set(done.map(x=>x.b.id)).size
+ return '<p><strong>'+n+t(' lukukertaa',' completed reads')+'</strong> · '+unique+t(' eri kirjaa',' distinct books')+'</p>'+
+ (goal?'<p>'+t('Tavoitteesta saavutettu ','Goal reached ')+fmt989(Math.round(n*100/goal))+' % · '+(n>=goal?t('Tavoite saavutettu','Goal met'):t('Jäljellä ','Remaining ')+(goal-n))+'</p>':'')
+}
+function value989(b){
+ if(hasPrice987(b.manualPrice))return +b.manualPrice
+ if(hasPrice987(b.estimate))return +b.estimate
+ return b.acquisition==='purchase'&&hasPrice987(b.paid)?+b.paid:NaN
+}
+function genres989(b){
+ const direct=String(b.genre||'').split(/[,;]/).map(x=>x.trim()).filter(Boolean)
+ if(direct.length)return [...new Set(direct)]
+ const aliases=[
+ ['fantasia-ja-scifi|fantasy-and-sci-fi','Fantasia ja tieteiskirjallisuus','Fantasy and science fiction'],
+ ['fantasia|fantasy','Fantasia','Fantasy'],['scifi|sci-fi|science fiction|tieteiskirjallisuus','Tieteiskirjallisuus','Science fiction'],
+ ['manga','Manga','Manga'],['kauhu|horror','Kauhu','Horror'],['romantiikka|romance','Romantiikka','Romance'],
+ ['jännitys|thriller|trilleri','Jännitys','Thriller'],['dekkari|dekkarit|crime','Rikoskirjallisuus','Crime'],
+ ['kauno|kaunokirjallisuus|fiction','Kaunokirjallisuus','Fiction'],['tieto|tietokirjallisuus|nonfiction|non-fiction','Tietokirjallisuus','Non-fiction']
+ ]
+ const tags=[...(b.tags||[]),...rooms.filter(r=>onShelf(b,r.id)).map(r=>r.name)]
+ const names=new Set(tags.map(x=>coverNorm(x)).filter(Boolean))
+ const found=aliases.filter(([keys])=>keys.split('|').some(k=>names.has(coverNorm(k)))).map(([,fi,eng])=>t(fi,eng))
+ return found.length>1?found.filter(x=>x!==t('Kaunokirjallisuus','Fiction')):found
+}
+function link989(kind,label,items){
+ return '<button type="button" class="link989" data-stat989="'+kind+'" data-ids989="'+esc([...new Set(items.map(x=>x.id))].join(','))+'">'+esc(label)+'</button>'
+}
 function annual985(done,only){
  const {order,hide}=prefs985(),names=metrics985(),read=done.map(x=>x.b)
  const paper=read.filter(b=>b.format!=='audio'),known=paper.filter(b=>+b.pages>0)
  const loans=read.filter(b=>b.acquisition==='library'),ratings=read.filter(b=>+b.rating>0)
- function price(b){return hasPrice987(b.manualPrice)?+b.manualPrice:hasPrice987(b.estimate)?+b.estimate:b.acquisition==='purchase'&&hasPrice987(b.paid)?+b.paid:NaN}
- function total(set,mult){
-  const found=set.filter(b=>Number.isFinite(price(b)))
-  return (found.length?found.reduce((s,b)=>s+price(b)*mult(b),0).toLocaleString(en?'en-IE':'fi-FI',{style:'currency',currency:'EUR'}):'–')+' · '+found.length+'/'+set.length
+ function total(set,owned){
+  if(!set.length)return owned?t('Ei omia kirjoja.','No owned books.'):t('Ei kirjastolainoja tänä vuonna.','No library loans this year.')
+  const missing=set.filter(b=>!Number.isFinite(value989(b))),found=set.filter(b=>Number.isFinite(value989(b)))
+  const sum=found.reduce((s,b)=>s+Math.round(value989(b)*100)*(owned?copiesOf(b):1),0)/100
+  return (found.length?'<strong>'+money989(sum)+'</strong><br>'+link989('priced',t('Hinta tiedossa ','Price available for ')+found.length+'/'+set.length+' ('+Math.round(100*found.length/set.length)+' %)',found):'')+
+   (missing.length?link989('price',(found.length?'':t('Kirjoille ei ole vielä määritetty arvoa. ','No values have been set yet. '))+t('Määritä arvo ','Set a value for ')+missing.length+t(' kirjalle.',' books.'),missing):'')
  }
  function split(k){
+  if(!read.length)return t('Ei päivättyjä lukukertoja.','No dated reads.')
   const map=new Map()
+  let inferred=0
   for(const b of read){
-   const values=k==='genre'?[...new Set(String(b.genre||'').split(/[,;]/).map(v=>v.trim()).filter(Boolean))]:[langCode(b.language)].filter(Boolean)
-   if(!values.length)values.push(t('Tuntematon','Unknown'))
-   for(const v of values)map.set(v,(map.get(v)||0)+1/values.length)
+   const values=k==='genre'?genres989(b):[langCode(b.language)].filter(Boolean)
+   if(k==='genre'&&values.length&&!String(b.genre||'').trim())inferred++
+   if(!values.length)values.push('')
+   for(const v of values){
+    if(!map.has(v))map.set(v,{weight:0,items:[]})
+    const row=map.get(v);row.weight+=1/values.length;row.items.push(b)
+   }
   }
-  return [...map].sort((a,b)=>b[1]-a[1]).map(([v,n])=>{
-   const p=Math.round(1000*n/read.length)/10
-   if(k==='language'&&/^[a-z]{2,3}$/.test(v))try{v=new Intl.DisplayNames([en?'en':'fi'],{type:'language'}).of(v)}catch{}
-   return '<div class="bar985"><span>'+esc(v)+'</span><b>'+p+' %</b></div><progress value="'+p+'" max="100"></progress>'
-  }).join('')||'–'
+  return [...map].sort((a,b)=>b[1].weight-a[1].weight).map(([v,row])=>{
+   const p=Math.round(1000*row.weight/read.length)/10
+   let label=v||t('Tuntematon','Unknown')
+   if(k==='language'&&/^[a-z]{2,3}$/.test(v))try{label=new Intl.DisplayNames([en?'en':'fi'],{type:'language'}).of(v)||v}catch{}
+   return '<div class="bar985">'+link989(k,label+' · '+row.items.length,row.items)+'<b>'+fmt989(p)+' %</b></div><progress value="'+p+'" max="100"></progress>'
+  }).join('')+(inferred?'<small>'+t('Tunnisteen tai hyllyn perusteella luokiteltuja lukukertoja ','Reads classified from tags or shelves ')+inferred+'</small>':'')
  }
- const values={pages:known.reduce((n,b)=>n+Number(b.pages),0)+' · '+known.length+'/'+paper.length,genres:split('genre'),languages:split('language'),library:loans.length,saving:total([...new Set(loans)],()=>1),rating:ratings.length?(ratings.reduce((n,b)=>n+Number(b.rating),0)/ratings.length).toFixed(2):'–',value:total(books.filter(b=>!b.nook&&!b.wish&&copiesOf(b)>0),copiesOf)}
- if(only)return '<p><strong>'+esc(values[only])+'</strong></p>'
+ const pages=known.reduce((n,b)=>n+Number(b.pages),0)
+ const values={
+  pages:(known.length?link989('pages',fmt989(pages)+t(' sivua',' pages'),known)+'<br>'+t('Keskimäärin ','Average ')+fmt989(Math.round(pages/known.length))+t(' sivua lukukertaa kohden',' pages per read'):t('Ei sivutietoja.','No page data.'))+
+  (paper.length>known.length?link989('pages',t('Sivumäärä puuttuu · ','Missing page count · ')+(paper.length-known.length),paper.filter(b=>!(+b.pages>0))):''),
+  genres:split('genre'),languages:split('language'),library:loans.length?link989('library',loans.length+t(' lukukertaa',' reads'),loans):'0',
+  saving:total([...new Set(loans)],false),
+  rating:ratings.length?link989('rating',fmt989(Math.round(ratings.reduce((n,b)=>n+Number(b.rating),0)*100/ratings.length)/100)+' / 5 · '+ratings.length+t(' lukukertaa',' reads'),ratings):t('Ei arvioita','No ratings'),
+  value:total(books.filter(b=>!b.nook&&!b.decor&&!b.decoration&&!b.wish&&copiesOf(b)>0),true)
+ }
+ if(only)return values[only]
  return btn('dashboard985',t('Muokkaa kotisivua','Customise Home'),'wide')+order.filter(k=>!hide.has(k)).map(k=>'<div class="annual985"><h3>'+names[k]+'</h3>'+values[k]+'</div>').join('')
 }
-
+function priceBulk989(items){
+ const base=books,owner=uid,selected=new Set(),overrides=new Map()
+ const available=items.filter(b=>!Number.isFinite(value989(b)))
+ modal(t('Määritä kirjojen arvo','Set book values'),
+ '<p>'+t('Valitse kirjat ja anna kappalehinta. Voit antaa yksittäisille kirjoille eri hinnan. Tallennus muuttaa vain omaa vertailuhintaa.','Select books and enter a unit price. Individual prices override it. Only your comparison price is saved.')+'</p>'+
+ '<label>'+t('Hylly','Shelf')+'<select id="scope989"><option value="">'+t('Kaikki hyllyt','All shelves')+'</option>'+roomOpts('')+options(smartShelves(),'')+'</select></label>'+
+ '<label>'+t('Yhteinen kappalehinta €','Default unit price €')+'<input id="unit989" inputmode="decimal" placeholder="0,00"></label>'+
+ '<label><input id="all989" type="checkbox">'+t('Valitse kaikki näkyvät','Select all visible')+'</label>'+
+ '<button id="submit989" class="wide primary" disabled></button><button id="lookup989" class="wide">'+t('Hae puuttuvia hintoja ISBN:llä','Look up missing prices by ISBN')+'</button><div id="rows989"></div>')
+ const el=id=>$('#'+id+'989'),scope=el('scope'),unit=el('unit'),all=el('all'),submit=el('submit'),rows=el('rows')
+ const amount=b=>(overrides.get(b)?.trim()||unit.value.trim()).replace(',','.')
+ const valid=b=>/^\d{1,7}(\.\d{1,2})?$/.test(amount(b))
+ const visible=()=>available.filter(b=>!scope.value||onShelf(b,scope.value))
+ function update(){
+  const shown=visible(),n=shown.filter(b=>selected.has(b)).length
+  all.disabled=!shown.length;all.checked=!!n&&n===shown.length;all.indeterminate=!!n&&!all.checked
+  submit.disabled=!selected.size||![...selected].every(valid)
+  submit.textContent=t('Tallenna valitut','Save selected')+' · '+selected.size+(submit.disabled?'':' · '+money989([...selected].reduce((s,b)=>s+Math.round(+amount(b)*100)*Math.max(1,copiesOf(b)),0)/100))
+ }
+ function render(){
+  rows.replaceChildren()
+  for(const b of visible()){
+   const row=document.createElement('div')
+   row.className='bar985'
+   row.innerHTML='<label style="min-width:0;flex:1"><input type="checkbox">'+esc([b.title,b.author,copiesOf(b)>1?copiesOf(b)+' ×':''].filter(Boolean).join(' · '))+'</label><input style="width:92px" inputmode="decimal" placeholder="€" aria-label="'+esc(b.title)+' €">'
+   const [box,input]=row.querySelectorAll('input')
+   box.checked=selected.has(b);input.value=overrides.get(b)||''
+   box.onchange=()=>{box.checked?selected.add(b):selected.delete(b);update()}
+   input.oninput=()=>{overrides.set(b,input.value);selected.add(b);box.checked=true;update()}
+   rows.append(row)
+  }
+  update()
+ }
+ all.onchange=()=>{for(const b of visible())all.checked?selected.add(b):selected.delete(b);render()}
+ scope.onchange=render;unit.oninput=update
+ el('lookup').onclick=()=>{if((unit.value.trim()||[...overrides.values()].some(v=>v.trim()))&&!confirm(t('Syötetyt hinnat jäävät tallentamatta. Jatketaanko hakuun?','Discard unsaved prices and continue to lookup?')))return;picker985(true,null,selected.size?[...selected]:visible())}
+ submit.onclick=async()=>{
+  if(books!==base||uid!==owner||submit.disabled)return
+  submit.disabled=true
+  if(!await save(base.map(b=>selected.has(b)&&valid(b)&&!Number.isFinite(value989(b))?{...b,manualPrice:Number(amount(b)).toFixed(2)}:b)))update()
+ }
+ render()
+}
+document.addEventListener('click',e=>{
+ const button=e.target.closest('[data-stat989]')
+ if(!button)return
+ const ids=new Set(button.dataset.ids989.split(',')),items=books.filter(b=>ids.has(String(b.id)))
+ const kind=button.dataset.stat989
+ if(kind==='price')return priceBulk989(items)
+ const meta=['genre','language'].includes(kind)
+ const gaps=items.filter(b=>!String(b[kind]||'').trim())
+ modal(button.textContent,(meta&&gaps.length?'<button id="fill989" class="wide">'+t('Täydennä puuttuvat tiedot ISBN:llä','Fill missing details by ISBN')+'</button>':'')+items.map(b=>btn('show'+b.id,esc([b.title,b.author,kind==='priced'?money989(value989(b)):null].filter(Boolean).join(' · ')),'wide')).join(''))
+ if($('#fill989')){
+  const fill=$('#fill989'),base=books
+  fill.onclick=()=>fill97(false,kind,gaps)
+  fill.insertAdjacentHTML('beforebegin','<details><summary style="padding:14px 0">'+t('Täydennä käsin','Fill manually')+'</summary><label>'+(kind==='genre'?t('Genre','Genre'):t('Kielikoodi, esim. fi tai en','Language code, e.g. fi or en'))+'<input id="meta989"></label><label><input id="every989" type="checkbox">'+t('Valitse kaikki','Select all')+'</label><div id="gaps989">'+gaps.map(b=>'<label><input type="checkbox">'+esc(b.title)+'</label>').join('')+'</div><button id="apply989" class="wide">'+t('Tallenna valituille','Save to selected')+'</button></details>')
+  const boxes=[...dialog.querySelectorAll('#gaps989 input')],every=$('#every989')
+  every.onchange=()=>boxes.forEach(x=>x.checked=every.checked)
+  boxes.forEach(x=>x.onchange=()=>{every.checked=boxes.every(y=>y.checked);every.indeterminate=!every.checked&&boxes.some(y=>y.checked)})
+  $('#apply989').onclick=()=>{
+   const value=$('#meta989').value.trim(),picked=new Set(gaps.filter((b,i)=>boxes[i].checked))
+   if(!value||!picked.size||kind==='language'&&!/^[a-z]{2,3}$/i.test(value))return alert(t('Anna tieto ja valitse kirjat.','Enter a value and select books.'))
+   if(books===base)save(books.map(b=>picked.has(b)&&!String(b[kind]||'').trim()?{...b,[kind]:kind==='language'?langCode(value):value}:b))
+  }
+ }
+})
 // Keep DOM references in memory only. Browser history contains no library data.
 const routes985=[];let session985=Math.random().toString(36)
 let pos985=-1,restoring985=false,dirty985=false
@@ -237,7 +350,7 @@ function reset985(){
 window.addEventListener('scroll',()=>{if(!dialog.open&&!restoring985)remember985()})
 document.addEventListener('click',remember985,true)
 document.addEventListener('input',e=>{
- if(e.target.closest('#edit,#journal,#pilot,#prop,#roomForm,#widgets985'))dirty985=true
+ if(e.target.closest('#unit989,#rows989,#edit,#journal,#pilot,#prop,#roomForm,#widgets985'))dirty985=true
  if(e.target.id==='search')queueMicrotask(remember985)
 })
 window.addEventListener('beforeunload',e=>{if(dirty985){e.preventDefault();e.returnValue=''}})

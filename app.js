@@ -282,13 +282,13 @@ function draw(){
  let all=books.filter(b=>!b.nook&&!b.wish),count=all.filter(b=>b.read).length
  let title=labels[['home','wish','add','loans','stats'].indexOf(page)]
  main.innerHTML='<div class="pad"><div class="mast"><h1>'+title+'</h1>'+(page==='stats'?'':'<div>'+btn('find',shelfIcon('M16 16l6 6M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0'),'plain')+btn('filters',shelfIcon('M2 6h12m5 0h3M2 17h3m5 0h12M19 6a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0M10 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0'),(readFilter||tagFilter||languageFilter)?'on':'plain')+'</div>')+'</div>'+
- (page==='stats'?'<h2>'+count+' / '+all.length+' '+t('luettu','read')+'</h2><progress style="width:100%" value="'+count+'" max="'+(all.length||1)+'"></progress><p>'+t('Hyllytilaa','Shelf space')+' ≈ '+(all.reduce((a,b)=>a+((b.format||'print')==='print'?copiesOf(b)*Number(b.d):0),0)/1000).toFixed(2)+' m</p><p>'+t('Omia kappaleita','Owned copies')+' · '+all.reduce((n,b)=>n+copiesOf(b),0)+'</p>'+journalStats(all)+btn('authors',t('Kirjailijat','Authors'),'wide')+btn('series',t('Kirjasarjat','Series'),'wide'):
+ (page==='stats'?'<h2>'+count+' / '+all.length+' '+t('luettu','read')+'</h2><progress style="width:100%" value="'+count+'" max="'+(all.length||1)+'"></progress><p>'+t('Hyllytilaa','Shelf space')+' ≈ '+(all.reduce((a,b)=>a+((b.format||'print')==='print'?copiesOf(b)*Number(b.d):0),0)/1000).toLocaleString(en?'en':'fi',{maximumFractionDigits:2})+' m</p><p>'+t('Omia kappaleita','Owned copies')+' · '+all.reduce((n,b)=>n+copiesOf(b),0)+'</p>'+journalStats(all)+btn('authors',t('Kirjailijat','Authors'),'wide')+btn('series',t('Kirjasarjat','Series'),'wide'):
  '<input type="search" id="search" placeholder="'+t('Hae kirjaa, kirjailijaa tai sarjaa…','Search books, authors or series…')+'" value="'+esc(term)+'"><div class="tools"><div class="switch">'+btn('covers',t('Kannet','Covers'),spine?'':'on')+btn('spines',t('Selkämykset','Spines'),spine?'on':'')+'</div><select id="sort" style="min-width:0" aria-label="'+t('Lajittelu','Sort')+'">'+options({manual:t('Oma järjestys','Custom order'),author:t('Kirjailija','Author'),title:'A–Ö',genre:t('Genre','Genre'),series:t('Sarja','Series'),color:t('Väri','Colour'),added:t('Uusimmat','Newest'),read:t('Lukemattomat ensin','Unread first'),
  finishedAsc:t('Luettu ↑','Date read ↑'),finishedDesc:t('Luettu ↓','Date read ↓'),
  acquiredAsc:t('Hankittu ↑','Acquired ↑'),acquiredDesc:t('Hankittu ↓','Acquired ↓'),
  publishedAsc:t('Julkaistu ↑','Published ↑'),publishedDesc:t('Julkaistu ↓','Published ↓')},sort)+'</select></div>')+'</div><div id="rack"></div>'
  roomBar()
- main.onchange=e=>{if(e.target.id==='readingYear')$('#tracking').outerHTML=journalStats(all,+e.target.value)}
+ main.onchange=e=>{if(e.target.id==='readingYear'){year989=+e.target.value;$('#tracking').outerHTML=journalStats(all,year989)}}
  if($('#search')){
  $('#search').hidden=!searchOpen&&!term
  $('[data-a=find]').setAttribute('aria-label',t('Haku','Search'))
@@ -1441,7 +1441,7 @@ init().catch(err=>{
  stage==='SDK'?t('Supabase-kirjasto ei latautunut.','Supabase library failed to load.'):
  stage==='AUTH'?t('Istunnon tarkistus epäonnistui.','Session check failed.'):
  t('Hyllyn avaaminen epäonnistui. Jos virhe toistuu, ilmoita alla oleva koodi.','Could not open shelf. If this persists, report the code below.')
- main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.9.8.8 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
+ main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.9.8.9 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
  $('#retry').onclick=()=>location.reload()
 })
 async function exportShelf(){
@@ -1645,14 +1645,15 @@ function journal(b,restart=false){
    percent:read||s.value==='unread'?null:b.format==='ebook'?Number(f.elements.percent.value):b.percent,notes:f.elements.notes.value,review:f.elements.review.value})&&!dialog.open)show(books.find(x=>x.id===b.id))
  }
 }
-function journalStats(all,year=new Date().getFullYear()){
+var year989
+function journalStats(all,year=year989||new Date().getFullYear()){
  const goal=Number(rooms[0].goals?.[year])||0
  const events=books.filter(b=>!b.nook).flatMap(b=>logs(b).map(x=>({...x,b}))).sort((a,b)=>b.end.localeCompare(a.end))
  const done=events.filter(x=>x.end.startsWith(year+'-'))
  const months=Array.from({length:12},(_,i)=>done.filter(x=>Number(x.end.slice(5,7))===i+1).length)
  const years=[...new Set([new Date().getFullYear(),...events.map(x=>Number(x.end.slice(0,4))).filter(Boolean)])].sort((a,b)=>b-a)
- return '<section id="tracking"><div class="row"><h2>'+t('Lukutavoite','Reading goal')+'</h2><select style="width:auto" id="readingYear">'+options(Object.fromEntries(years.map(y=>[y,y])),String(year))+'</select></div>'+
- btn('setGoal',done.length+' / '+(goal||t('Aseta tavoite','Set goal'))+' ✎','wide')+
+ return '<section id="tracking"><div class="row"><h2>'+t('Lukuvuosi','Reading year')+'</h2><select style="width:auto" id="readingYear">'+options(Object.fromEntries(years.map(y=>[y,y])),String(year))+'</select></div>'+
+ goal989(done,goal)+btn('setGoal',(goal?t('Muokkaa tavoitetta','Edit goal')+' · '+goal:t('Aseta tavoite','Set goal'))+' ✎','wide')+
  (goal?'<progress style="width:100%" value="'+done.length+'" max="'+goal+'"></progress>':'')+
  '<div style="display:flex;gap:3px;margin:18px 0;align-items:end">'+months.map((n,i)=>'<small style="flex:1;text-align:center">'+n+'<div style="background:#20634f;border-radius:4px;height:'+(2+64*n/Math.max(1,...months))+'px"></div>'+(i+1)+'</small>').join('')+'</div>'+
  '<small>'+t('Päivätyt lukukerrat kuukausittain, myös uudelleenluvut.','Dated completions by month, including rereads.')+'</small>'+

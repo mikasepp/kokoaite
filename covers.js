@@ -74,10 +74,10 @@ async function coverLookup(b,signal,manual='',records=null){
   const finnaQuery=manual&&author?enc([query,author].filter(Boolean).join(' ')):q
   const googleQuery=byId?'isbn:'+isbn:[query&&'intitle:'+query,author&&'inauthor:'+author].filter(Boolean).join(' ')
   const tasks=[
-   get('https://api.finna.fi/v1/search?limit=5&type='+finnaType+'&lookfor='+finnaQuery+['title','images','isbns','languages','publishers','year','nonPresenterAuthors','formats','summary','series','physicalDescriptions'].map(k=>'&field[]='+k).join('')).then(data=>{
+   get('https://api.finna.fi/v1/search?limit=5&type='+finnaType+'&lookfor='+finnaQuery+['title','images','isbns','languages','publishers','year','nonPresenterAuthors','formats','summary','series','genres','physicalDescriptions'].map(k=>'&field[]='+k).join('')).then(data=>{
     for(const r of data.records||[]){
      const f=JSON.stringify(r.formats)
-     offer({source:'Finna',physical:Array.isArray(r.physicalDescriptions)?r.physicalDescriptions:[r.physicalDescriptions], ...seriesInfo(r),description:r.summary?.[0],pages:r.physicalDescriptions?.[0]?.match(/(\d+)\s+(?:sivua|s\b|pages|p\b)/i)?.[1],ids:r.isbns||[],title:r.title,author:r.nonPresenterAuthors?.[0]?.name,language:r.languages?.length===1?r.languages[0]:'',publisher:r.publishers?.[0],year:r.year,format:/audiobook|äänikirja/i.test(f)?'audio':/ebook|e-kirja/i.test(f)?'ebook':'',url:typeof r.images?.[0]==='string'&&r.images[0].startsWith('/Cover/')?'https://api.finna.fi'+r.images[0]:r.images?.[0]||''})
+     offer({source:'Finna',genre:typeof r.genres?.[0]==='string'?r.genres[0]:r.genres?.[0]?.value,physical:Array.isArray(r.physicalDescriptions)?r.physicalDescriptions:[r.physicalDescriptions], ...seriesInfo(r),description:r.summary?.[0],pages:r.physicalDescriptions?.[0]?.match(/(\d+)\s+(?:sivua|s\b|pages|p\b)/i)?.[1],ids:r.isbns||[],title:r.title,author:r.nonPresenterAuthors?.[0]?.name,language:r.languages?.length===1?r.languages[0]:'',publisher:r.publishers?.[0],year:r.year,format:/audiobook|äänikirja/i.test(f)?'audio':/ebook|e-kirja/i.test(f)?'ebook':'',url:typeof r.images?.[0]==='string'&&r.images[0].startsWith('/Cover/')?'https://api.finna.fi'+r.images[0]:r.images?.[0]||''})
     }
    }),
    get('https://www.googleapis.com/books/v1/volumes?maxResults=5&q='+enc(googleQuery)).then(async data=>{

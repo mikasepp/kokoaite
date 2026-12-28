@@ -35,8 +35,10 @@ function groups988(){
  item('cvBatch','Hae puuttuvat kansikuvat','Find missing covers','kansi kuvat',count(needsCover))
  item('noisbn988','Puuttuvat tai virheelliset ISBN:t','Missing or invalid ISBNs','',count(b=>!photoISBN(b.isbn)))
  item('fill97','Täydennä ISBN-tiedot','Fill edition details')
+ item('genres989','Täydennä genret','Fill genres','genre')
+ item('langs989','Täydennä lukukielet','Fill languages','kieli')
  item('size988','Täydennä kirjojen mitat','Fill book dimensions','koko size',count(auto97))
- item('prices985','Hintahaku','Price lookup','hinnat hinta vertailuhinta',count(b=>!hasPrice987(b.estimate)&&!hasPrice987(b.manualPrice)))
+ item('prices985','Hintahaku','Price lookup','hinnat hinta vertailuhinta',count(b=>!Number.isFinite(value989(b))))
  if(uid){
   item('news97','Painospäivitykset','Edition updates','',unread97())
   item('checkCatalog','Tarkista yhteinen luettelo','Check shared catalog')
@@ -257,12 +259,12 @@ function reading988(a){
  function paint(){
   const y=+(select?.value||year),done=events.filter(x=>x.end.startsWith(y+'-'))
   if(a==='goal988'){
-   root.innerHTML='<p>'+done.length+' / '+(rooms[0].goals?.[y]||'–')+'</p><button class="wide">'+t('Aseta tavoite','Set goal')+'</button>'
+   root.innerHTML=goal989(done,+rooms[0].goals?.[y]||0)+'<button class="wide">'+(rooms[0].goals?.[y]?t('Muokkaa tavoitetta','Edit goal')+' · '+rooms[0].goals[y]:t('Aseta tavoite','Set goal'))+'</button>'
    root.querySelector('button').onclick=()=>{
     const n=prompt(t('Lukukertoja vuodessa (0 poistaa tavoitteen)','Annual completions (0 clears goal)'),rooms[0].goals?.[y]||'')
     if(n!==null&&/^\d{1,4}$/.test(n))save(books,page,rooms.map((r,i)=>i?r:{...r,goals:{...r.goals,[y]:+n}}))
    }
-  }else root.innerHTML=annual985(done,a==='value988'?'value':'saving')+'<p>'+t('Luku summan perässä kertoo, kuinka monen kirjan hinta tiedetään.','The fraction shows how many books have price data.')+'</p>'+btn('prices985',t('Hintahaku','Price lookup'),'wide')
+  }else root.innerHTML=annual985(done,a==='value988'?'value':'saving')
  }
  if(select)select.onchange=paint
  paint()
@@ -272,6 +274,7 @@ function menuAction988(a){
  case 'tags988':tags988();break
  case 'votes988':if(uid)votes988();break
  case 'goal988':case 'value988':case 'saving988':case 'journal988':case 'past988':reading988(a);break
+ case 'genres989':case 'langs989':fill97(false,a==='genres989'?'genre':'language');break
  case 'size988':fill97(true);break
  case 'scan988':add();scan();break
  case 'noisbn988':case 'places988':{

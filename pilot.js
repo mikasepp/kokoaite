@@ -1,7 +1,7 @@
 let pilotUser, pilotAdmin=false
 const pilotButton=(a,f,e)=>btn(a,t(f,e),'wide')
 const pilotPrivacy=()=>pilotButton('privacy','Tietosuojaseloste','Privacy notice')
-const pilotLabel='BETA · 0.9.8.8'
+const pilotLabel='BETA · 0.9.8.9'
 function pilotMenu(){
  return uid?pilotButton('myPhotos','Omat jaetut kuvat','My shared photos')+pilotButton('account','Oma tili','My account')+pilotButton('feedback','Palaute ja virheilmoitus','Feedback and bugs')+(pilotAdmin?pilotButton('manage','Pilotin hallinta','Pilot admin'):''):''
 }
@@ -122,6 +122,7 @@ function pilotAction(a){
 // Add the newest release first. Dates are local calendar dates in Finland.
 const releaseDays=[
  ['2026-12-28',[
+  ['0.9.8.9','Lukuvuosi ja kirjojen arvo','Reading year and book values'],
   ['0.9.8.8','Lisää-valikko ja pikavalinnat','More menu and shortcuts'],
   ['0.9.8.7','Ajantasaiset ohjeet ja erilliset hinnat','Current help and separate prices'],
   ['0.9.8.6','Arvosanat ja muutoshistoria','Ratings and release notes'],
@@ -305,6 +306,8 @@ async function communityPhotos(book=null,side='cover',offset=0){
 
 // Topic key, paths, short instructions and related topic keys.
 const guide98 = `
+bulkvalue|Koti → Kokoelman arvioitu arvo|Home → Estimated collection value|Napauta tekstiä Määritä arvo. Rajaa hyllyllä ja valitse kirjat. ~ Anna yhteinen hinta kappaleelta tai kirjoita oma hinta kirjan riville. Rivihinta ohittaa yhteisen hinnan. Tallenna valitut. ~ Hinnat tallentuvat omiksi vertailuhinnoiksi. ISBN:ää ei tarvita. Pääset samaan näkymään myös kohdasta Lisää → Lukeminen ja tilastot → Kirjaston arvo.|Tap Set a value. Filter by shelf and select books. ~ Set a default price per copy or override it on each row. Save selected books. ~ Prices become manual comparison prices. No ISBN needed. Also available via More → Reading and stats → Collection value.|prices dashboard
+breakdown|Koti → Genret tai Lukukielet|Home → Genres or Languages|Napauta riviä nähdäksesi kirjat. Tuntematon-riviltä voit täydentää puuttuvia tietoja käsin tai ISBN:llä. ~ Jos genre puuttuu, tilasto hyödyntää tunnistettuja tageja ja hyllyjä muuttamatta kirjan tietoja. Useampi genre jakaa lukukerran painon. ~ Koko kirjaston haku löytyy kohdasta Lisää → Täydennä kokoelmaa → Täydennä genret tai Täydennä lukukielet.|Tap a row for books. Fill unknowns manually or by ISBN. ~ Recognised shelf and tag names supply missing genres for statistics only. Multiple genres split one read. ~ For the whole library use More → Complete details → Fill genres or Fill languages.|dashboard tags isbn
 moremenu|Lisää|More|Valitse pääluokka tai kirjoita hakukenttään esimerkiksi kansi. Numero kertoo lukemattomista painospäivityksistä, käsitellyistä ehdotuksista tai ylläpidon avoimista tehtävistä. ~ Avaa muutoshistoria versionumerosta.|Pick a category or search for a feature. Badges show unread edition updates, proposal decisions or open admin tasks. ~ Tap the version for release notes.|pins notes
 pins|Lisää → Valitse pääluokka|More → Select a category|Napauta toiminnon vieressä olevaa tähteä. Poista pikavalinta napauttamalla uudelleen. Voit valita neljä pikavalintaa tiliä ja selainta kohti.|Tap a star beside a feature. Tap again to unpin. You can pin four actions per account in this browser.|moremenu
 tagsmanage|Lisää → Oma kirjasto → Omat tunnisteet|More → My library → My tags|Avaa tunniste. Anna uusi nimi tai yhdistä tunnisteet antamalla olemassa oleva nimi. Poisto irrottaa tunnisteen kaikista kirjoista.|Expand a tag. Rename it or merge by entering an existing name. Deleting a tag removes it from all books.|tags
@@ -316,7 +319,7 @@ catalogmenu|Lisää → Yhteisö → Yhteinen kirjaluettelo|More → Community �
 ratings|Kirja → Oma arvosana|Book → My rating|Valitse tähdet. Jaa arvosana yhteisölle vain halutessasi. Jaettu arvosana säilyy erikseen, kunnes päivität sen tai valitset Peru jako. Tarkista jaot myös Yhteisö-valikosta. ~ Hae arvosanat ISBN:llä näyttää Open Libraryn teosarvion ja Google Booksin arvion erikseen. Luvut kertovat keskiarvon ja arvioiden määrän.|Choose stars. Sharing is optional. Shared ratings persist separately until updated or unshared. Review shares in Community. ~ Look up ratings by ISBN to see the Open Library work average and Google Books rating with counts.|stars book privacy voteslist
 pick|+ → Lisää omasta kirjastosta|+ → Add from library|Valitse kohdehylly. ~ Rajaa lähdehyllyllä tai haulla. Valitse kirjoja tai kaikki näkyvät. Valinnat säilyvät haun vaihtuessa. ~ Lisää valitut. Päähylly ja lukuhistoria säilyvät.|Choose a destination. ~ Filter by shelf or query and tick books or all visible. Selections persist across searches. ~ Add selected. The primary shelf and reading history stay unchanged.|rooms layout
 nav|Ikkunan yläreuna → Takaisin|Top of dialog → Back|Palaa edelliseen näkymään nuolesta tai selaimen takaisin-toiminnolla. X sulkee ikkunaketjun.|Use Back or your browser to return. X closes stacked dialogs.|book shelf
-dashboard|Koti → Muokkaa kotisivua|Home → Customise Home|Valitse vuosi ja näkyvät tilastot. Muuta järjestystä nuolilla. ~ Sivut lasketaan päivätyistä lukukerroista ilman äänikirjoja. Useat genret jakavat yhden lukukerran. Säästöön lasketaan kirjastokirjan vertailuhinta kerran vuodessa. Murtoluku kertoo tietojen kattavuuden. Tilastoissa käytetään ensin omaa vertailuhintaa, sitten arviota ja ostetulle kirjalle viimeisenä hankintahintaa.|Choose a year and visible stats. Reorder with arrows. ~ Dated reads count pages except audio. Genres split credit. Each library book counts once per year for savings. Fractions show coverage. Statistics prefer your manual price, then the estimate, then the amount paid for purchased books.|prices journal
+dashboard|Koti → Muokkaa kotisivua|Home → Customise Home|Valitse vuosi ja näkyvät tilastot. Muuta järjestystä nuolilla. ~ Sivut lasketaan päivätyistä lukukerroista ilman äänikirjoja. Useat genret jakavat yhden lukukerran. Säästöön lasketaan kirjastokirjan vertailuhinta kerran vuodessa. Keskiarvo lasketaan lukukerroista, joiden sivumäärä tiedetään. Tilastoissa käytetään ensin omaa vertailuhintaa, sitten arviota ja ostetulle kirjalle viimeisenä hankintahintaa.|Choose a year and visible stats. Reorder with arrows. ~ Dated reads count pages except audio. Genres split credit. Each library book counts once per year for savings. The page average uses reads with a known page count. Statistics prefer your manual price, then the estimate, then the amount paid for purchased books.|prices journal
 prices|Kirja → Muokkaa → Hankintatapa · Lisää → Täydennä kokoelmaa → Hintahaku|Book → Edit → Acquisition · More → Complete details → Price lookup|Merkitse kirjastolaina ja anna vertailuhinta tai käytä kirjakortin Hae hinta -painiketta. ~ Valitse massahaussa kirjat ja hyväksy hinnat erikseen. Painetulle kirjalle voit avata verkkohaun ja syöttää hinnan itse. Hakupalvelut saavat ISBN:n. Oma vertailuhinta ja haettu arvio näkyvät erikseen. Muuta omaa hintaa kirjan muokkausnäkymässä. Hankintahinta on todellinen maksu.|Mark library loans and enter a comparison price or use Find price on the book card. ~ Select books for bulk lookup and approve prices individually. For print prices, open the web search and enter a price manually. Providers receive ISBNs. Your comparison price stays separate from the estimate. Edit your price on the book form. Paid is the actual cost.|dashboard book
 start|Näin pääset alkuun|Getting started|Avaa kutsulinkki ja aseta salasana. ~ Lisää ensimmäinen kirja alareunan + -painikkeesta tai tuo Goodreads-kokoelma. ~ Avaa Hyllyt ja napauta kirjaa. Merkitse eteneminen lukupäiväkirjaan. ~ Katso edistyminen Koti-välilehdeltä. Kolmen pisteen Lisää-valikosta löydät työkalut ja ohjeet.|Open the invitation and set your password. ~ Tap + at the bottom to add a book or import Goodreads. ~ Open Shelves, tap a book and record progress in the reading journal. ~ Check Home for progress. The three-dot More menu contains tools and help.|add import journal stats account
 look|Lisää → Oma kirjasto → Omat kirjahyllyt → Valaistus ja köynnös|More → My library → My shelves → Lighting and vine|Valitse hylly ja nimeä se. Vaihda valaistusta ja köynnöksen paikkaa. Paina Tallenna. Hyllyn poistaminen siirtää sisällön ensimmäiseen hyllyyn.|Select and name the shelf. Choose lighting and vine position, then save. Removing a shelf moves its contents to the first shelf.|rooms layout
@@ -330,7 +333,7 @@ owned|Kirja → Merkitse omaksi|Book → Mark owned|Kun hankit lukulistalla olev
 privacy|Lisää → Asetukset → Tietosuojaseloste|More → Settings → Privacy notice|Tarkista mitä pilotissa tallennetaan ja miten otat yhteyttä. Kirjahaku voi lähettää ISBN:n tai hakusanoja ulkoisiin palveluihin.|Check what is stored during the pilot and how to get in touch. Book searches may send ISBNs or search terms to external services.|account shared
 help|Lisää → Ohjeet ja palaute → Käyttöohjeet|More → Help and feedback → Help|Hae sanalla tai selaa aiheita. Napauta alaotsikkoa nähdäksesi valikkopolun ja työvaiheet. Alleviivatut linkit avaavat muita ohjeita.|Search or browse topics. Tap a heading to see the menu path and steps. Underlined links open related help.|start notes
 notes|Lisää → Ohjeet ja palaute → Muutoshistoria|More → Help and feedback → Release notes|Avaa muutos. Jos ohje on vaihtunut, näet uusimman versionumeron ja linkin nykyiseen ohjeeseen.|Expand a change to find the latest version and its current instructions.|help
-goal|Koti → Lukutavoite → Aseta tavoite|Home → Reading goal → Set goal|Valitse vuosi ja kirjojen määrä. Nolla poistaa tavoitteen.|Choose a year and book count. Zero removes the goal.|stats
+goal|Koti → Lukuvuosi → Aseta tavoite|Home → Reading year → Set goal|Valitse vuosi ja lukukertojen tavoite. Uudelleenluku kasvattaa lukukertojen määrää. Nolla poistaa tavoitteen.|Choose a year and target number of reads. Rereads count. Zero removes the goal.|stats
 stats|Lisää → Lukeminen ja tilastot → Lukutilastot|More → Reading and stats → Reading stats|Tarkastele lukemistasi. Tarkista puuttuvat lukupäivät lukupäiväkirjasta.|Review your reading. Check missing dates in the journal.|journal goal
 authors|Lisää → Oma kirjasto → Kirjailijat|More → My library → Authors|Valitse kirjailija nähdäksesi hänen kirjansa.|Choose an author to see their books.|filter
 filter|Hyllyt → Suodata|Shelves → Filter|Rajaa kielen, tagin tai lukutilan mukaan. Suurennuslasilla haet nimeä, tekijää tai sarjaa.|Filter by language, tag or status. Search by title, author or series with the magnifier.|tags series
@@ -385,14 +388,14 @@ feedback|Lisää → Ohjeet ja palaute → Anna palautetta / Ilmoita virheestä|
 admin|Lisää → Ylläpito → Pilotin hallinta ja kutsut|More → Administration → Pilot and invitations|Vain ylläpidolle. Salli tilin luonti 24 tunniksi. Lähetä kutsu erikseen Supabasen Users-näkymästä. Tarkista myös ehdotukset ja kuvailmoitukset.|Admins only. Allow account creation for 24 hours. Send the invitation separately from Supabase Users. Review proposals and photo reports.|catalog photos
 `.trim().split('\n').map(line=>line.split('|'))
 const paths98={
- '8.8':'moremenu pins tagsmanage voteslist locationslist dimensionslist','8.7':'prices dashboard notes','8.6':'ratings pick notes',
+ '8.9':'goal dashboard breakdown bulkvalue prices','8.8':'moremenu pins tagsmanage voteslist locationslist dimensionslist','8.7':'prices dashboard notes','8.6':'ratings pick notes',
  '8.5':'pick dashboard prices nav description covers catalog','8.4':'help','8.3':'description','8.2':'start help','8.1':'help notes','8':'inventory photo location report','7.2':'series','7.1':'isbn size','7':'add isbn size updates clear',
  '6':'format edition journal','5.3':'covers','5.2':'tags','5.1':'import tags','5':'photos tags','4':'photos shared',
  '3.13':'notes','3.12':'journal stars','3.11':'stars','3.10':'stars book','3.9':'import book','3.8':'shelf rooms layout',
  '3.7':'sort','3.6':'cover covers','3.5':'covers filter','3.3':'format shelf book','3.2':'import',
  '3.1':'account password feedback admin','3':'catalog','2':'add','1':'finna','0':'journal goal stats missing duplicates'
 }
-const guideTitles={moremenu:['Lisää-valikko ja haku','More and search'],pins:['Pikavalinnat','Shortcuts'],tagsmanage:['Tunnisteiden hallinta','Manage tags'],voteslist:['Jaetut arvosanat','Shared ratings'],locationslist:['Sijaintiluettelo','Location list'],dimensionslist:['Pelkkien mittojen haku','Dimensions only'],readingmenu:['Lukemisen työkalut','Reading tools'],catalogmenu:['Luettelohaku','Catalog search'],ratings:["Arvosanojen vertailu ja jakaminen","Comparing and sharing ratings"],pick:['Omasta kirjastosta','From your library'],dashboard:['Kotisivun vuositilastot','Annual Home stats'],prices:['Hankintatapa ja hinnat','Acquisition and prices'],nav:['Edelliseen näkymään','Going back'],"start": ["Näin pääset alkuun", "Getting started"],
+const guideTitles={bulkvalue:['Kirjojen arvon määrittäminen','Set book values'],breakdown:['Genre- ja kielitilastot','Genre and language statistics'],moremenu:['Lisää-valikko ja haku','More and search'],pins:['Pikavalinnat','Shortcuts'],tagsmanage:['Tunnisteiden hallinta','Manage tags'],voteslist:['Jaetut arvosanat','Shared ratings'],locationslist:['Sijaintiluettelo','Location list'],dimensionslist:['Pelkkien mittojen haku','Dimensions only'],readingmenu:['Lukemisen työkalut','Reading tools'],catalogmenu:['Luettelohaku','Catalog search'],ratings:["Arvosanojen vertailu ja jakaminen","Comparing and sharing ratings"],pick:['Omasta kirjastosta','From your library'],dashboard:['Kotisivun vuositilastot','Annual Home stats'],prices:['Hankintatapa ja hinnat','Acquisition and prices'],nav:['Edelliseen näkymään','Going back'],"start": ["Näin pääset alkuun", "Getting started"],
 "help": ["Ohjeiden käyttö", "Using help"],
 "notes": ["Muutoshistoria", "Release notes"],
 "scan": ["Viivakoodilla", "By barcode"],
@@ -462,7 +465,7 @@ const sections982=[
  ['Kirjojen lisääminen','Adding books','scan manual add title pick batch shop import duplicates'],
  ['Hyllyt ja koristeet','Shelves and decorations','shelf rooms tagsmanage look view filter sort layout move nook world'],
  ['Kirjan tiedot','Book details','book description prices format owned edition size location tags loans wish series finna'],
- ['Lukeminen','Reading','readingmenu journal again stars ratings voteslist goal stats dashboard authors'],
+ ['Lukeminen','Reading','readingmenu journal again stars ratings voteslist goal stats dashboard breakdown bulkvalue authors'],
  ['Tietojen täydentäminen','Completing details','compare isbn dimensionslist locationslist catalogmenu updates missing catalog'],
  ['Kuvat','Images','covers cover crop photos shared storage'],
  ['Inventointi','Inventory','inventory photo extra report'],
@@ -470,6 +473,7 @@ const sections982=[
  ['Tili ja tuki','Account and support','account password privacy language feedback admin']
 ]
 const pictures982={
+ bulkvalue:['Määritä arvo','Set values'],breakdown:['Avaa genren kirjat','Open genre books'],
  moremenu:['Lisää-valikko','More menu'],pins:['Kiinnitä tähdestä','Pin using the star'],
  pick:['Valitse kirjoja','Select books'],prices:['Valitse kirjoja','Select books'],dashboard:['Tallenna','Save'],
  description:['Ota kuva','Take photo'],
@@ -557,7 +561,15 @@ function showHelp(target='',back=null){
 const changes986={}
 {
  let group
- for(let line of `8.8 moremenu Lisää-valikon pääluokat ja ilmoitusmerkit|More categories and badges
+ for(let line of `8.9 goal Lukukerrat, eri kirjat ja tavoitteen eteneminen|Completed reads, distinct books and goal progress
+dashboard Sivujen kokonaismäärä ja keskiarvo|Total and average page counts
+breakdown Genret myös tunnisteista ja hyllyistä|Genre fallback from tags and shelves
+breakdown Avaa tilastorivin kirjat|Open books from a statistic
+breakdown Täydennä genrejä ja kieliä kerralla|Fill genres and languages in bulk
+bulkvalue Hinnattomat kirjat esiin arvoa napauttamalla|Access unpriced books from the value summary
+bulkvalue Aseta yhteinen hinta tai kirjakohtaiset hinnat|Set a common price or individual prices
+prices Hae puuttuvat hinnat ISBN:llä|Look up missing prices by ISBN
+8.8 moremenu Lisää-valikon pääluokat ja ilmoitusmerkit|More categories and badges
 moremenu Hae toimintoa nimellä|Find features by name
 pins Kiinnitä neljä pikavalintaa|Pin up to four shortcuts
 tagsmanage Nimeä, yhdistä ja poista tunnisteita|Rename, merge and delete tags
