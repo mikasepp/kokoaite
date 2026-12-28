@@ -34,7 +34,7 @@ function grDate(s){
  return /^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().startsWith(d)?d:''
 }
 function grBook(g){
- const isbn=[g.ISBN13,g.ISBN].map(x=>(x||'').trim().replace(/^="(.*)"$/,'$1').replace(/[\s-]/g,'').toUpperCase()).find(x=>/^(?:97[89]\d{10}|\d{9}[\dX])$/.test(x))||''
+ const isbn=grIsbn(g.ISBN13)||grIsbn(g.ISBN)
  const name=g.Title.trim()
  const m=name.match(/^(.+?)\s+\((.+?)(?:,\s*|\s+)(?:#|Series Number )(\d+(?:\.\d+)?(?:[-–]\d+(?:\.\d+)?)?)\)$/i)
  const v=name.match(/^(.+?),\s*Vol(?:ume|\.)?\s+(\d+)(?:\s*:.*)?$/i)
@@ -45,16 +45,36 @@ function grBook(g){
  return {...fresh(),...grMetadata(g),goodreads:g,title:m?.[1]||name,series:m?.[2]||v?.[1]||'',part:m?.[3]||v?.[2]||'',
  author:g.Author.trim().replace(/\s+/g,' '),isbn,year:g['Year Published']||'',added:grDate(g['Date Added']),
  binding:/hardcover/i.test(format)?'hard':/paperback/i.test(format)?'soft':'',
- pages:!/audio/i.test(format)&&/^[1-9]\d*$/.test(g['Number of Pages'])?g['Number of Pages']:'',
+ pages:!/audio|audible/i.test(format)&&/^[1-9]\d*$/.test(g['Number of Pages'])?g['Number of Pages']:'',
  read,wish:shelf==='to-read'&&!(+g['Owned Copies']>0),sessions,
  status:read?'read':shelf==='currently-reading'?'reading':['did-not-finish','dnf'].includes(shelf)?'paused':'unread',
  rating:rating>0&&rating<=5?rating:0,review:(g['My Review']||'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/?[a-z][^>]*>/gi,''),
  notes:g['Private Notes']||''}
 }
-function grDetails(b){
- if(!b.goodreads)return ''
- return '<details style="overflow-wrap:anywhere"><summary>Goodreads · '+t('Tuodut tiedot','Imported details')+'</summary>'+
- Object.entries(b.goodreads).filter(([k,x])=>x&&k!=='Private Notes'&&k!=='My Review').map(([k,x])=>'<p><small>'+esc(k)+'</small><br>'+esc(x)+'</p>').join('')+'</details>'
+function grIsbn(value){
+ const s=String(value||'').replace(/[="\s-]/g,'').toUpperCase()
+ return /^(97[89]\d{10}|\d{9}[\dX])$/.test(s)?s:''
+}
+function grShelfName(owned){
+ return owned?t('Oma kokoelma','My collection'):t('Lukulista','Reading list')
+}
+function grNormalize(b){
+ if(!b.goodreads)return b
+ const {goodreads:g,...book}=b
+ const source=grBook({...g,Title:g.Title||book.title||'',Author:g.Author||book.author||'','Exclusive Shelf':g['Exclusive Shelf']||''})
+ const result={...source,...book,grId:g['Book Id']}
+ delete result.goodreads
+ if(!Object.hasOwn(book,'notes'))result.notes=''
+ result.isbn=Object.hasOwn(book,'isbn')?(grIsbn(book.isbn)||String(book.isbn||'').replace(/[="]/g,'').trim()):source.isbn
+ if(result.edition===g.Binding||!Object.hasOwn(book,'edition'))result.edition=/kindle/i.test(g.Binding)?'Kindle':/audible/i.test(g.Binding)?'Audible':/audio cd/i.test(g.Binding)?'CD':/mass market/i.test(g.Binding)?'Taskukirja':''
+ if(g.Spoiler)result.spoiler=!/^(false|0|no)$/i.test(g.Spoiler.trim())
+ const alt=grIsbn(g.ISBN)
+ if(alt&&alt!==result.isbn&&isbnKey(alt)===isbnKey(result.isbn))result.isbn10=alt
+ result.shelfPositions=Object.fromEntries((g['Bookshelves with positions']||'').split(',').map(x=>x.trim().match(/^(.+?) \(#(\d+)\)$/)).filter(Boolean).map(m=>[m[1],+m[2]]))
+ return result
+}
+function grStatus(b){
+ return b.wish?t('Toive','Wishlist'):b.read?t('Luettu','Read'):b.status==='reading'?t('Kesken','Reading'):b.status==='paused'?t('Keskeytetty','Paused'):t('Lukematta','Unread')
 }
 function grImport(){
  const owner=uid,original=books
@@ -73,7 +93,7 @@ function grImport(){
     const ids=new Set(),isbns=new Set(),names=new Set(),add=[],skip=[],similar=[]
     const key=b=>[b.title,b.author].join('|').toLowerCase().replace(/\s+/g,' ')
     function index(b){
-     if(b.goodreads)ids.add(b.goodreads['Book Id'])
+     if(b.grId||b.goodreads)ids.add(b.grId||b.goodreads['Book Id'])
      if(b.isbn)isbns.add(isbnKey(b.isbn))
      names.add(key(b))
     }
@@ -85,7 +105,7 @@ function grImport(){
      add.push(b);index(b)
     }
     const namesToAdd=[...new Set(add.flatMap(b=>grNames(b.goodreads)))]
-    const group=(label,items)=>'<details><summary>'+label+' · '+items.length+'</summary>'+items.map(b=>'<p>'+esc([b.title,b.author,b.goodreads.Binding,b.isbn,b.goodreads['Exclusive Shelf']].filter(Boolean).join(' · '))+'</p>').join('')+'</details>'
+    const group=(label,items)=>'<details><summary>'+label+' · '+items.length+'</summary>'+items.map(b=>'<p>'+esc([b.title,b.author,formats()[b.format],b.isbn,grStatus(b)].filter(Boolean).join(' · '))+'</p>').join('')+'</details>'
     list.innerHTML='<p>'+t('Rivejä','Rows')+' '+rows.length+' · '+t('Omistus merkitty','Marked owned')+' '+add.filter(b=>+b.goodreads['Owned Copies']>0).length+'</p>'+
     '<p>'+['ebook','audio'].map(k=>formats()[k]+' · '+add.filter(b=>b.format===k).length).join(' / ')+'</p>'+
     ($('#grCreate').checked?'<small>'+esc(namesToAdd.join(', '))+'</small>':'')+
@@ -102,8 +122,8 @@ function grImport(){
       const privateNote=notes.checked?b.notes:'';delete g['Private Notes']
       const owned=+g['Owned Copies']>0
       const tag=owned?'gr-owned':'gr-history'
-      if(!set.some(r=>r.id===tag))set.push({id:tag,name:'Goodreads · '+(owned?t('Omistetut','Owned'):t('Lukulista','Reading list'))})
-      return grAssign({...b,id:id++,room:tag,goodreads:g,notes:privateNote,color:colors[i%colors.length]},set,$('#grCreate').checked)
+      if(!set.some(r=>r.id===tag))set.push({id:tag,name:grShelfName(owned)})
+      return grNormalize(grAssign({...b,id:id++,room:tag,goodreads:g,notes:privateNote,color:colors[i%colors.length]},set,$('#grCreate').checked))
      })
      button.disabled=$('#grCreate').disabled=file.disabled=scope.disabled=notes.disabled=true
      if(await save([...books,...items],'stats',set))alert(t('Tuotu kirjoja: ','Imported books: ')+items.length)
@@ -153,7 +173,7 @@ function workKey(b){
 function editionInfo(b){
  const others=books.filter(x=>!x.nook&&x.id!==b.id&&workKey(x)===workKey(b))
  const names=rooms.filter(r=>onShelf(b,r.id)).map(roomName)
- return '<p>'+esc([formats()[b.format||'print'],copiesOf(b)?copiesOf(b)+t(' omistettua kappaletta',' owned copies'):t('Ei merkitty omaksi','Not marked owned'),b.language,b.publisher,b.edition].filter(Boolean).join(' · '))+'</p>'+
+ return '<p>'+esc([formats()[b.format||'print'],copiesOf(b)?copiesOf(b)+t(' omistettua kappaletta',' owned copies'):t('Ei merkitty omaksi','Not marked owned'),b.language,b.publisher,b.edition==='Taskukirja'?t('Taskukirja','Mass market paperback'):b.edition].filter(Boolean).join(' · '))+'</p>'+
  (b.originalLanguage?'<p>'+t('Alkuperäiskieli','Original language')+' · '+esc(b.originalLanguage)+'</p>':'')+
  (b.originalYear?'<p>'+t('Ensijulkaisu','First published')+' · '+esc(b.originalYear)+'</p>':'')+
  (b.contributors?'<p>'+t('Muut tekijät','Contributors')+' · '+esc(b.contributors)+'</p>':'')+
