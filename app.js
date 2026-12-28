@@ -849,7 +849,7 @@ function compatible(items){
 }
 function safetyMenu(){
  if(!uid)return ''
- return protectedShelf?'<p>'+t('Versiohistoria käytössä · 30 päivää','Version history enabled · 30 days')+'</p><p id="vaultCount">'+vaultLabel()+'</p>'+btn('trash',t('Roskakori','Trash'),'wide')+btn('history',t('Versiohistoria','Version history'),'wide'):'<p role="status">'+t('Versiohistoria ja roskakori odottavat tietokantapäivitystä. Ota JSON-kopio.','History and trash need a database update. Download a JSON backup.')+'</p>'
+ return protectedShelf?'<p>'+t('Versiohistoria käytössä · 30 päivää','Version history enabled · 30 days')+'</p><p id="vaultCount">'+vaultLabel()+'</p>':'<p role="status">'+t('Versiohistoria ja roskakori odottavat tietokantapäivitystä. Ota JSON-kopio.','History and trash need a database update. Download a JSON backup.')+'</p>'
 }
 async function archive(trash,before=null){
  modal(trash?t('Roskakori','Trash'):t('Versiohistoria','Version history'),'<p>'+t('Säilytysaika 30 päivää.','Retention period 30 days.')+'</p><div id="versions" aria-live="polite">…</div>')
@@ -1260,9 +1260,10 @@ function csv(){
  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(row=>row.map(x=>'"'+x.replaceAll('"','""')+'"').join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='Kokoaite.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
 }
 $('#lang').onclick=()=>{en=!en;localStorage.koLang=en?'en':'fi';if(config.url&&!uid)login();else draw()}
-$('#menu').onclick=()=>modal('Kokoaite','<p>'+pilotLabel+' · 8bit Media</p>'+btn('help98',t('Ohjeet','Help'),'wide')+btn('releaseNotes',t('Muutoshistoria','Release notes'),'wide')+pilotMenu()+btn('inventory',t('Inventointi','Inventory'),'wide')+menu97()+btn('prices985',t('Hintahaku','Price lookup'),'wide')+btn('grImport',t('Tuo Goodreadsista','Import Goodreads'),'wide')+btn('stats',t('Lukutilastot','Reading stats'),'wide')+btn('authors',t('Kirjailijat','Authors'),'wide')+btn('missing',t('Täydennä kokoelmaa','Complete details'),'wide')+btn('duplicates',t('Sama ISBN','Same ISBN'),'wide')+btn('batch',t('Sarjaskannaus','Batch scan'),'wide')+(uid?btn('myProps',t('Omat ehdotukset','My proposals'),'wide')+btn('checkCatalog',t('Tarkista yhteinen luettelo','Check shared catalog'),'wide'):'')+safetyMenu()+btn('rooms',t('Omat hyllyt','My shelves'),'wide')+btn('backup',t('Lataa varmuuskopio','Download backup'),'wide')+btn('restore',t('Palauta kopio','Restore copy'),'wide')+btn('series',t('Kirjasarjat','Series'),'wide')+imageStatus()+btn('loans',t('Lainat','Loans'),'wide')+btn('language',t('Kieli · English','Language · Suomi'),'wide')+'<p>'+(uid?t('Oma kokoelma','My collection'):t('Paikallinen demo. Esimerkkikannet ja mitat ovat kuvitteellisia. Muutokset tallentuvat vain tähän selaimeen.','Local demo. Illustrative covers and sizes. Changes are saved only in this browser.'))+'</p>'+btn('html',t('Vie hylly HTML','Export shelf HTML'),'wide')+btn('csv',t('Vie CSV','Export CSV'),'wide')+btn(uid?'logout':'clear',uid?t('Kirjaudu ulos','Sign out'):t('Tyhjennä demohylly','Clear demo shelf'),'wide')+(!uid?btn('reset',t('Palauta esimerkkikirjat','Restore sample books'),'wide'):''))
+$('#menu').onclick=()=>menu988()
 document.addEventListener('click',e=>{
  let a=e.target.closest('[data-a]')?.dataset.a;if(!a)return
+ if(menuAction988(a))return
  if(a==='pick985')return picker985()
  if(a==='prices985')return picker985(true)
  if(a==='priceOne')return picker985(true,active)
@@ -1276,7 +1277,10 @@ document.addEventListener('click',e=>{
  if(a==='cvBatch')return coverBatch()
  if(a==='grImport')return grImport()
  if(a==='releaseNotes')return showReleaseNotes()
- if(a==='backToMore')return $('#menu').click()
+ if(a==='backToMore'){
+  for(let i=pos985-1;i>=0&&routes985[i]?.dialog;i--)if(routes985[i].nodes?.some(n=>n.id==='more988'&&n.querySelector('#find988')))return history.go(i-pos985)
+  return menu988()
+ }
  if(pilotAction(a))return
  if(['authors','duplicates','missing'].includes(a))return catalog(a)
  if(a==='journal'||a==='again')return journal(active,a==='again')
@@ -1437,7 +1441,7 @@ init().catch(err=>{
  stage==='SDK'?t('Supabase-kirjasto ei latautunut.','Supabase library failed to load.'):
  stage==='AUTH'?t('Istunnon tarkistus epäonnistui.','Session check failed.'):
  t('Hyllyn avaaminen epäonnistui. Jos virhe toistuu, ilmoita alla oleva koodi.','Could not open shelf. If this persists, report the code below.')
- main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.9.8.7 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
+ main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.9.8.8 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
  $('#retry').onclick=()=>location.reload()
 })
 async function exportShelf(){
@@ -1655,12 +1659,13 @@ function journalStats(all,year=new Date().getFullYear()){
  annual985(done)+'<h2>'+t('Kesken','Reading')+'</h2>'+all.filter(b=>stateOf(b)==='reading').map(b=>btn('log'+b.id,esc(b.title)+' · '+progressOf(b),'result')).join('')+
  '<details><summary>'+t('Lukuhistoria','Reading history')+' · '+events.length+'</summary>'+events.map(x=>btn('show'+x.b.id,esc(dateText(x.end)||'–')+' · '+esc(x.b.title),'result')).join('')+'</details></section>'
 }
+function missingFields988(b){return [
+   !b.author&&t('Tekijä','Author'),!b.isbn&&'ISBN',!b.genre&&'Genre',b.format!=='audio'&&!b.pages&&t('Sivut','Pages'),!b.year&&t('Vuosi','Year'),(b.format||'print')==='print'&&!b.binding&&t('Sidos','Binding'),!b.description&&t('Kuvaus','Description'),!(b.cover||b.coverPath||b.coverUrl||b.art!=null)&&t('Kansi','Cover'),b.series&&!b.part&&t('Osa','Part')
+  ].filter(Boolean)}
 function catalog(mode){
  const groups=new Map(),list=books.filter(b=>!b.nook)
  for(const b of list){
-  const name=mode==='authors'?byline(b.author).trim():mode==='duplicates'?isbnKey(b.isbn):[
-   !b.author&&t('Tekijä','Author'),!b.isbn&&'ISBN',!b.genre&&'Genre',b.format!=='audio'&&!b.pages&&t('Sivut','Pages'),!b.year&&t('Vuosi','Year'),(b.format||'print')==='print'&&!b.binding&&t('Sidos','Binding'),!b.description&&t('Kuvaus','Description'),!(b.cover||b.coverPath||b.coverUrl||b.art!=null)&&t('Kansi','Cover'),b.series&&!b.part&&t('Osa','Part')
-  ].filter(Boolean).join(' · ')
+  const name=mode==='authors'?byline(b.author).trim():mode==='duplicates'?isbnKey(b.isbn):missingFields988(b).join(' · ')
   if(!name&&mode!=='authors')continue
   for(const person of mode==='authors'?[name,...(b.contributors||'').split(',').map(x=>x.trim()).filter(Boolean)]:[name]){
   if(!person)continue

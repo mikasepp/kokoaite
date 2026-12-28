@@ -159,7 +159,7 @@ function settings985(){
  paint()
  $('#save985').onclick=()=>save(books,page,rooms.map((r,i)=>i?r:{...r,dashboard:{order,hide:[...hide]}}))
 }
-function annual985(done){
+function annual985(done,only){
  const {order,hide}=prefs985(),names=metrics985(),read=done.map(x=>x.b)
  const paper=read.filter(b=>b.format!=='audio'),known=paper.filter(b=>+b.pages>0)
  const loans=read.filter(b=>b.acquisition==='library'),ratings=read.filter(b=>+b.rating>0)
@@ -182,6 +182,7 @@ function annual985(done){
   }).join('')||'–'
  }
  const values={pages:known.reduce((n,b)=>n+Number(b.pages),0)+' · '+known.length+'/'+paper.length,genres:split('genre'),languages:split('language'),library:loans.length,saving:total([...new Set(loans)],()=>1),rating:ratings.length?(ratings.reduce((n,b)=>n+Number(b.rating),0)/ratings.length).toFixed(2):'–',value:total(books.filter(b=>!b.nook&&!b.wish&&copiesOf(b)>0),copiesOf)}
+ if(only)return '<p><strong>'+esc(values[only])+'</strong></p>'
  return btn('dashboard985',t('Muokkaa kotisivua','Customise Home'),'wide')+order.filter(k=>!hide.has(k)).map(k=>'<div class="annual985"><h3>'+names[k]+'</h3>'+values[k]+'</div>').join('')
 }
 
@@ -258,6 +259,7 @@ window.addEventListener('popstate',e=>{
   if(r.dialog&&r.nodes){
    active=r.book;results=r.results;dirty985=!!r.dirty
    dialog.replaceChildren(...r.nodes)
+   dialog.querySelector('#more988')?.refresh988?.()
    if(!dialog.open)dialog.showModal()
    dialog.scrollTop=r.top
   }else{dialog.close();draw();scrollTo(0,r.y)}
