@@ -5,6 +5,14 @@ function tools985(){
  document.head.append(style)
 }
 tools985()
+function hasPrice987(v){
+ return v!=null&&String(v).trim()!==''&&Number.isFinite(+v)&&+v>=0
+}
+function splitPrice987(b){
+ if(!hasPrice987(b.estimate)||b.priceSource&&b.priceSource!=='manual')return b
+ const {estimate,priceSource,priceDate,...book}=b
+ return {...book,manualPrice:hasPrice987(book.manualPrice)?book.manualPrice:estimate}
+}
 function picker985(prices=false,single=null){
  const base=books, owner=uid, selected=new Set()
  const pool=books.filter(b=>!b.nook&&!b.decor&&!b.decoration&&(prices||!b.wish))
@@ -15,10 +23,9 @@ function picker985(prices=false,single=null){
  '<div '+(single?'hidden':'')+'><label>'+t('Valitse kirjoja','Select books')+'<select id="from985">'+all+roomOpts('')+options(smartShelves(),'')+'</select></label><input id="query985" type="search" placeholder="'+t('Nimi, tekijä tai ISBN','Title, author or ISBN')+'"><label><input type="checkbox" id="all985">'+t('Valitse kaikki näkyvät','Select all visible')+'</label><button id="none985" class="plain">'+t('Poista kaikki valinnat','Clear selection')+'</button><div class="pick985"></div></div><button class="wide primary" id="run985"></button><div id="output985"></div>')
  const dest=$('#dest985'),source=$('#from985'),q=$('#query985'),allBox=$('#all985'),list=$('.pick985'),run=$('#run985'),out=$('#output985')
  const live=()=>run.isConnected&&dialog.open&&owner===uid&&base===books
- const locked=b=>b.estimate!==''&&b.estimate!=null&&(!b.priceSource||b.priceSource==='manual')
  function render(){
   const rows=pool.filter(b=>(!source.value||onShelf(b,source.value))&&coverNorm([b.title,b.author,b.isbn].join(' ')).includes(coverNorm(q.value)))
-  const reason=b=>prices?(locked(b)?t('Oma hinta','Manual price'):!photoISBN(b.isbn)?t('ISBN puuttuu tai virheellinen','Missing or invalid ISBN'):''):onShelf(b,dest.value)?t('Jo hyllyssä','Already added'):''
+  const reason=b=>prices?(!photoISBN(b.isbn)?t('ISBN puuttuu tai virheellinen','Missing or invalid ISBN'):''):onShelf(b,dest.value)?t('Jo hyllyssä','Already added'):''
   const allowed=rows.filter(b=>!reason(b))
   list.replaceChildren()
   function count(){
@@ -55,16 +62,16 @@ function picker985(prices=false,single=null){
   apply.className='wide';apply.disabled=true;apply.textContent=t('Tallenna valitut hinnat','Save selected prices')
   apply.onclick=async()=>{
    if(!live())return
-   if(await save(base.map(b=>choices.has(b)&&!locked(b)?{...b,...choices.get(b)}:b))&&single&&!dialog.open)show(books.find(b=>b.id===single.id))
+   if(await save(base.map(b=>choices.has(b)?{...b,...choices.get(b)}:b))&&single&&!dialog.open)show(books.find(b=>b.id===single.id))
   }
   let n=0
   for(const b of queue){
    if(!live())return
    progress.textContent=(++n)+' / '+queue.length
    const code=photoISBN(b.isbn)
-   if(!code||locked(b))continue
+   if(!code)continue
    const label=document.createElement('label'),sel=document.createElement('select')
-   label.textContent=b.title;out.append(label)
+   label.textContent=b.title+(hasPrice987(b.manualPrice)?t(' · Oma hinta ',' · My price ')+b.manualPrice+' €':'');out.append(label)
    const offers=[],errors=[]
    await Promise.all(['Google Books','Apple Books'].map(async(name,i)=>{
     try{
@@ -82,7 +89,15 @@ function picker985(prices=false,single=null){
    if(!live())return
    sel.add(new Option(t('Ohita','Skip'),''))
    offers.forEach((v,j)=>sel.add(new Option(v.priceSource+' · '+v.estimate+' €',j)))
-   sel.onchange=()=>{if(sel.value==='')choices.delete(b);else choices.set(b,offers[+sel.value]);apply.disabled=!choices.size}
+   let manual=null
+   function updateChoice(){
+    const patch=sel.value===''?{}:{...offers[+sel.value]}
+    if(manual?.value&&manual.validity.valid)patch.manualPrice=manual.value
+    if(Object.keys(patch).length)choices.set(b,patch)
+    else choices.delete(b)
+    apply.disabled=!choices.size||!!out.querySelector('input:invalid')
+   }
+   sel.onchange=updateChoice
    label.append(offers.length?sel:t(' · Hintaa ei löytynyt',' · No price found'))
    if(b.format!=='ebook'&&b.format!=='audio'){
     const link=document.createElement('a')
@@ -93,13 +108,10 @@ function picker985(prices=false,single=null){
     input.type='number';input.min='0';input.step='0.01';input.inputMode='decimal'
     input.placeholder=t('Oma vertailuhinta €','Manual comparison €')
     input.setAttribute('aria-label',b.title+' · '+input.placeholder)
-    input.oninput=()=>{
-     sel.value=''
-     if(input.value!==''&&input.validity.valid)choices.set(b,{estimate:input.value,priceSource:'manual',priceDate:today()})
-     else choices.delete(b)
-     sel.disabled=input.value!=='';apply.disabled=!choices.size
-    }
-    label.after(link,input)
+    manual=input
+    input.oninput=updateChoice
+    label.after(link)
+    if(!hasPrice987(b.manualPrice))link.after(input)
    }
    if(errors.length)label.append(t(' · Haku epäonnistui – ',' · Failed – ')+errors.join(', '))
    if(n<queue.length)await new Promise(ok=>setTimeout(ok,3100))
@@ -113,13 +125,12 @@ function acquisitions985(){
 function priceFields985(form,b){
  const method=b.acquisition??(b.goodreads&&grNames(b.goodreads).some(x=>/^(kirjasto|kirjastolaina|library-loan)$/i.test(x))?'library':'')
  const extra='min="0" step="0.01" inputmode="decimal"'
- form.elements.acquired.closest('label').insertAdjacentHTML('afterend','<label>'+t('Hankintatapa','Acquisition')+'<select name="acquisition">'+options(acquisitions985(),method)+'</select></label>'+field('paid',t('Hankintahinta €','Paid €'),b.paid,'number',extra)+field('estimate',t('Vertailuhinta €','Comparison price €'),b.estimate,'number',extra))
+ form.elements.acquired.closest('label').insertAdjacentHTML('afterend','<label>'+t('Hankintatapa','Acquisition')+'<select name="acquisition">'+options(acquisitions985(),method)+'</select></label>'+field('paid',t('Hankintahinta €','Paid €'),b.paid,'number',extra)+field('manualPrice',t('Oma vertailuhinta €','My comparison price €'),b.manualPrice,'number',extra)+(hasPrice987(b.estimate)?field('estimateDisplay',t('Arvioitu hinta €','Estimated price €'),b.estimate,'number','disabled'):''))
  form.elements.acquisition.onchange=()=>{if(form.elements.acquisition.value==='library'){form.elements.holding.value='borrowed';form.elements.holding.onchange()}}
- form.elements.estimate.oninput=()=>form.dataset.manualPrice='yes'
 }
 function bookPrices985(b){
- const parts=[acquisitions985()[b.acquisition],b.paid!==''&&b.paid!=null&&t('Maksettu ','Paid ')+b.paid+' €',b.estimate!==''&&b.estimate!=null&&[t('Vertailuhinta ','Comparison price ')+b.estimate+' €',b.priceSource==='manual'?t('Oma hinta','Manual'):b.priceSource,b.priceDate].filter(Boolean).join(' · ')]
- return '<p>'+esc(parts.filter(Boolean).join(' · '))+'</p>'+(photoISBN(b.isbn)&&(!b.estimate||b.priceSource&&b.priceSource!=='manual')?btn('priceOne',t('Hae hinta','Find price'),'wide'):'')
+ const parts=[acquisitions985()[b.acquisition],hasPrice987(b.paid)&&t('Maksettu ','Paid ')+b.paid+' €',hasPrice987(b.manualPrice)&&t('Oma vertailuhinta ','My comparison price ')+b.manualPrice+' €',hasPrice987(b.estimate)&&[t('Arvioitu hinta ','Estimated price ')+b.estimate+' €',b.priceSource,b.priceDate].filter(Boolean).join(' · ')]
+ return parts.filter(Boolean).map(x=>'<div>'+esc(x)+'</div>').join('')+(photoISBN(b.isbn)?btn('priceOne',t('Hae hinta','Find price'),'wide'):'')
 }
 function metrics985(){
  return {pages:t('Luetut sivut','Pages read'),genres:t('Genret','Genres'),languages:t('Lukukielet','Languages'),library:t('Kirjastolainat','Library loans'),saving:t('Arvioitu säästö','Estimated savings'),rating:t('Tähtien keskiarvo','Mean rating'),value:t('Kokoelman arvioitu arvo','Estimated collection value')}
@@ -152,7 +163,7 @@ function annual985(done){
  const {order,hide}=prefs985(),names=metrics985(),read=done.map(x=>x.b)
  const paper=read.filter(b=>b.format!=='audio'),known=paper.filter(b=>+b.pages>0)
  const loans=read.filter(b=>b.acquisition==='library'),ratings=read.filter(b=>+b.rating>0)
- function price(b){return b.estimate!==''&&b.estimate!=null?+b.estimate:b.acquisition==='purchase'&&b.paid!==''&&b.paid!=null?+b.paid:NaN}
+ function price(b){return hasPrice987(b.manualPrice)?+b.manualPrice:hasPrice987(b.estimate)?+b.estimate:b.acquisition==='purchase'&&hasPrice987(b.paid)?+b.paid:NaN}
  function total(set,mult){
   const found=set.filter(b=>Number.isFinite(price(b)))
   return (found.length?found.reduce((s,b)=>s+price(b)*mult(b),0).toLocaleString(en?'en-IE':'fi-FI',{style:'currency',currency:'EUR'}):'–')+' · '+found.length+'/'+set.length

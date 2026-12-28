@@ -1,7 +1,7 @@
 let pilotUser, pilotAdmin=false
 const pilotButton=(a,f,e)=>btn(a,t(f,e),'wide')
 const pilotPrivacy=()=>pilotButton('privacy','Tietosuojaseloste','Privacy notice')
-const pilotLabel='BETA · 0.9.8.6'
+const pilotLabel='BETA · 0.9.8.7'
 function pilotMenu(){
  return uid?pilotButton('myPhotos','Omat jaetut kuvat','My shared photos')+pilotButton('account','Oma tili','My account')+pilotButton('feedback','Palaute ja virheilmoitus','Feedback and bugs')+(pilotAdmin?pilotButton('manage','Pilotin hallinta','Pilot admin'):''):''
 }
@@ -110,6 +110,7 @@ function pilotAction(a){
 // Add the newest release first. Dates are local calendar dates in Finland.
 const releaseDays=[
  ['2026-12-28',[
+  ['0.9.8.7','Ajantasaiset ohjeet ja erilliset hinnat','Current help and separate prices'],
   ['0.9.8.6','Arvosanat ja muutoshistoria','Ratings and release notes'],
   ['0.9.8.5','Lisää useita kirjoja hyllyyn, valitse vuositilastot ja vertaile hintoja. Takaisin-painike, kuvan tekstintunnistus ja kansihaku paranivat.','Add books to shelves in bulk, choose annual stats and compare prices. Improved back navigation, text recognition and cover search.'],
   ['0.9.8.4','Valitse ohje lyhyestä otsikosta. Valikkopolku ja työvaiheet näkyvät sen alla.','Choose a short topic title to see the menu path and steps.'],
@@ -294,8 +295,8 @@ const guide98 = `
 ratings|Kirja → Oma arvosana|Book → My rating|Valitse tähdet. Jaa arvosana yhteisölle vain halutessasi. Jaettu arvosana säilyy erikseen, kunnes päivität sen tai valitset Peru jako. Peru jako ennen kirjan poistamista. ~ Hae arvosanat ISBN:llä näyttää Open Libraryn teosarvion ja Google Booksin arvion erikseen. Luvut kertovat keskiarvon ja arvioiden määrän.|Choose stars. Sharing is optional. Shared ratings persist separately until updated or unshared. Unshare before deleting the book. ~ Look up ratings by ISBN to see the Open Library work average and Google Books rating with counts.|stars book privacy
 pick|+ → Lisää omasta kirjastosta|+ → Add from library|Valitse kohdehylly. ~ Rajaa lähdehyllyllä tai haulla. Valitse kirjoja tai kaikki näkyvät. Valinnat säilyvät haun vaihtuessa. ~ Lisää valitut. Päähylly ja lukuhistoria säilyvät.|Choose a destination. ~ Filter by shelf or query and tick books or all visible. Selections persist across searches. ~ Add selected. The primary shelf and reading history stay unchanged.|rooms layout
 nav|Ikkunan yläreuna → Takaisin|Top of dialog → Back|Palaa edelliseen näkymään nuolesta tai selaimen takaisin-toiminnolla. X sulkee ikkunaketjun.|Use Back or your browser to return. X closes stacked dialogs.|book shelf
-dashboard|Koti → Muokkaa kotisivua|Home → Customise Home|Valitse vuosi ja näkyvät tilastot. Muuta järjestystä nuolilla. ~ Sivut lasketaan päivätyistä lukukerroista ilman äänikirjoja. Useat genret jakavat yhden lukukerran. Säästöön lasketaan kirjastokirjan vertailuhinta kerran vuodessa. Murtoluku kertoo tietojen kattavuuden. Kokoelman arvo on nykyhetken arvio.|Choose a year and visible stats. Reorder with arrows. ~ Dated reads count pages except audio. Genres split credit. Each library book counts once per year for savings. Fractions show coverage. Collection value is current.|prices journal
-prices|Kirja → Muokkaa → Hankintatapa · Lisää → Hintahaku|Book → Edit → Acquisition · More → Price lookup|Merkitse kirjastolaina ja anna vertailuhinta tai käytä kirjakortin Hae hinta -painiketta. ~ Valitse massahaussa kirjat ja hyväksy hinnat erikseen. Painetulle kirjalle voit avata verkkohaun ja syöttää hinnan itse. Hakupalvelut saavat ISBN:n. Käsin annettu hinta säilyy. Hankintahinta on todellinen maksu.|Mark library loans and enter a comparison price or use Find price on the book card. ~ Select books for bulk lookup and approve prices individually. For print prices, open the web search and enter a price manually. Providers receive ISBNs. Manual prices are preserved. Paid is the actual cost.|dashboard book
+dashboard|Koti → Muokkaa kotisivua|Home → Customise Home|Valitse vuosi ja näkyvät tilastot. Muuta järjestystä nuolilla. ~ Sivut lasketaan päivätyistä lukukerroista ilman äänikirjoja. Useat genret jakavat yhden lukukerran. Säästöön lasketaan kirjastokirjan vertailuhinta kerran vuodessa. Murtoluku kertoo tietojen kattavuuden. Tilastoissa käytetään ensin omaa vertailuhintaa, sitten arviota ja ostetulle kirjalle viimeisenä hankintahintaa.|Choose a year and visible stats. Reorder with arrows. ~ Dated reads count pages except audio. Genres split credit. Each library book counts once per year for savings. Fractions show coverage. Statistics prefer your manual price, then the estimate, then the amount paid for purchased books.|prices journal
+prices|Kirja → Muokkaa → Hankintatapa · Lisää → Hintahaku|Book → Edit → Acquisition · More → Price lookup|Merkitse kirjastolaina ja anna vertailuhinta tai käytä kirjakortin Hae hinta -painiketta. ~ Valitse massahaussa kirjat ja hyväksy hinnat erikseen. Painetulle kirjalle voit avata verkkohaun ja syöttää hinnan itse. Hakupalvelut saavat ISBN:n. Oma vertailuhinta ja haettu arvio näkyvät erikseen. Muuta omaa hintaa kirjan muokkausnäkymässä. Hankintahinta on todellinen maksu.|Mark library loans and enter a comparison price or use Find price on the book card. ~ Select books for bulk lookup and approve prices individually. For print prices, open the web search and enter a price manually. Providers receive ISBNs. Your comparison price stays separate from the estimate. Edit your price on the book form. Paid is the actual cost.|dashboard book
 start|Näin pääset alkuun|Getting started|Avaa kutsulinkki ja aseta salasana. ~ Lisää ensimmäinen kirja alareunan + -painikkeesta tai tuo Goodreads-kokoelma. ~ Avaa Hyllyt ja napauta kirjaa. Merkitse eteneminen lukupäiväkirjaan. ~ Katso edistyminen Koti-välilehdeltä. Kolmen pisteen Lisää-valikosta löydät työkalut ja ohjeet.|Open the invitation and set your password. ~ Tap + at the bottom to add a book or import Goodreads. ~ Open Shelves, tap a book and record progress in the reading journal. ~ Check Home for progress. The three-dot More menu contains tools and help.|add import journal stats account
 look|Lisää → Omat hyllyt → Valaistus ja köynnös|More → My shelves → Lighting and vine|Valitse hylly ja nimeä se. Vaihda valaistusta ja köynnöksen paikkaa. Paina Tallenna. Hyllyn poistaminen siirtää sisällön ensimmäiseen hyllyyn.|Select and name the shelf. Choose lighting and vine position, then save. Removing a shelf moves its contents to the first shelf.|rooms layout
 move|Kirja → Hylly / Oma järjestys|Book → Shelf / Custom order|Kun hyllyjä on useita, vaihda hyllyä Hylly-painikkeesta. Siirrä kirjaa yksi paikka kerrallaan nuolilla.|With multiple shelves, use Shelf to move the book. Move one position at a time with the arrows.|layout rooms
@@ -307,7 +308,7 @@ extra|Lisää → Inventointi → Muut havainnot|More → Inventory → Other ob
 owned|Kirja → Merkitse omaksi|Book → Mark owned|Kun hankit lukulistalla olevan kirjan, merkitse se omaksi. Tarkista kappalemäärä muokkaustilassa.|When you acquire a reading-list book, mark it owned. Check the copy count in Edit.|format wish
 privacy|Lisää → Oma tili → Tietosuojaseloste|More → My account → Privacy notice|Tarkista mitä pilotissa tallennetaan ja miten otat yhteyttä. Kirjahaku voi lähettää ISBN:n tai hakusanoja ulkoisiin palveluihin.|Check what is stored during the pilot and how to get in touch. Book searches may send ISBNs or search terms to external services.|account shared
 help|Lisää → Ohjeet|More → Help|Hae sanalla tai selaa aiheita. Napauta alaotsikkoa nähdäksesi valikkopolun ja työvaiheet. Alleviivatut linkit avaavat muita ohjeita.|Search or browse topics. Tap a heading to see the menu path and steps. Underlined links open related help.|start notes
-notes|Lisää → Muutoshistoria|More → Release notes|Napauta muutosta. Avaa linkistä tarkempi ohje.|Tap a change and follow its link for details.|help
+notes|Lisää → Muutoshistoria|More → Release notes|Avaa muutos. Jos ohje on vaihtunut, näet uusimman versionumeron ja linkin nykyiseen ohjeeseen.|Expand a change to find the latest version and its current instructions.|help
 goal|Koti → Lukutavoite → Aseta tavoite|Home → Reading goal → Set goal|Valitse vuosi ja kirjojen määrä. Nolla poistaa tavoitteen.|Choose a year and book count. Zero removes the goal.|stats
 stats|Lisää → Lukutilastot|More → Reading stats|Tarkastele lukemistasi. Tarkista puuttuvat lukupäivät lukupäiväkirjasta.|Review your reading. Check missing dates in the journal.|journal goal
 authors|Lisää → Kirjailijat|More → Authors|Valitse kirjailija nähdäksesi hänen kirjansa.|Choose an author to see their books.|filter
@@ -363,7 +364,7 @@ feedback|Lisää → Palaute ja virheilmoitus|More → Feedback and bugs|Kerro m
 admin|Lisää → Pilotin hallinta|More → Pilot admin|Vain ylläpidolle. Salli tilin luonti 24 tunniksi. Lähetä kutsu erikseen Supabasen Users-näkymästä. Tarkista myös ehdotukset ja kuvailmoitukset.|Admins only. Allow account creation for 24 hours. Send the invitation separately from Supabase Users. Review proposals and photo reports.|catalog photos
 `.trim().split('\n').map(line=>line.split('|'))
 const paths98={
- '8.6':'ratings pick notes',
+ '8.7':'prices dashboard notes','8.6':'ratings pick notes',
  '8.5':'pick dashboard prices nav description covers catalog','8.4':'help','8.3':'description','8.2':'start help','8.1':'help notes','8':'inventory photo location report','7.2':'series','7.1':'isbn size','7':'add isbn size updates clear',
  '6':'format edition journal','5.3':'covers','5.2':'tags','5.1':'import tags','5':'photos tags','4':'photos shared',
  '3.13':'notes','3.12':'journal stars','3.11':'stars','3.10':'stars book','3.9':'import book','3.8':'shelf rooms layout',
@@ -534,7 +535,10 @@ function showHelp(target='',back=null){
 const changes986={}
 {
  let group
- for(let line of `8.6 ratings Oma arvio näkyy muita suurempana|Your rating takes priority
+ for(let line of `8.7 notes Vanhoista muutoksista suoraan uusimpaan ohjeeseen|Older changes link to the latest instructions
+prices Oma vertailuhinta ja haettu arvio erillään|Separate manual and estimated prices
+dashboard Oma vertailuhinta on ensisijainen tilastoissa|Statistics prioritise your comparison price
+8.6 ratings Oma arvio näkyy muita suurempana|Your rating takes priority
 ratings Jaa arvosana Kokoaitessa tai peru jako|Share or withdraw a Kokoaite rating
 ratings Open Libraryn keskiarvo ja arvioiden määrä|Open Library average and count
 ratings Google Booksin keskiarvo ja arvioiden määrä|Google Books average and count
@@ -651,11 +655,21 @@ duplicates Etsi kaksoiskappaleita|Find duplicates`.split('\n')){
   group.push([line.slice(0,i),...line.slice(i+1).split('|')])
  }
 }
+// Release days and versions are newest first. A topic has one live guide.
+const latestGuide987=new Map()
+for(const [,entries] of releaseDays)for(const [version] of entries){
+ for(const [key] of changes986[version.slice(4)]||[]){
+  if(!latestGuide987.has(key))latestGuide987.set(key,version)
+ }
+}
 function changeRows986([version,fi,eng]){
  const rows=changes986[version.slice(4)]||[['help',fi,eng]]
  return '<h4 style="margin:22px 0 6px">'+esc(version)+'</h4>'+rows.map(([key,f,e])=>{
   const [,path,pathEn,a,b]=guide98.find(x=>x[0]===key)
-  return '<details style="margin:0;border:0;border-bottom:1px solid #8885;line-height:1.4"><summary style="cursor:pointer;padding:12px 0">'+esc(t(f,e))+'</summary><small>'+esc(t(path,pathEn))+'</small><p>'+esc(t(a,b).split(' ~ ').join(' '))+'</p>'+guideLinks(key)+'</details>'
+  const latest=latestGuide987.get(key)
+  const older=latest&&latest!==version
+  const body=older?'<p>'+t('Ohje päivitetty versiossa ','Instructions updated in version ')+esc(latest)+'.</p>'+guideLinks(key):'<small>'+esc(t(path,pathEn))+'</small><p>'+esc(t(a,b).split(' ~ ').join(' '))+'</p>'+guideLinks(key)
+  return '<details style="margin:0;border:0;border-bottom:1px solid #8885;line-height:1.4"><summary style="cursor:pointer;padding:12px 0">'+esc(t(f,e))+'</summary>'+body+'</details>'
  }).join('')
 }
 function showReleaseNotes(){

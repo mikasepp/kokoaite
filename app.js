@@ -30,7 +30,7 @@ function unpack(items){
  if(meta)rooms=meta.rooms.map(r=>['gr-owned','gr-history'].includes(r.id)&&/^Goodreads · (Omistetut|Owned|Lukulista|Reading list)$/.test(r.name)?{...r,name:grShelfName(r.id==='gr-owned')}:r)
  room=localStorage['koRoom:'+(uid||'demo')]||''
  if(!Object.hasOwn(smartShelves(),room)&&!rooms.some(r=>r.id===room))room=''
- return items.filter(b=>!b._kokoaite).map(b=>b.goodreads&&!Array.isArray(b.shelfIds)?grAssign(b,rooms):b).map(grNormalize).map(grStars).map(b=>grTags(b)).map(size97)
+ return items.filter(b=>!b._kokoaite).map(b=>b.goodreads&&!Array.isArray(b.shelfIds)?grAssign(b,rooms):b).map(grNormalize).map(grStars).map(b=>grTags(b)).map(size97).map(splitPrice987)
 }
 function selectRoom(id){
  room=localStorage['koRoom:'+(uid||'demo')]=id
@@ -226,7 +226,7 @@ function restoreDialog(){
    for(const b of data.items){
     if(typeof b.title!=='string'||!b.title||!ids.has(roomOf(b)))throw Error()
     const out={id:restoreBase+items.length,room:ids.get(roomOf(b)),color:colors[0]}
-    for(const k of 'acquisition paid estimate priceSource priceDate title author series part isbn genre year description binding pages loan acquired published added rating status started position review notes'.split(' '))if(['number','string'].includes(typeof b[k]))out[k]=b[k]
+    for(const k of 'acquisition paid manualPrice estimate priceSource priceDate title author series part isbn genre year description binding pages loan acquired published added rating status started position review notes'.split(' '))if(['number','string'].includes(typeof b[k]))out[k]=b[k]
     for(const k of ['read','wish','nook','colorManual'])out[k]=!!b[k]
     for(const k of ['w','h','d']){if(!(Number(b[k])>0&&Number(b[k])<=3000))throw Error();out[k]=Number(b[k])}
     for(const k of ['tone','color'])if(/^#[a-f0-9]{6}$/i.test(b[k]))out[k]=String(b[k])
@@ -747,9 +747,6 @@ function edit(b,searchNow=false){
  if(searchNow)$('#suggest').click()
  $('#edit').onsubmit=async e=>{
  e.preventDefault();let data=Object.fromEntries(new FormData(e.target)),next={...b,sources:{...b.sources}}
- if(form.dataset.manualPrice||data.estimate!==String(b.estimate??'')&&Number(data.estimate)!==Number(b.estimate)) {
-   next.priceSource=data.estimate?'manual':'';next.priceDate=data.estimate?today():''
- }
  data.tags=parseTags(data.tags)
  data.copies=Number(data.copies)
  data.shelfIds=selectedShelves(data.room);delete data.extraShelf
@@ -1206,7 +1203,7 @@ async function save(next,target=page,set=rooms,deleteId=null){
  if(saving)return false
  // Keep the original Goodreads primary shelves in step with ownership edits.
  set=set.slice()
- next=next.map(size97).map(b=>{
+ next=next.map(splitPrice987).map(size97).map(b=>{
   if(!['gr-owned','gr-history'].includes(b.room))return b
   const tag=copiesOf(b)>0?'gr-owned':'gr-history'
   if(tag===b.room)return b
@@ -1258,7 +1255,7 @@ function move(by){
  arr.splice(i,1);arr.splice(j,0,active);sort=localStorage.koSort='manual';save(arr,active.wish?'wish':'home')
 }
 function csv(){
- const keys=['acquisition','paid','estimate','priceSource','priceDate','shelf','tags','format','holding','listened','percent','copies','work','edition','publisher','language','originalLanguage','originalYear','contributors','rating','title','author','isbn','year','series','part','genre','pages','binding','description','added','acquired','published','w','h','d','read','wish','status','position','started','review','notes','sessions']
+ const keys=['acquisition','paid','manualPrice','estimate','priceSource','priceDate','shelf','tags','format','holding','listened','percent','copies','work','edition','publisher','language','originalLanguage','originalYear','contributors','rating','title','author','isbn','year','series','part','genre','pages','binding','description','added','acquired','published','w','h','d','read','wish','status','position','started','review','notes','sessions']
  let rows=[keys,...books.filter(b=>!b.nook).map(b=>keys.map(k=>String(k==='holding'?holdingOf(b):k==='sessions'?JSON.stringify(logs(b)):k==='status'?stateOf(b):k==='shelf'?rooms.filter(r=>onShelf(b,r.id)).map(roomName).join(', '):k==='copies'?copiesOf(b):k==='format'?b.format||'print':b[k]??'').replace(/^(?=\s*[=+@-])/,"'")))]
  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(row=>row.map(x=>'"'+x.replaceAll('"','""')+'"').join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='Kokoaite.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
 }
@@ -1440,7 +1437,7 @@ init().catch(err=>{
  stage==='SDK'?t('Supabase-kirjasto ei latautunut.','Supabase library failed to load.'):
  stage==='AUTH'?t('Istunnon tarkistus epäonnistui.','Session check failed.'):
  t('Hyllyn avaaminen epäonnistui. Jos virhe toistuu, ilmoita alla oleva koodi.','Could not open shelf. If this persists, report the code below.')
- main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.9.8.6 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
+ main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.9.8.7 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
  $('#retry').onclick=()=>location.reload()
 })
 async function exportShelf(){
@@ -1449,7 +1446,7 @@ async function exportShelf(){
  const art=await (await fetch('art.webp')).blob()
  const data=await new Promise((ok,no)=>{let r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(art)})
  const css=Array.from(document.styleSheets[0].cssRules,r=>r.cssText).join('\n')
- let clean=manualList(books,'').filter(b=>!b.wish).map(({acquisition,paid,estimate,priceSource,priceDate,tags,grTagsChecked,goodreads,grId,grStarsChecked,shelfPositions,spoiler,review,notes,work,shelfIds,loan,acquired,placeRoom,placeCase,placeLevel,coverUrl,coverPath,backPath,...b})=>b)
+ let clean=manualList(books,'').filter(b=>!b.wish).map(({acquisition,paid,manualPrice,estimate,priceSource,priceDate,tags,grTagsChecked,goodreads,grId,grStarsChecked,shelfPositions,spoiler,review,notes,work,shelfIds,loan,acquired,placeRoom,placeCase,placeLevel,coverUrl,coverPath,backPath,...b})=>b)
  let html='<!doctype html><html lang="'+document.documentElement.lang+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kokoaite</title><style>'+css+skin.textContent+'.book{cursor:default}</style><body class="library"><main><div class="pad"><div class="mast"><h1>Kokoaite</h1></div><input type="search" id="search" placeholder="'+t('Hae','Search')+'"><button class="wide" id="toggle">'+t('Kannet / Selkämykset','Covers / Spines')+'</button></div><div id="rack"></div></main><script>const books='+JSON.stringify(clean).replaceAll('<','\\u003c')+',en='+en+',page="home",room="",nookSheet="'+nookSheet+'",btn=()=>"",sort='+JSON.stringify(sort).replaceAll('<','\\u003c')+',art='+JSON.stringify(data)+',esc='+esc.toString()+',t='+t.toString()+', $=q=>document.querySelector(q);let spine='+spine+',term="";'+book.toString().replace('url(art.webp)',"url('+art+')")+';'+racks.toString()+';document.getElementById("search").oninput=e=>{term=e.target.value;racks()};document.getElementById("toggle").onclick=()=>{spine=!spine;racks()};window.onresize=racks;racks()</script></html>'
  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download='Kokoaite.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
  }catch{alert(t('Vienti epäonnistui','Export failed'))}
