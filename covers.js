@@ -96,40 +96,62 @@ function coverBatch(single=null){
  watch.observe(dialog,{attributes:true,attributeFilter:['open'],childList:true})
  function update(){
   if(!live())return
-  const n=rows.filter(r=>r.selected).length
+  const n=rows.filter(r=>r.selected&&!r.cards[r.i].disabled).length
   counter.textContent=index+' / '+queue.length+' · '+t('Ohitettu','Skipped')+' '+skipped.size
   run.textContent=running&&!paused?t('Tauko','Pause'):index?t('Jatka hakua','Resume'):t('Hae puuttuvat kannet','Find missing covers')
   run.disabled=index>=queue.length||running&&paused
   reset.hidden=!!single||!skipped.size||running
-  exact.disabled=!rows.some(r=>r.choice?.safe&&r.loaded&&!r.skip)
+  exact.disabled=!rows.some(r=>!r.skip&&r.hits.some((x,i)=>x.safe&&!r.cards[i].disabled))
   commit.disabled=!n||!!busy
   commit.textContent=t('Tallenna valitut','Save selected')+' · '+n
  }
  function paint(r){
-  const {b,el,hits}=r,x=hits[r.i]
-  r.choice=x;r.loaded=false;r.selected=false
+  const {b,el,hits}=r
+  const previous=r.selected?r.choice?.url:null
+  r.selected=false
+  el.style.overflowWrap='anywhere'
   el.innerHTML='<strong>'+esc(b.title)+'</strong><br><small>'+esc([b.author,b.isbn,b.language,b.publisher,b.year,formats()[b.format]].filter(Boolean).join(' · '))+'</small>'+
-   (x?'<div style="display:flex;gap:12px;margin:10px 0"><img width="86" height="126" style="object-fit:contain" referrerpolicy="no-referrer" alt=""><div><b>'+t('Tarkistetaan…','Checking…')+'</b><br><small>'+esc([x.source,x.title,x.author,x.language||t('Kieli tuntematon','Language unknown'),x.publisher,x.year,x.format].filter(Boolean).join(' · '))+'</small></div></div>':
-   '<p>'+t('Ei kansiehdotusta','No cover found')+'</p>')+
+   (hits.length?'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,46%),1fr));gap:8px;margin:10px 0"></div>':'<p>'+t('Ei kansiehdotusta','No cover found')+'</p>')+
    (r.failed?'<small>'+t('Osa lähteistä ei vastannut.','Some sources unavailable.')+'</small>':'')+
-   '<div class="row"><button disabled>'+t('Hyväksy','Accept')+'</button><button>'+t('Vaihda','Next')+' '+(x?r.i+1:0)+'/'+hits.length+'</button></div><div class="row"><button>'+t('Ohita','Skip')+'</button><button>'+t('Hae käsin','Manual search')+'</button></div>'
-  const [yes,next,skip,find]=el.querySelectorAll('button')
-  r.mark=on=>{r.selected=on;yes.className=on?'primary':'';yes.textContent=on?t('✓ Valittu','✓ Selected'):t('Hyväksy','Accept')}
-  if(x){
-   const img=el.querySelector('img'),label=el.querySelector('b')
+   '<div class="row"><button>'+t('Ohita','Skip')+'</button><button>'+t('Hae käsin','Manual search')+'</button></div>'
+  const [skip,find]=el.querySelectorAll('button')
+  const grid=el.querySelector('div'),cards=[]
+  r.mark=on=>{
+   r.selected=on
+   cards.forEach((card,i)=>{
+    const active=on&&r.i===i
+    card.setAttribute('aria-pressed',String(active))
+    card.style.borderColor=active?'#137351':'#d6cfbf'
+    card.className=active?'primary':''
+    card.lastChild.textContent=active?t('✓ Valittu','✓ Selected'):t('Valitse','Select')
+   })
+  }
+  hits.forEach((x,i)=>{
+   const card=document.createElement('button')
+   card.disabled=true
+   card.style.cssText='display:flex;flex-direction:column;align-items:center;gap:5px;border:2px solid #d6cfbf;padding:6px;min-width:0;overflow-wrap:anywhere;font-size:13px'
+   card.innerHTML='<img referrerpolicy="no-referrer" alt="" style="width:100%;height:clamp(128px,19vh,175px);object-fit:contain"><b>'+t('Tarkistetaan…','Checking…')+'</b><small style="color:inherit">'+esc([x.source,x.language||t('Kieli tuntematon','Language unknown'),x.publisher,x.year,x.format].filter(Boolean).join(' · '))+'</small><small style="color:inherit">'+esc([x.title,x.author].filter(Boolean).join(' · '))+'</small><strong style="margin-top:auto"></strong>'
+   grid.append(card);cards.push(card)
+   const img=card.firstChild,label=card.querySelector('b')
    img.onload=()=>{
-    if(!img.isConnected)return
+    if(!card.isConnected)return
     if(img.naturalWidth<30||img.naturalHeight<40)return img.onerror()
-    r.loaded=true;yes.disabled=false
+    card.disabled=false
     label.textContent=x.conflict?t('Eri kieli','Different language'):x.formatConflict?t('Eri formaatti','Different format'):x.safe?'ISBN ✓':t('Tarkista painos','Check edition')
     update()
    }
    img.onerror=()=>{label.textContent=t('Kuva ei latautunut','Image unavailable')}
    img.src=x.url
-  }
-  yes.onclick=()=>{r.mark(!r.selected);update()}
-  next.disabled=hits.length<2
-  next.onclick=()=>{r.i=(r.i+1)%hits.length;paint(r)}
+   card.onclick=()=>{
+    const on=!r.selected||r.i!==i
+    r.i=i;r.choice=x;r.mark(on);update()
+   }
+  })
+  r.cards=cards
+  r.i=hits.findIndex(x=>x.url===previous)
+  r.choice=hits[r.i]
+  r.mark(r.i>=0)
+  update()
   skip.onclick=()=>{r.skip=true;r.selected=false;el.remove();skipped.add(b.id);localStorage.setItem(key,JSON.stringify([...skipped]));update()}
   find.onclick=()=>{
    const existing=el.querySelector('form')
@@ -162,7 +184,12 @@ function coverBatch(single=null){
   update()
  }
  reset.onclick=()=>{queue.push(...pending.filter(b=>skipped.has(b.id)));skipped.clear();localStorage.removeItem(key);update()}
- exact.onclick=()=>{for(const r of rows)if(!r.skip&&r.loaded&&r.choice?.safe)r.mark(true);update()}
+ exact.onclick=()=>{for(const r of rows){
+   if(r.skip||r.selected)continue
+   const i=r.hits.findIndex((x,j)=>x.safe&&!r.cards[j].disabled)
+   if(i>=0){r.i=i;r.choice=r.hits[i];r.mark(true)}
+  }
+  update()}
  run.onclick=async()=>{
   if(running){paused=true;update();return}
   running=true;paused=false;update()
@@ -182,7 +209,7 @@ function coverBatch(single=null){
  commit.onclick=async()=>{
   if(!live()||saving)return
   paused=true
-  const accepted=new Map(rows.filter(r=>r.selected&&r.loaded&&!r.skip).map(r=>[r.b,r.choice]))
+  const accepted=new Map(rows.filter(r=>r.selected&&!r.cards[r.i].disabled&&!r.skip).map(r=>[r.b,r.choice]))
   const next=books.map(b=>{
    const x=accepted.get(b)
    if(!x||!needsCover(b))return b
@@ -197,7 +224,7 @@ function coverBatch(single=null){
   })
   if(!accepted.size)return
   dialog.inert=true
-  try{if(await save(next))alert(t('Tallennettu kansia: ','Saved covers: ')+accepted.size)}
+  try{await save(next)}
   finally{dialog.inert=false;update()}
  }
  if(single){
@@ -206,7 +233,6 @@ function coverBatch(single=null){
   const r={b:single,el,hits:[],i:0}
   rows.push(r);paint(r)
   run.hidden=exact.hidden=counter.hidden=true
-  el.querySelectorAll('button')[2].hidden=true
  }
  update()
 }

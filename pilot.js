@@ -1,7 +1,7 @@
 let pilotUser, pilotAdmin=false
 const pilotButton=(a,f,e)=>btn(a,t(f,e),'wide')
 const pilotPrivacy=()=>pilotButton('privacy','Tietosuojaseloste','Privacy notice')
-const pilotLabel='BETA · 0.9.5.2'
+const pilotLabel='BETA · 0.9.5.3'
 function pilotMenu(){
  return uid?pilotButton('myPhotos','Omat jaetut kuvat','My shared photos')+pilotButton('account','Oma tili','My account')+pilotButton('feedback','Palaute ja virheilmoitus','Feedback and bugs')+(pilotAdmin?pilotButton('manage','Pilotin hallinta','Pilot admin'):''):''
 }
@@ -110,6 +110,7 @@ function pilotAction(a){
 // Add the newest release first. Dates are local calendar dates in Finland.
 const releaseDays=[
  ['2026-12-28',[
+  ['0.9.5.3','Vertaa kansia rinnakkain ja valitse kansi napauttamalla. Tallennusta ei tarvitse enää kuitata.','Compare covers side by side and tap to select. Saving no longer requires a confirmation click.'],
   ['0.9.5.2','Tagit näkyvät pieninä tekstilinkkeinä. Voit lisätä tagin suoraan kirjakortilta.','Tags are compact text links. Add a tag directly from book details.'],
   ['0.9.5.1','Goodreads-hyllyistä muodostuu tunnisteita myös aiemmin tuoduille kirjoille. Napauta tunnistetta nähdäksesi kaikki sen kirjat.','Goodreads shelves become tags, including on earlier imports. Tap a tag to see all matching books.'],
   ['0.9.5','Voit arvioida yhteisökuvia, ilmoittaa asiattomista kuvista ja hakea kirjoja omilla tunnisteilla.','Vote on community photos, report inappropriate images and find books by personal tags.'],
