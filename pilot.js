@@ -1,7 +1,7 @@
 let pilotUser, pilotAdmin=false
 const pilotButton=(a,f,e)=>btn(a,t(f,e),'wide')
 const pilotPrivacy=()=>pilotButton('privacy','Tietosuojaseloste','Privacy notice')
-const pilotLabel='BETA · 0.9.8.3'
+const pilotLabel='BETA · 0.9.8.4'
 function pilotMenu(){
  return uid?pilotButton('myPhotos','Omat jaetut kuvat','My shared photos')+pilotButton('account','Oma tili','My account')+pilotButton('feedback','Palaute ja virheilmoitus','Feedback and bugs')+(pilotAdmin?pilotButton('manage','Pilotin hallinta','Pilot admin'):''):''
 }
@@ -110,6 +110,7 @@ function pilotAction(a){
 // Add the newest release first. Dates are local calendar dates in Finland.
 const releaseDays=[
  ['2026-12-28',[
+  ['0.9.8.4','Valitse ohje lyhyestä otsikosta. Valikkopolku ja työvaiheet näkyvät sen alla.','Choose a short topic title to see the menu path and steps.'],
   ['0.9.8.3','Lue takakannen kuvaus kameralla tai kuvasta ja tarkista teksti ennen tallennusta.','Scan the back-cover description or choose a photo and review the text before saving.'],
   ['0.9.8.2','Ohjeissa on nyt pikaopas, aihealueet ja suurennettavat kuvat.','Help now includes a quick start, categories and expandable screenshots.'],
   ['0.9.8.1','Hae ohjeita ja avaa päivityksen nuolesta toimintojen sijainnit.','Search help and expand a release to find its features.'],
@@ -298,7 +299,7 @@ again|Kirja → Lukupäiväkirja → Aloita uudelleenluku|Book → Reading journ
 extra|Lisää → Inventointi → Muut havainnot|More → Inventory → Other observations|Kun ISBN ei kuulu tarkistettavaan joukkoon, tarkista muut hyllyt ja merkitse ylimääräinen havainto. Voit hakea uutta ISBN:ää raportista.|If the ISBN is outside the scope, check other shelves and record the extra item. Look up new ISBNs from the report.|inventory report
 owned|Kirja → Merkitse omaksi|Book → Mark owned|Kun hankit lukulistalla olevan kirjan, merkitse se omaksi. Tarkista kappalemäärä muokkaustilassa.|When you acquire a reading-list book, mark it owned. Check the copy count in Edit.|format wish
 privacy|Lisää → Oma tili → Tietosuojaseloste|More → My account → Privacy notice|Tarkista mitä pilotissa tallennetaan ja miten otat yhteyttä. Kirjahaku voi lähettää ISBN:n tai hakusanoja ulkoisiin palveluihin.|Check what is stored during the pilot and how to get in touch. Book searches may send ISBNs or search terms to external services.|account shared
-help|Lisää → Ohjeet|More → Help|Hae aihetta tai avaa ohje nuolesta. Linkit avaavat lisää ohjeita.|Search or expand a topic. Links open related instructions.|notes
+help|Lisää → Ohjeet|More → Help|Hae sanalla tai selaa aiheita. Napauta alaotsikkoa nähdäksesi valikkopolun ja työvaiheet. Alleviivatut linkit avaavat muita ohjeita.|Search or browse topics. Tap a heading to see the menu path and steps. Underlined links open related help.|start notes
 notes|Lisää → Muutoshistoria|More → Release notes|Avaa version nuoli nähdäksesi nykyiset valikkopolut.|Expand a version for current menu paths.|help
 goal|Koti → Lukutavoite → Aseta tavoite|Home → Reading goal → Set goal|Valitse vuosi ja kirjojen määrä. Nolla poistaa tavoitteen.|Choose a year and book count. Zero removes the goal.|stats
 stats|Lisää → Lukutilastot|More → Reading stats|Tarkastele lukemistasi. Tarkista puuttuvat lukupäivät lukupäiväkirjasta.|Review your reading. Check missing dates in the journal.|journal goal
@@ -310,9 +311,10 @@ rooms|Lisää → Omat hyllyt|More → My shelves|Luo hylly painamalla + Uusi hy
 sort|Hyllyt → Lajittelu|Shelves → Sort|Valitse esimerkiksi luku-, hankinta- tai julkaisupäivä ja järjestyksen suunta.|Choose a date read, acquired or published and the sort direction.|layout
 layout|Hyllyt → Järjestykset|Shelves → Layouts|Paina Siirrä. Vedä kirja tai koriste toisen kirjan kohdalle ja paina Valmis. ~ Avaa Järjestykset → Tallenna nimellä. ~ Palauta järjestys painamalla Käytä. Voit myös päivittää, nimetä tai poistaa sen.|Tap Arrange. Drag a book or decoration onto another book and tap Done. ~ Open Layouts → Save as. ~ Tap Apply to restore an order. You can also update, rename or delete it.|move nook sort
 nook|+ → Book Nook|+ → Book Nook|Lisää koriste ja järjestä se kirjojen väliin.|Add a decoration and position it between books.|world layout
-add|+ → ISBN tai nimi → Hae|+ → ISBN or title → Search|Hae ISBN:llä tai nimellä tai skannaa viivakoodi. ~ Avaa hakutulos ja tarkista painos. Vain kannelliset rajaa tuloksia. ~ Valitse painos tai yhdistä saman ISBN:n vahvistetut tiedot. Tarkista tiedot ja tallenna.|Search by ISBN or title, or scan the barcode. ~ Expand a result and check the edition. Filter to covers only if desired. ~ Select a match or merge verified details for the same ISBN. Review and save.|scan manual isbn crop
-manual|+ → Lisää käsin|+ → Enter manually|Täytä kirjan tiedot ja tallenna. Käytä tätä myös ilman ISBN:ää.|Enter details and save, even without an ISBN.|book
-scan|+ → Skannaa viivakoodi|+ → Scan barcode|Salli kamera ja kohdista se kirjan ISBN-viivakoodiin. Tarkista painos.|Allow camera access, aim at the ISBN barcode and check the edition.|batch inventory
+title|+ → ISBN tai nimi → Hae|+ → ISBN or title → Search|Paina alareunan + ja kirjoita kirjan nimi. ~ Paina Hae. Rajaa halutessasi tulokset valinnalla Vain kannelliset. ~ Avaa sopiva tulos, tarkista tekijä ja painos, valitse kirja ja tallenna.|Tap + and type the book title. ~ Search and optionally filter to results with covers. ~ Open a match, check author and edition, select and save.|add manual cover
+add|+ → ISBN tai nimi → Hae|+ → ISBN or title → Search|Paina alareunan + ja syötä ISBN-numero hakukenttään. ~ Paina Hae ja tarkista painos. Voit yhdistää saman ISBN:n vahvistetut tiedot. ~ Tarkista tiedot ja tallenna kirja.|Tap + and enter the ISBN. ~ Search and check the edition. You can merge verified details for the same ISBN. ~ Review and save the book.|title scan manual
+manual|+ → Lisää käsin|+ → Enter manually|Paina alareunan + ja valitse Lisää käsin. ~ Kirjoita nimi ja täytä muut tiedossa olevat kentät. ISBN ei ole pakollinen. ~ Valitse hylly ja tallenna.|Tap + and select Enter manually. ~ Enter the title and any known details. ISBN is optional. ~ Choose a shelf and save.|book crop
+scan|+ → Skannaa viivakoodi|+ → Scan barcode|Paina alareunan + ja valitse Skannaa viivakoodi. ~ Salli kamera ja kohdista se kirjan ISBN-viivakoodiin. ~ Tarkista painos ja tallenna kirja.|Tap + and choose Scan barcode. ~ Allow camera access and aim at the ISBN barcode. ~ Check the edition and save.|add batch inventory
 batch|Lisää → Sarjaskannaus|More → Batch scan|Skannaa usean kirjan viivakoodit peräkkäin ja tarkista lista.|Scan several barcodes in sequence and review the list.|scan duplicates
 shop|+ → Kirjakauppatila|+ → Bookshop|Tarkista ennen ostoa, onko kirja jo kokoelmassasi.|Check your collection before buying.|wish
 book|Hyllyt → Kirja → Muokkaa|Shelves → Book → Edit|Katso tiedot kirjakortilta. Muokkaa tietoja, valitse yksi tai useita hyllyjä ja tallenna.|Read the book card, then edit details, choose one or more shelves and save.|description format size location tags
@@ -354,15 +356,80 @@ feedback|Lisää → Palaute ja virheilmoitus|More → Feedback and bugs|Kerro m
 admin|Lisää → Pilotin hallinta|More → Pilot admin|Vain ylläpidolle. Salli tilin luonti 24 tunniksi. Lähetä kutsu erikseen Supabasen Users-näkymästä. Tarkista myös ehdotukset ja kuvailmoitukset.|Admins only. Allow account creation for 24 hours. Send the invitation separately from Supabase Users. Review proposals and photo reports.|catalog photos
 `.trim().split('\n').map(line=>line.split('|'))
 const paths98={
- '8.3':'description','8.2':'start help','8.1':'help notes','8':'inventory photo location report','7.2':'series','7.1':'isbn size','7':'add isbn size updates clear',
+ '8.4':'help','8.3':'description','8.2':'start help','8.1':'help notes','8':'inventory photo location report','7.2':'series','7.1':'isbn size','7':'add isbn size updates clear',
  '6':'format edition journal','5.3':'covers','5.2':'tags','5.1':'import tags','5':'photos tags','4':'photos shared',
  '3.13':'notes','3.12':'journal stars','3.11':'stars','3.10':'stars book','3.9':'import book','3.8':'shelf rooms layout',
  '3.7':'sort','3.6':'cover covers','3.5':'covers filter','3.3':'format shelf book','3.2':'import',
  '3.1':'account password feedback admin','3':'catalog','2':'add','1':'finna','0':'journal goal stats missing duplicates'
 }
+const guideTitles={"start": ["Näin pääset alkuun", "Getting started"],
+"help": ["Ohjeiden käyttö", "Using help"],
+"notes": ["Muutoshistoria", "Release notes"],
+"scan": ["Viivakoodilla", "By barcode"],
+"manual": ["Käsin", "Manually"],
+"add": ["ISBN-numerolla", "By ISBN"],
+"title": ["Kirjan nimellä", "By title"],
+"batch": ["Useita kirjoja kerralla", "Scanning multiple books"],
+"shop": ["Kirjakauppatila", "Bookshop mode"],
+"import": ["Tuonti Goodreadsista", "Importing from Goodreads"],
+"duplicates": ["Kaksoiskappaleiden tarkistus", "Checking duplicates"],
+"shelf": ["Hyllyn valinta", "Choosing a shelf"],
+"rooms": ["Hyllyn luominen ja piilottaminen", "Creating and hiding shelves"],
+"look": ["Valaistus ja köynnös", "Lighting and vine"],
+"view": ["Kannet ja selkämykset", "Covers and spines"],
+"filter": ["Haku ja suodatus", "Search and filters"],
+"sort": ["Lajittelu", "Sorting"],
+"layout": ["Oman järjestyksen tallentaminen", "Saving a layout"],
+"move": ["Kirjan siirtäminen", "Moving a book"],
+"nook": ["Book Nookin lisääminen", "Adding a Book Nook"],
+"world": ["Book Nookin ohjaaminen", "Exploring a Book Nook"],
+"book": ["Tietojen muokkaaminen", "Editing details"],
+"description": ["Kuvauksen lukeminen kuvasta", "Scanning a description"],
+"format": ["Kirjan muoto ja omistus", "Format and ownership"],
+"owned": ["Omaksi merkitseminen", "Marking a book as owned"],
+"edition": ["Painosten yhdistäminen", "Linking editions"],
+"size": ["Kirjan mitat", "Dimensions"],
+"location": ["Fyysinen sijainti", "Physical location"],
+"tags": ["Omat tunnisteet eli tagit", "Personal tags"],
+"loans": ["Lainaaminen ja palauttaminen", "Loans and returns"],
+"wish": ["Toivelista", "Wishlist"],
+"series": ["Sarjan puuttuvat osat", "Missing volumes"],
+"finna": ["Sarjahaku Finnasta", "Finding series in Finna"],
+"journal": ["Lukupäiväkirja", "Reading journal"],
+"again": ["Uudelleenluku ja lukukerrat", "Rereading and history"],
+"stars": ["Tähtiarvio", "Star rating"],
+"goal": ["Lukutavoite", "Reading goal"],
+"stats": ["Lukutilastot", "Reading stats"],
+"authors": ["Kirjailijat", "Authors"],
+"compare": ["Yhden kirjan tiedot", "One book"],
+"isbn": ["Hyllyn ISBN-tiedot", "Shelf lookup by ISBN"],
+"updates": ["Painospäivitykset", "Edition updates"],
+"missing": ["Puutteellisten tietojen etsintä", "Finding missing details"],
+"catalog": ["Yhteinen luettelo", "Shared catalog"],
+"covers": ["Useita kansia kerralla", "Finding multiple covers"],
+"cover": ["Yksittäisen kannen haku", "Finding one cover"],
+"crop": ["Oman kuvan rajaus", "Cropping your photo"],
+"photos": ["Kuvien jakaminen ja arviointi", "Sharing and rating photos"],
+"shared": ["Jakamisen lopettaminen", "Stopping sharing"],
+"storage": ["Kuvien tallennus", "Image storage"],
+"inventory": ["Hyllyn tarkistaminen", "Checking a shelf"],
+"photo": ["Tunnistus hyllykuvasta", "Shelf photo recognition"],
+"extra": ["Ylimääräiset kirjat", "Extra books"],
+"report": ["Raportin tallentaminen", "Saving the report"],
+"backup": ["Varmuuskopion lataus ja palautus", "Downloading and restoring backups"],
+"export": ["Vienti CSV- tai HTML-muotoon", "CSV and HTML export"],
+"trash": ["Poistaminen ja roskakori", "Deletion and trash"],
+"history": ["Versiohistoria", "Version history"],
+"clear": ["Oman kirjaston tyhjennys", "Clearing your library"],
+"account": ["Tiliasetukset ja salasana", "Account settings and password"],
+"password": ["Unohtunut salasana", "Forgotten password"],
+"privacy": ["Tietosuoja", "Privacy"],
+"language": ["Kielen vaihtaminen", "Changing language"],
+"feedback": ["Palaute ja virheilmoitukset", "Feedback and bug reports"],
+"admin": ["Pilotin hallinta", "Pilot administration"]}
 const sections982=[
  ['Alkuun','First steps','start help notes'],
- ['Kirjojen lisääminen','Adding books','add manual scan batch shop import duplicates'],
+ ['Kirjojen lisääminen','Adding books','scan manual add title batch shop import duplicates'],
  ['Hyllyt ja koristeet','Shelves and decorations','shelf rooms look view filter sort layout move nook world'],
  ['Kirjan tiedot','Book details','book description format owned edition size location tags loans wish series finna'],
  ['Lukeminen','Reading','journal again stars goal stats authors'],
@@ -374,16 +441,16 @@ const sections982=[
 ]
 const pictures982={
  description:['Ota kuva','Take photo'],
- add:['Skannaa viivakoodi','Scan barcode'],layout:['Siirrä','Arrange'],inventory:['Skannaa','Scan'],
+ scan:['Skannaa viivakoodi','Scan barcode'],layout:['Siirrä','Arrange'],inventory:['Skannaa','Scan'],
  crop:['Käytä rajausta','Apply crop'],import:['Valitse CSV-tiedosto','Choose CSV file'],look:['Valaistus','Lighting']
 }
 function guideTopic982(id){
  const [,fi,eng,a,b,links]=guide98.find(row=>row[0]===id)
  const steps=t(a,b).split(' ~ '),pic=pictures982[id]
  const caption=pic?t(...pic):''
- return '<details id="guide-'+id+'" style="border-bottom:1px solid #8885;line-height:1.45;overflow-wrap:anywhere"><summary style="cursor:pointer;padding:13px 0;font-weight:600">'+esc(t(fi,eng))+'</summary>'+
+ return '<details id="guide-'+id+'" style="margin:0;padding:0;border:0;border-bottom:1px solid #8885;line-height:1.45;overflow-wrap:anywhere"><summary style="cursor:pointer;padding:12px 0;font-weight:500">'+esc(t(...guideTitles[id]))+'</summary>'+(id==='start'?'':'<small style="display:block;font-weight:600">'+esc(t(fi,eng))+'</small>')+
  (steps.length===1?'<p>'+esc(steps[0])+'</p>':'<ol style="padding-left:22px">'+steps.map(s=>'<li style="margin-bottom:8px">'+esc(s)+'</li>').join('')+'</ol>')+
- (pic?'<button type="button" class="wide guideImage" style="display:block;padding:6px"><img loading="lazy" style="display:block;width:100%;height:auto;max-height:250px;object-fit:contain;margin-bottom:6px" src="help-'+(en?'en':'fi')+'-'+(id==='look'?'rooms':id)+'.webp" alt="'+esc(caption)+'"><small>'+esc(caption)+' · '+t('Suurenna','Enlarge')+'</small></button>':'')+
+ (pic?'<button type="button" class="wide guideImage" style="display:block;padding:6px"><img loading="lazy" style="display:block;width:100%;height:auto;max-height:250px;object-fit:contain;margin-bottom:6px" src="help-'+(en?'en':'fi')+'-'+(id==='look'?'rooms':id==='scan'?'add':id)+'.webp" alt="'+esc(caption)+'"><small>'+esc(caption)+' · '+t('Suurenna','Enlarge')+'</small></button>':'')+
  '<small>'+t('Katso myös','See also')+'</small>'+guideLinks(links)+'</details>'
 }
 function zoom982(img){
@@ -407,10 +474,10 @@ function zoom982(img){
  box.onclose=()=>box.remove()
  box.showModal()
 }
-function guideLinks(ids){
+function guideLinks(ids,paths=false){
  return ids.split(' ').map(id=>{
   const [,fi,eng]=guide98.find(row=>row[0]===id)
-  return '<a style="display:block;color:inherit;padding:9px 0;text-underline-offset:3px" href="#guide-'+id+'">'+esc(t(fi,eng))+'</a>'
+  return '<a style="display:block;color:inherit;padding:9px 0;text-underline-offset:3px" href="#guide-'+id+'">'+esc(paths?t(fi,eng):t(...guideTitles[id]))+'</a>'
  }).join('')
 }
 function guideNavigation(back){
@@ -445,7 +512,7 @@ function showHelp(target='',back=null){
   item.open=true
   root.prepend(item)
   item.querySelector('summary').focus({preventScroll:true})
- }else $('#guide-start').open=true
+ }
  guideNavigation(top=>{
   const opened=items.filter(x=>x.open).map(x=>x.id)
   showHelp(target,back)
@@ -459,7 +526,7 @@ function showReleaseNotes(){
  const date=new Intl.DateTimeFormat(en?'en-GB':'fi-FI',{day:'numeric',month:en?'long':'numeric',year:'numeric'})
  modal(t('Muutoshistoria','Release notes'),'<small>'+t('Avaa nuolesta valikkopolut ja ohjeet.','Expand for menu paths and help.')+'</small>'+releaseDays.map(([day,entries])=>
   '<section class="releaseDay"><h3>'+date.format(new Date(day+'T12:00:00'))+'</h3>'+
-  entries.map(([version,fi,english])=>'<details style="border-top:1px solid #8885;line-height:1.45"><summary style="cursor:pointer;padding:12px 0"><strong>'+esc(version)+'</strong><br>'+esc(t(fi,english))+'</summary><small>'+t('Avaa ohje','Open help')+'</small>'+guideLinks(paths98[version.slice(4)]||'help')+'</details>').join('')+'</section>'
+  entries.map(([version,fi,english])=>'<details style="border-top:1px solid #8885;line-height:1.45"><summary style="cursor:pointer;padding:12px 0"><strong>'+esc(version)+'</strong><br>'+esc(t(fi,english))+'</summary><small>'+t('Avaa ohje','Open help')+'</small>'+guideLinks(paths98[version.slice(4)]||'help',true)+'</details>').join('')+'</section>'
  ).join('')+btn('backToMore',t('Takaisin Lisää-valikkoon','Back to More'),'wide'))
  guideNavigation((top,opened)=>{
   showReleaseNotes()
