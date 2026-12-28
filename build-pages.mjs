@@ -7,6 +7,10 @@ const write = (file,data) => writeFileSync('dist/'+file,data)
 const {CF_PAGES_BRANCH:branch,KO_TEST_URL:url,KO_TEST_KEY:key} = process.env
 if (!branch) throw Error('Missing CF_PAGES_BRANCH')
 const preview = branch !== 'main'
+const pilot=read('pilot.js')
+const version=pilot.match(/const pilotLabel='BETA · ([\d.]+)'/)?.[1]
+const newest=pilot.match(/const releaseDays=\[\s*\['\d{4}-\d{2}-\d{2}',\[\s*\['([\d.]+)',/)?.[1]
+if(!version||newest!==version)throw Error('Add dated release notes for '+version+' in pilot.js')
 const production = read('config.js')
 if(preview && (!/^https:\/\/[a-z]{20}\.supabase\.co$/.test(url||'') ||
    production.includes(url) || !/^sb_publishable_[\w-]{20,}$/.test(key||'') || production.includes(key)))
@@ -16,11 +20,11 @@ rmSync('dist',{recursive:true,force:true})
 mkdirSync('dist')
 for(const file of ['icon.png','art.webp','world.js','pilot.js','covers.js','goodreads.js','style.css']) copyFileSync(file,'dist/'+file)
 write('config.js',preview ? 'const config='+JSON.stringify({url,key}) : production)
-write('app.js',read('app.js').replaceAll('0.9.3.12 · ',preview?'0.9.3.12 BETA · ':'0.9.3.12 · '))
+write('app.js',read('app.js').replaceAll('0.9.3.13 · ',preview?'0.9.3.13 BETA · ':'0.9.3.13 · '))
 const manifest = JSON.parse(read('manifest.webmanifest'))
 if(preview) manifest.name=manifest.short_name='Kokoaite BETA'
 write('manifest.webmanifest',JSON.stringify(manifest))
-let page=read('index.html').replace(/app\.js\?v=073/g,'app.js?v=09312')
+let page=read('index.html').replace(/app\.js\?v=073/g,'app.js?v=09313')
 if(preview) page=page.replaceAll('Kokoaite','Kokoaite BETA').replace('<body>', '<body><div style="background:#103e31;color:white;text-align:center;padding:5px">BETA · Testiympäristö / Test environment</div>')
 write('index.html',page)
 write('_headers',`/*
@@ -32,4 +36,4 @@ write('_headers',`/*
   Cache-Control: no-cache
   X-Robots-Tag: noindex, nofollow
 `)
-console.log('Kokoaite 0.9.3.12',preview?'preview':'production')
+console.log('Kokoaite 0.9.3.13',preview?'preview':'production')

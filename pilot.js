@@ -1,7 +1,7 @@
 let pilotUser, pilotAdmin=false
 const pilotButton=(a,f,e)=>btn(a,t(f,e),'wide')
 const pilotPrivacy=()=>pilotButton('privacy','Tietosuojaseloste','Privacy notice')
-const pilotLabel='BETA · 0.9.3.12'
+const pilotLabel='BETA · 0.9.3.13'
 function pilotMenu(){
  return uid?pilotButton('account','Oma tili','My account')+pilotButton('feedback','Palaute ja virheilmoitus','Feedback and bugs')+(pilotAdmin?pilotButton('manage','Pilotin hallinta','Pilot admin'):''):''
 }
@@ -103,4 +103,35 @@ function pilotAction(a){
  default:return false
  }
  return true
+}
+
+// Add the newest release first. Dates are local calendar dates in Finland.
+const releaseDays=[
+ ['2026-12-28',[
+  ['0.9.3.13','Näet sovelluksen päivitykset kohdasta Lisää → Muutoshistoria.','Find app updates under More → Release notes.'],
+  ['0.9.3.12','Lukupäiväkirja näyttää lukutilan. Pienemmät tähdet ovat sen vieressä.','The reading journal shows your reading status alongside smaller stars.'],
+  ['0.9.3.11','Voit valita arvosanan suoraan tähdistä. Näet arvon ennen kuin päästät irti.','Tap or drag across the stars to preview a rating before releasing.'],
+  ['0.9.3.10','Voit antaa neljännestähtiä. Kirjakortti näyttää enemmän tietoja ilman muokkaustilaa.','Give quarter stars and see more book details without opening the editor.'],
+  ['0.9.3.9','Goodreads-tuonnin tiedot näkyvät kirjan omissa kentissä. ISBN-tunnuksista poistettiin ylimääräiset merkit.','Goodreads imports now use standard book fields and clean ISBNs.'],
+  ['0.9.3.8','Lisättiin Luettu- ja Lukematon-hyllyt. Voit piilottaa hyllyjä ja tallentaa nimettyjä järjestyksiä koristeineen.','New Read and Unread shelves. Hide shelves and save named layouts including decorations.']
+ ]],
+ ['2026-12-27',[
+  ['0.9.3.7','Lajittele kirjat luku-, hankinta- tai julkaisupäivän mukaan kumpaan tahansa suuntaan.','Sort by completion, acquisition or publication date in either direction.'],
+  ['0.9.3.6','Hae kansia kirjan nimellä ja kirjailijalla kirjakortilta tai puuttuvien kansien listalta.','Search by title and author from a book or the missing covers list.'],
+  ['0.9.3.5','Voit valita useita puuttuvia kansia kerralla ja suodattaa kirjoja julkaisukielen mukaan.','Review missing covers in batches and filter books by publication language.'],
+  ['0.9.3.3','E-kirjat ja äänikirjat saivat omat hyllyt. Kirja voi kuulua useaan hyllyyn. Omistus- ja painostiedot tarkentuivat.','New e-book and audiobook shelves. Add books to multiple shelves and record ownership and edition details.'],
+  ['0.9.3.2','Tuo Goodreads-kirjasto CSV-tiedostosta. Esikatselussa näet mahdolliset kaksoiskappaleet.','Import a Goodreads CSV and preview possible duplicates.'],
+  ['0.9.3.1','Suljettu pilotti alkoi. Lisättiin kutsut, aloitusopastus, tiliasetukset, salasanan palautus ja palaute.','The closed pilot introduced invitations, onboarding, account settings, password recovery and feedback.'],
+  ['0.9.3','Voit ehdottaa painostietoja yhteiseen luetteloon tarkistettavaksi. Sovellus sai uuden Lehto-kuvakkeen.','Submit edition details for review in the shared catalog. The app got a new Lehto icon.'],
+  ['0.9.2','Kirjahaku hyödyntää yhteistä luetteloa ja täydentää hakua muista lähteistä.','Book searches use the shared catalog and fall back to other sources.'],
+  ['0.9.1','Sarjahaku tunnistaa osat aiempaa paremmin ja ehdottaa myös tulevia osia.','Series search better identifies volumes and suggests announced releases.'],
+  ['0.9.0','Lisättiin lukupäiväkirja, lukutavoitteet, lukutilastot ja työkalut puuttuvien kirjojen ja kaksoiskappaleiden etsimiseen.','Added a reading journal, goals, reading stats and tools to find missing books and duplicates.']
+ ]]
+]
+function showReleaseNotes(){
+ const date=new Intl.DateTimeFormat(en?'en-GB':'fi-FI',{day:'numeric',month:en?'long':'numeric',year:'numeric'})
+ modal(t('Muutoshistoria','Release notes'),releaseDays.map(([day,entries])=>
+  '<section class="releaseDay"><h3 style="margin:18px 0 6px">'+date.format(new Date(day+'T12:00:00'))+'</h3>'+
+  entries.map(([version,fi,english])=>'<article style="border-top:1px solid #d9d3c6;padding:12px 0;line-height:1.45"><strong>'+esc(version)+'</strong><p style="margin:4px 0 0">'+esc(t(fi,english))+'</p></article>').join('')+'</section>'
+ ).join('')+btn('backToMore',t('Takaisin Lisää-valikkoon','Back to More'),'wide'))
 }
