@@ -58,6 +58,16 @@ function grIsbn(value){
 function grShelfName(owned){
  return owned?t('Oma kokoelma','My collection'):t('Lukulista','Reading list')
 }
+function grStars(b){
+ if(!b.grId||b.grStarsChecked)return b
+ b={...b,grStarsChecked:true}
+ if(typeof b.review!=='string')return b
+ const match=b.review.trim().match(/^([0-5](?:[.,](?:00?|25|50?|75))?)\s*(?:⭐️?|★|\/\s*5)?$/u)
+ if(!match)return b
+ const n=Number(match[1].replace(',','.')),old=Number(b.rating)||0
+ if(n<=0||n>5||old&&old!==n&&(!Number.isInteger(old)||Math.abs(old-n)>.5))return b
+ return {...b,rating:n,review:''}
+}
 function grNormalize(b){
  if(!b.goodreads)return b
  const {goodreads:g,...book}=b
@@ -123,7 +133,7 @@ function grImport(){
       const owned=+g['Owned Copies']>0
       const tag=owned?'gr-owned':'gr-history'
       if(!set.some(r=>r.id===tag))set.push({id:tag,name:grShelfName(owned)})
-      return grNormalize(grAssign({...b,id:id++,room:tag,goodreads:g,notes:privateNote,color:colors[i%colors.length]},set,$('#grCreate').checked))
+      return grStars(grNormalize(grAssign({...b,id:id++,room:tag,goodreads:g,notes:privateNote,color:colors[i%colors.length]},set,$('#grCreate').checked)))
      })
      button.disabled=$('#grCreate').disabled=file.disabled=scope.disabled=notes.disabled=true
      if(await save([...books,...items],'stats',set))alert(t('Tuotu kirjoja: ','Imported books: ')+items.length)
@@ -172,13 +182,7 @@ function workKey(b){
 }
 function editionInfo(b){
  const others=books.filter(x=>!x.nook&&x.id!==b.id&&workKey(x)===workKey(b))
- const names=rooms.filter(r=>onShelf(b,r.id)).map(roomName)
- return '<p>'+esc([formats()[b.format||'print'],copiesOf(b)?copiesOf(b)+t(' omistettua kappaletta',' owned copies'):t('Ei merkitty omaksi','Not marked owned'),b.language,b.publisher,b.edition==='Taskukirja'?t('Taskukirja','Mass market paperback'):b.edition].filter(Boolean).join(' · '))+'</p>'+
- (b.originalLanguage?'<p>'+t('Alkuperäiskieli','Original language')+' · '+esc(b.originalLanguage)+'</p>':'')+
- (b.originalYear?'<p>'+t('Ensijulkaisu','First published')+' · '+esc(b.originalYear)+'</p>':'')+
- (b.contributors?'<p>'+t('Muut tekijät','Contributors')+' · '+esc(b.contributors)+'</p>':'')+
- '<small>'+esc(names.join(' · '))+'</small>'+
- (others.length?'<details><summary>'+t('Muut mahdolliset painokset','Other possible editions')+' · '+others.length+'</summary>'+others.map(x=>btn('show'+x.id,esc([x.title,formats()[x.format||'print'],x.publisher,x.year,x.isbn].filter(Boolean).join(' · ')),'result')).join('')+'</details>':'')
+ return (others.length?'<details><summary>'+t('Muut mahdolliset painokset','Other possible editions')+' · '+others.length+'</summary>'+others.map(x=>btn('show'+x.id,esc([x.title,formats()[x.format||'print'],x.publisher,x.year,x.isbn].filter(Boolean).join(' · ')),'result')).join('')+'</details>':'')
 }
 function editionFields(b){
  return '<label>'+t('Muoto','Format')+'<select name="format">'+options(formats(),b.format||'print')+'</select></label>'+

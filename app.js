@@ -30,7 +30,7 @@ function unpack(items){
  if(meta)rooms=meta.rooms.map(r=>['gr-owned','gr-history'].includes(r.id)&&/^Goodreads · (Omistetut|Owned|Lukulista|Reading list)$/.test(r.name)?{...r,name:grShelfName(r.id==='gr-owned')}:r)
  room=localStorage['koRoom:'+(uid||'demo')]||''
  if(!Object.hasOwn(smartShelves(),room)&&!rooms.some(r=>r.id===room))room=''
- return items.filter(b=>!b._kokoaite).map(b=>b.goodreads&&!Array.isArray(b.shelfIds)?grAssign(b,rooms):b).map(grNormalize)
+ return items.filter(b=>!b._kokoaite).map(b=>b.goodreads&&!Array.isArray(b.shelfIds)?grAssign(b,rooms):b).map(grNormalize).map(grStars)
 }
 function selectRoom(id){
  room=localStorage['koRoom:'+(uid||'demo')]=id
@@ -236,10 +236,11 @@ function restoreDialog(){
     if(Array.isArray(b.shelfIds))out.shelfIds=b.shelfIds.map(x=>ids.get(x)).filter(Boolean)
     out.sessions=logs(b)
     if(typeof b.grId==='string'&&/^\d+$/.test(b.grId))out.grId=b.grId
+    if(b.grStarsChecked===true)out.grStarsChecked=true
     if(b.spoiler===true)out.spoiler=true
     if(b.isbn10&&grIsbn(b.isbn10))out.isbn10=grIsbn(b.isbn10)
     if(b.shelfPositions&&typeof b.shelfPositions==='object')out.shelfPositions=Object.fromEntries(Object.entries(b.shelfPositions).filter(([,n])=>Number.isSafeInteger(n)))
-    items.push(grNormalize(out))
+    items.push(grStars(grNormalize(out)))
    }
    if(!info.isConnected||!dialog.open)return
    if(confirm(t('Lisätäänkö kohteita ','Add items ')+items.length+t(' ja hyllyjä ',' and shelves ')+set.length+'?')){
@@ -335,25 +336,69 @@ function byline(name){
 function dateText(s){
  return /^\d{4}-\d\d-\d\d$/.test(s)?new Date(s+'T12:00:00').toLocaleDateString(en?'en-GB':'fi-FI'):s
 }
+function starControl(value){
+ const label=n=>n.toLocaleString(en?'en':'fi')+' / 5'
+ const choices=Array.from({length:21},(_,i)=>i/4)
+ if(!choices.includes(value))choices.push(value)
+ return '<div class="rating" style="align-items:center;gap:4px;flex-wrap:wrap" role="group" aria-label="'+t('Oma arvio','My rating')+'">'+
+ [1,2,3,4,5].map(i=>{
+  const fill=Math.max(0,Math.min(1,value-i+1))*100
+  return '<button style="min-width:32px;min-height:44px" aria-label="'+label(i)+'" data-a="rate'+i+'"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="gold'+i+'"><stop offset="'+fill+'%" stop-color="currentColor"/><stop offset="'+fill+'%" stop-opacity="0"/></linearGradient></defs><path d="M12 2 15 9 23 9 17 14 19 22 12 17.5 5 22 7 14 1 9 9 9Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" fill="url(#gold'+i+')"/></svg></button>'
+ }).join('')+'<select id="preciseRating" style="width:auto;font-size:16px;padding:6px" aria-label="'+t('Tähtiarvio neljännestähden välein','Rating in quarter stars')+'">'+choices.sort((a,b)=>a-b).map(n=>'<option value="'+n+'" '+(n===value?'selected':'')+'>'+(n?label(n):t('Ei arviota','Unrated'))+'</option>').join('')+'</select></div>'
+}
+async function setStars(n){
+ const id=active.id,top=dialog.scrollTop
+ const controls=dialog.querySelectorAll('.rating button,.rating select')
+ controls.forEach(x=>x.disabled=true)
+ if(await change({rating:n})){
+  show(books.find(x=>x.id===id));dialog.scrollTop=top
+ }else{
+  controls.forEach(x=>x.disabled=false)
+  if($('#preciseRating'))$('#preciseRating').value=Number(active.rating)||0
+ }
+}
+function bookFacts(b){
+ const history=logs(b),last=history.at(-1)
+ const language=x=>{try{return x&&new Intl.DisplayNames([en?'en':'fi'],{type:'language'}).of(langCode(x))||x}catch{return x}}
+ const fields=[
+ [t('Muoto','Format'),formats()[b.format||'print']],
+ [t('Painos','Edition'),b.edition==='Taskukirja'?t('Taskukirja','Mass market paperback'):b.edition],
+ [t('Kustantaja','Publisher'),b.publisher],
+ [t('Julkaistu','Published'),dateText(b.published)||b.year],
+ [t('Ensijulkaisu','First published'),b.originalYear],
+ [t('Kieli','Language'),language(b.language)],
+ [t('Alkuperäiskieli','Original language'),language(b.originalLanguage)],
+ [t('Muut tekijät','Contributors'),b.contributors],
+ ['ISBN',b.isbn],['ISBN-10',b.isbn10&&isbnKey(b.isbn10)===isbnKey(b.isbn)?b.isbn10:''],
+ [t('Teostunniste','Work ID'),b.work],
+ [t('Mitat','Dimensions'),!['audio','ebook'].includes(b.format)&&b.w&&b.h&&b.d?[b.w,b.h,b.d].join(' × ')+' mm':''],
+ [t('Omistus','Ownership'),copiesOf(b)?copiesOf(b)+t(' kpl',' copies'):t('Ei merkitty omaksi','Not marked owned')],
+ [t('Hyllyt','Shelves'),rooms.filter(r=>onShelf(b,r.id)).map(roomName).join(' · ')],
+ [t('Hankittu','Acquired'),dateText(b.acquired)],[t('Lisätty','Added'),dateText(b.added)],
+ [t('Lainassa','On loan'),b.loan],[t('Aloitettu','Started'),dateText(b.read?last?.start:b.started)],
+ [t('Viimeksi luettu','Last read'),dateText(last?.end)],[t('Lukukerrat','Read count'),history.length]]
+ return '<dl style="grid-template-columns:minmax(0,40%) minmax(0,1fr);overflow-wrap:anywhere">'+fields.filter(x=>x[1]).map(([k,v])=>'<dt>'+k+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl>'
+}
 function show(b,details=false){
  if(!details&&b.nook&&[0,1,2].includes(b.scene)&&typeof openWorld==="function"){active=b;return openWorld(b)}
  active=b
  const bits=[b.year,b.genre,b.pages&&b.pages+t(' s.',' pp.'),b.binding==='hard'?t('Kovakantinen','Hardcover'):b.binding==='soft'?t('Pehmeäkantinen','Paperback'):'']
- const facts=[['ISBN',b.isbn],[t('Julkaistu','Published'),dateText(b.published)],...(['audio','ebook'].includes(b.format)?[]:[[t('Mitat','Dimensions'),[b.w,b.h,b.d].join(' × ')+' mm']]),[t('Hankittu','Acquired'),dateText(b.acquired)],[t('Lisätty','Added'),dateText(b.added)],[t('Lainassa','On loan'),b.loan]]
  const rating=Number(b.rating)||0
  modal(b.nook?'Book Nook':b.title,'<div class="hero">'+book(b,Math.min(1.25,200/b.w,245/b.h),false)+'</div>'+
  (b.nook?'':'<div class="details"><h2>'+esc(byline(b.author))+'</h2><strong>'+esc([seriesLabel(b).series,seriesLabel(b).part&&t('Osa ','Part ')+seriesLabel(b).part].filter(Boolean).join(' · '))+'</strong><div class="tags">'+bits.filter(Boolean).map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>'+
  '<div class="row">'+btn('read',b.read?t('✓ Luettu · Muokkaa','✓ Read · Edit'):t('Merkitse luetuksi','Mark read'),b.read?'on':'')+
- '<div class="rating" role="group" aria-label="'+t('Oma arvio','My rating')+'">'+[1,2,3,4,5].map(i=>'<button aria-label="'+i+'/5" aria-pressed="'+(rating===i)+'" data-a="rate'+i+'">'+(i<=rating?'★':'☆')+'</button>').join('')+'</div></div>'+
- (uid?btn('suggestCatalog',t('Ehdota luetteloon','Suggest details'),'wide'):'')+
+ starControl(rating)+'</div>'+
  btn('journal',t('Lukupäiväkirja','Reading journal')+' · '+progressOf(b),'wide')+
- (needsCover(b)?btn('cvSingle',t('Hae kansi käsin','Search for a cover'),'wide'):'')+editionInfo(b)+(rating%1?'<p>'+rating+' / 5</p>':'')+
- (b.review?'<details><summary>'+(b.spoiler?t('Juonipaljastus','Spoiler'):t('Oma arvio','Review'))+'</summary><p style="white-space:pre-wrap">'+esc(b.review)+'</p></details>':'')+
  '<div class="tools">'+btn('edit',t('Muokkaa','Edit'))+(b.wish?btn('own',t('Siirrä hyllyyn','Move to shelf')):(!copiesOf(b)&&!b.loan?btn('own',t('Merkitse omaksi','Mark owned')):btn('loan',b.loan?t('Palauta','Return'):t('Lainaa','Lend'))))+btn('enrich',t('Täydennä','Compare'),'primary')+'</div>'+
- (b.description?'<details><summary>'+t('Kirjan kuvaus','Description')+'</summary><p>'+esc(b.description)+'</p></details>':'')+
- '<dl>'+facts.filter(x=>x[1]).map(([k,v])=>'<dt>'+k+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl></div>')+
+ bookFacts(b)+
+ (b.description?'<p style="white-space:pre-wrap;overflow-wrap:anywhere"><strong>'+t('Kuvaus','Description')+'</strong><br>'+esc(b.description)+'</p>':'')+
+ (b.review?'<details '+(b.spoiler?'':'open')+'><summary>'+(b.spoiler?t('Juonipaljastus','Spoiler'):t('Sanallinen arvio','Written review'))+'</summary><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(b.review)+'</p></details>':'')+
+ editionInfo(b)+
+ (uid?btn('suggestCatalog',t('Ehdota luetteloon','Suggest details'),'wide'):'')+
+ (needsCover(b)?btn('cvSingle',t('Hae kansi käsin','Search for a cover'),'wide'):'')+'</div>')+
  (rooms.length>1?btn('transfer',t('Hylly · ','Shelf · ')+esc(roomName(rooms.find(r=>r.id===roomOf(b))||rooms[0])),'wide'):'')+
  '<small>'+t('Oma järjestys','Custom order')+'</small><div class="row">'+btn('left','← '+t('Siirrä','Move'))+btn('right',t('Siirrä','Move')+' →')+btn('remove',t('Poista','Delete'),'danger')+'</div>')
+ if(!b.nook)$('#preciseRating').onchange=e=>setStars(Number(e.target.value))
 }
 const onlineCover=s=>/^https:\/\/(otava\.kauppakv\.fi|books\.google\.com|covers\.openlibrary\.org|api\.finna\.fi)\//.test(s)
 // Detect long, nearly parallel edges on a small copy. Work in normalized coordinates.
@@ -1099,10 +1144,8 @@ document.addEventListener('click',e=>{
  if(a.startsWith('filter-')){readFilter=a.slice(7);if(!readFilter)languageFilter='';dialog.close();draw();return}
  if(['home','wish','loans','stats'].includes(a)){dialog.close();searchOpen=false;languageFilter=readFilter='';page=a;term='';draw();scrollTo(0,0);return}
  if(a.startsWith('rate')){
-  const n=Number(a.slice(4)),id=active.id
-  dialog.querySelectorAll('.rating button').forEach(x=>x.disabled=true)
-  change({rating:active.rating===n?0:n}).then(ok=>{if(ok)show(books.find(x=>x.id===id));else dialog.querySelectorAll('.rating button').forEach(x=>x.disabled=false)})
-  return
+  const n=Number(a.slice(4))
+  return setStars(Number(active.rating)===n?0:n)
  }
  if(a==='visibleShelves')return shelfSettings()
  if(a==='layouts')return layouts()
@@ -1215,7 +1258,7 @@ init().catch(err=>{
  stage==='SDK'?t('Supabase-kirjasto ei latautunut.','Supabase library failed to load.'):
  stage==='AUTH'?t('Istunnon tarkistus epäonnistui.','Session check failed.'):
  t('Hyllyn avaaminen epäonnistui. Jos virhe toistuu, ilmoita alla oleva koodi.','Could not open shelf. If this persists, report the code below.')
- main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.9.3.9 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
+ main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.9.3.10 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
  $('#retry').onclick=()=>location.reload()
 })
 async function exportShelf(){
@@ -1224,7 +1267,7 @@ async function exportShelf(){
  const art=await (await fetch('art.webp')).blob()
  const data=await new Promise((ok,no)=>{let r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(art)})
  const css=Array.from(document.styleSheets[0].cssRules,r=>r.cssText).join('\n')
- let clean=manualList(books,'').filter(b=>!b.wish).map(({goodreads,grId,shelfPositions,spoiler,review,notes,work,shelfIds,loan,acquired,coverUrl,coverPath,backPath,...b})=>b)
+ let clean=manualList(books,'').filter(b=>!b.wish).map(({goodreads,grId,grStarsChecked,shelfPositions,spoiler,review,notes,work,shelfIds,loan,acquired,coverUrl,coverPath,backPath,...b})=>b)
  let html='<!doctype html><html lang="'+document.documentElement.lang+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kokoaite</title><style>'+css+skin.textContent+'.book{cursor:default}</style><body class="library"><main><div class="pad"><div class="mast"><h1>Kokoaite</h1></div><input type="search" id="search" placeholder="'+t('Hae','Search')+'"><button class="wide" id="toggle">'+t('Kannet / Selkämykset','Covers / Spines')+'</button></div><div id="rack"></div></main><script>const books='+JSON.stringify(clean).replaceAll('<','\\u003c')+',en='+en+',page="home",room="",nookSheet="'+nookSheet+'",btn=()=>"",sort='+JSON.stringify(sort).replaceAll('<','\\u003c')+',art='+JSON.stringify(data)+',esc='+esc.toString()+',t='+t.toString()+', $=q=>document.querySelector(q);let spine='+spine+',term="";'+book.toString().replace('url(art.webp)',"url('+art+')")+';'+racks.toString()+';document.getElementById("search").oninput=e=>{term=e.target.value;racks()};document.getElementById("toggle").onclick=()=>{spine=!spine;racks()};window.onresize=racks;racks()</script></html>'
  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download='Kokoaite.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
  }catch{alert(t('Vienti epäonnistui','Export failed'))}
@@ -1381,7 +1424,7 @@ function journal(b,restart=false){
  field('started',t('Aloitettu','Started'),start,'date','max="'+today()+'"')+
  field('ended',t('Luettu loppuun','Finished'),last?.end||'','date','max="'+today()+'"')+
  field('position',t('Sivu','Page')+(+b.pages>0?' / '+Number(b.pages):''),restart?0:b.position||0,'number','min="0" '+max)+
- '<label>'+t('Oma arvio','Review')+'<textarea name="review">'+esc(b.review)+'</textarea></label>'+
+ '<label>'+t('Sanallinen arvio','Written review')+'<textarea name="review">'+esc(b.review)+'</textarea></label>'+
  '<label>'+t('Muistiinpanot','Notes')+'<textarea name="notes">'+esc(b.notes)+'</textarea></label>'+
  btn('saveLog',t('Tallenna','Save'),'wide primary')+'</form>'+
  (current?btn('again',t('Aloita uudelleenluku','Start rereading'),'wide'):'')+
