@@ -170,7 +170,7 @@ function grNames(g){
 }
 function grMetadata(g){
  const binding=g.Binding||''
- return {copies:/^\d+$/.test(g['Owned Copies'])?Number(g['Owned Copies']):0,
+ return {acquisition:grNames(g).some(x=>/^(kirjasto|kirjastolaina|library-loan)$/i.test(x))?'library':'',copies:/^\d+$/.test(g['Owned Copies'])?Number(g['Owned Copies']):0,
  format:/audio|audible/i.test(binding)?'audio':/kindle|e-?book|epub|digital|nook/i.test(binding)?'ebook':/hardcover|paperback|board book|cloth/i.test(binding)?'print':'unknown',
  publisher:(g.Publisher||'').trim(),originalYear:g['Original Publication Year']||'',originalLanguage:g['Original Language']||'',language:g.Language||g['Language Code']||'',
  contributors:g['Additional Authors']||'',edition:binding,work:g['Work Id']?'GR '+g['Work Id']:''}

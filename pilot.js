@@ -1,7 +1,7 @@
 let pilotUser, pilotAdmin=false
 const pilotButton=(a,f,e)=>btn(a,t(f,e),'wide')
 const pilotPrivacy=()=>pilotButton('privacy','Tietosuojaseloste','Privacy notice')
-const pilotLabel='BETA · 0.9.8.4'
+const pilotLabel='BETA · 0.9.8.5'
 function pilotMenu(){
  return uid?pilotButton('myPhotos','Omat jaetut kuvat','My shared photos')+pilotButton('account','Oma tili','My account')+pilotButton('feedback','Palaute ja virheilmoitus','Feedback and bugs')+(pilotAdmin?pilotButton('manage','Pilotin hallinta','Pilot admin'):''):''
 }
@@ -110,6 +110,7 @@ function pilotAction(a){
 // Add the newest release first. Dates are local calendar dates in Finland.
 const releaseDays=[
  ['2026-12-28',[
+  ['0.9.8.5','Lisää useita kirjoja hyllyyn, valitse vuositilastot ja vertaile hintoja. Takaisin-painike, kuvan tekstintunnistus ja kansihaku paranivat.','Add books to shelves in bulk, choose annual stats and compare prices. Improved back navigation, text recognition and cover search.'],
   ['0.9.8.4','Valitse ohje lyhyestä otsikosta. Valikkopolku ja työvaiheet näkyvät sen alla.','Choose a short topic title to see the menu path and steps.'],
   ['0.9.8.3','Lue takakannen kuvaus kameralla tai kuvasta ja tarkista teksti ennen tallennusta.','Scan the back-cover description or choose a photo and review the text before saving.'],
   ['0.9.8.2','Ohjeissa on nyt pikaopas, aihealueet ja suurennettavat kuvat.','Help now includes a quick start, categories and expandable screenshots.'],
@@ -289,6 +290,10 @@ async function communityPhotos(book=null,side='cover',offset=0){
 
 // Topic key, paths, short instructions and related topic keys.
 const guide98 = `
+pick|+ → Lisää omasta kirjastosta|+ → Add from library|Valitse kohdehylly. ~ Rajaa lähdehyllyllä tai haulla. Valitse kirjoja tai kaikki näkyvät. Valinnat säilyvät haun vaihtuessa. ~ Lisää valitut. Päähylly ja lukuhistoria säilyvät.|Choose a destination. ~ Filter by shelf or query and tick books or all visible. Selections persist across searches. ~ Add selected. The primary shelf and reading history stay unchanged.|rooms layout
+nav|Ikkunan yläreuna → Takaisin|Top of dialog → Back|Palaa edelliseen näkymään nuolesta tai selaimen takaisin-toiminnolla. X sulkee ikkunaketjun.|Use Back or your browser to return. X closes stacked dialogs.|book shelf
+dashboard|Koti → Muokkaa kotisivua|Home → Customise Home|Valitse vuosi ja näkyvät tilastot. Muuta järjestystä nuolilla. ~ Sivut lasketaan päivätyistä lukukerroista ilman äänikirjoja. Useat genret jakavat yhden lukukerran. Säästöön lasketaan kirjastokirjan vertailuhinta kerran vuodessa. Murtoluku kertoo tietojen kattavuuden. Kokoelman arvo on nykyhetken arvio.|Choose a year and visible stats. Reorder with arrows. ~ Dated reads count pages except audio. Genres split credit. Each library book counts once per year for savings. Fractions show coverage. Collection value is current.|prices journal
+prices|Kirja → Muokkaa → Hankintatapa · Lisää → Hintahaku|Book → Edit → Acquisition · More → Price lookup|Merkitse kirjastolaina ja anna vertailuhinta tai käytä kirjakortin Hae hinta -painiketta. ~ Valitse massahaussa kirjat ja hyväksy hinnat erikseen. Hakupalvelut saavat ISBN:n. Käsin annettu hinta säilyy. Hankintahinta on todellinen maksu.|Mark library loans and enter a comparison price or use Find price on the book card. ~ Select books for bulk lookup and approve prices individually. Providers receive ISBNs. Manual prices are preserved. Paid is the actual cost.|dashboard book
 start|Näin pääset alkuun|Getting started|Avaa kutsulinkki ja aseta salasana. ~ Lisää ensimmäinen kirja alareunan + -painikkeesta tai tuo Goodreads-kokoelma. ~ Avaa Hyllyt ja napauta kirjaa. Merkitse eteneminen lukupäiväkirjaan. ~ Katso edistyminen Koti-välilehdeltä. Kolmen pisteen Lisää-valikosta löydät työkalut ja ohjeet.|Open the invitation and set your password. ~ Tap + at the bottom to add a book or import Goodreads. ~ Open Shelves, tap a book and record progress in the reading journal. ~ Check Home for progress. The three-dot More menu contains tools and help.|add import journal stats account
 look|Lisää → Omat hyllyt → Valaistus ja köynnös|More → My shelves → Lighting and vine|Valitse hylly ja nimeä se. Vaihda valaistusta ja köynnöksen paikkaa. Paina Tallenna. Hyllyn poistaminen siirtää sisällön ensimmäiseen hyllyyn.|Select and name the shelf. Choose lighting and vine position, then save. Removing a shelf moves its contents to the first shelf.|rooms layout
 move|Kirja → Hylly / Oma järjestys|Book → Shelf / Custom order|Kun hyllyjä on useita, vaihda hyllyä Hylly-painikkeesta. Siirrä kirjaa yksi paikka kerrallaan nuolilla.|With multiple shelves, use Shelf to move the book. Move one position at a time with the arrows.|layout rooms
@@ -318,7 +323,7 @@ scan|+ → Skannaa viivakoodi|+ → Scan barcode|Paina alareunan + ja valitse Sk
 batch|Lisää → Sarjaskannaus|More → Batch scan|Skannaa usean kirjan viivakoodit peräkkäin ja tarkista lista.|Scan several barcodes in sequence and review the list.|scan duplicates
 shop|+ → Kirjakauppatila|+ → Bookshop|Tarkista ennen ostoa, onko kirja jo kokoelmassasi.|Check your collection before buying.|wish
 book|Hyllyt → Kirja → Muokkaa|Shelves → Book → Edit|Katso tiedot kirjakortilta. Muokkaa tietoja, valitse yksi tai useita hyllyjä ja tallenna.|Read the book card, then edit details, choose one or more shelves and save.|description format size location tags
-description|Kirja → Muokkaa → Kuvaus → Lue kuvaus kuvasta|Book → Edit → Description → Read description from photo|Paina Ota kuva tai Valitse kuva. Rajaa takakannen teksti kuvaan suoraan ja hyvässä valossa. ~ Tekstintunnistus (OCR) lukee suomea ja englantia laitteellasi. Tarkista rivinvaihdot ja tavutus. ~ Valitse Käytä tekstiä. Jos kuvaus on jo olemassa, korvaa se tai lisää teksti loppuun. Tallenna lopuksi kirja.|Take a photo or choose one. Frame the back-cover text upright in good light. ~ On-device OCR reads Finnish and English. Check line breaks and hyphenation. ~ Use the text, replace the existing description or append to it. Save the book.|book compare crop
+description|Kirja → Muokkaa → Kuvaus → Lue kuvaus kuvasta|Book → Edit → Description → Read description from photo|Paina Ota kuva tai Valitse kuva. Rajaa takakannen teksti kuvaan suoraan ja hyvässä valossa. ~ Tekstintunnistus (OCR) lukee suomea ja englantia laitteellasi. Jos tulos on huono, avaa Rajaa teksti uudelleen ja vedä rajaus tekstin ympärille. Tarkista tavutus. ~ Valitse Käytä tekstiä. Jos kuvaus on jo olemassa, korvaa se tai lisää teksti loppuun. Tallenna lopuksi kirja.|Take a photo or choose one. Frame the back-cover text upright in good light. ~ On-device OCR reads Finnish and English. Use Crop text again and drag around the text if needed. Check hyphenation. ~ Use the text, replace the existing description or append to it. Save the book.|book compare crop
 format|Kirja → Muokkaa → Muoto / Omistus|Book → Edit → Format / Ownership|Merkitse painettu, e- tai äänikirja sekä omistus, esimerkiksi lainattu tai aiemmin omistettu.|Set print, e-book or audio and ownership such as borrowed or previously owned.|shelf loans
 edition|Kirja → Muokkaa → Yhdistä saman teoksen painokseen|Book → Edit → Link to another edition|Valitse saman teoksen toinen painos. Painoksilla säilyvät omat tiedot.|Select another edition of the same work. Each retains its details.|duplicates
 size|Kirja → Muokkaa → Mitat|Book → Edit → Dimensions|Anna leveys, korkeus ja paksuus millimetreinä. Oma mittaus korvaa arvion.|Enter width, height and thickness in mm to replace estimates.|isbn
@@ -333,11 +338,11 @@ compare|Kirja → Täydennä|Book → Compare|Vertaa löytyneitä tietoja kirjan
 isbn|Lisää → Täydennä ISBN-tiedot|More → Fill edition details|Valitse hylly ja paina Hae. Tarkista lähteet ja mitat. Ruksi ehdotukset tai Valitse kaikki ja paina Tallenna valitut.|Choose a shelf and search by ISBN. Check sources and dimensions. Tick suggestions or select all and save selected.|size compare updates
 updates|Lisää → Painospäivitykset|More → Edition updates|Tarkista saman ISBN:n uudet tiedot ja valitse hyväksyttävät muutokset.|Review new details for the same ISBN and choose changes to accept.|isbn
 missing|Lisää → Täydennä kokoelmaa|More → Complete details|Etsi puutteellisia tietoja ja avaa korjattava kirja.|Find incomplete records and open a book to correct it.|covers compare
-covers|Lisää → Täydennä kokoelmaa → Hae puuttuvat kannet|More → Complete details → Find missing covers|Vertaa kansikuvia rinnakkain, napauta sopivia ja paina Tallenna valitut. Hae käsin avaa oman haun.|Compare covers side by side, tap matches and save selected. Use manual search for more options.|cover photos
+covers|Lisää → Täydennä kokoelmaa → Hae puuttuvat kannet|More → Complete details → Find missing covers|Vertaa kansikuvia rinnakkain, napauta sopivia ja paina Tallenna valitut. Hae käsin avaa oman haun. Häiriötilanteessa näet lähteen ja virheen.|Compare covers side by side, tap matches and save selected. Try manual search. Errors identify the affected provider.|cover photos
 cover|Kirja → Hae kansi käsin|Book → Search for a cover|Jos kansi puuttuu, kokeile nimeä ja tekijää. Voit myös lisätä oman kuvan muokkaustilassa.|For a missing cover, try title and author. You can also add your own photo in Edit.|crop covers photos
 photos|Kirja → Yhteisön kuvat|Book → Community photos|Valitse kansi tai selkämys. Käytä sopivaa kuvaa, peukuta tai ilmoita ongelmasta. Jaa oma kuvasi vain suostumuksella samalle ISBN:lle.|Choose cover or spine. Use a photo, vote or report a problem. Sharing your own photo for the same ISBN requires consent.|shared cover
 shared|Lisää → Omat jaetut kuvat|More → My shared photos|Valitse Lopeta jakaminen. Jo tallennetut kopiot säilyvät muilla.|Stop sharing a photo. Copies already saved by others remain.|photos
-catalog|Kirja → Ehdota luetteloon|Book → Suggest details|Lähetä painostiedot tarkistukseen. Seuraa kohdasta Lisää → Omat ehdotukset. Lisää → Tarkista yhteinen luettelo hakee täydennyksiä.|Submit edition details for review. Track under More → My proposals. Use More → Check shared catalog for updates.|updates
+catalog|Kirja → Ehdota tietoja|Book → Suggest details|Lähetä painostiedot tarkistukseen. Seuraa kohdasta Lisää → Omat ehdotukset. Lisää → Tarkista yhteinen luettelo hakee täydennyksiä.|Submit edition details for review. Track under More → My proposals. Use More → Check shared catalog for updates.|updates
 duplicates|Lisää → Sama ISBN|More → Same ISBN|Vertaa saman tunnuksen kirjoja. Tarkista kappaleet ennen poistamista.|Compare matching ISBNs. Check copies before deleting.|edition trash
 location|Kirja → Muokkaa → Fyysinen sijainti|Book → Edit → Physical location|Kirjaa huone, kirjahylly ja hyllytaso.|Enter room, bookcase and shelf level.|inventory
 inventory|Lisää → Inventointi|More → Inventory|Valitse hylly ja aloita tarkistus. Mukana ovat omat painetut kirjat ja kirjat ilman muototietoa. ~ Skannaa viivakoodi, kirjoita ISBN tai kuittaa listasta. Tarkista lainat erikseen. ~ Keskeytä ja jatka samassa selaimessa tai tarkista raportti.|Select a shelf and start. Owned print books and books without a format are included. ~ Scan a barcode, type an ISBN or tick the list. Check loans separately. ~ Pause and resume in the same browser or review the report.|photo extra location report
@@ -356,13 +361,13 @@ feedback|Lisää → Palaute ja virheilmoitus|More → Feedback and bugs|Kerro m
 admin|Lisää → Pilotin hallinta|More → Pilot admin|Vain ylläpidolle. Salli tilin luonti 24 tunniksi. Lähetä kutsu erikseen Supabasen Users-näkymästä. Tarkista myös ehdotukset ja kuvailmoitukset.|Admins only. Allow account creation for 24 hours. Send the invitation separately from Supabase Users. Review proposals and photo reports.|catalog photos
 `.trim().split('\n').map(line=>line.split('|'))
 const paths98={
- '8.4':'help','8.3':'description','8.2':'start help','8.1':'help notes','8':'inventory photo location report','7.2':'series','7.1':'isbn size','7':'add isbn size updates clear',
+ '8.5':'pick dashboard prices nav description covers catalog','8.4':'help','8.3':'description','8.2':'start help','8.1':'help notes','8':'inventory photo location report','7.2':'series','7.1':'isbn size','7':'add isbn size updates clear',
  '6':'format edition journal','5.3':'covers','5.2':'tags','5.1':'import tags','5':'photos tags','4':'photos shared',
  '3.13':'notes','3.12':'journal stars','3.11':'stars','3.10':'stars book','3.9':'import book','3.8':'shelf rooms layout',
  '3.7':'sort','3.6':'cover covers','3.5':'covers filter','3.3':'format shelf book','3.2':'import',
  '3.1':'account password feedback admin','3':'catalog','2':'add','1':'finna','0':'journal goal stats missing duplicates'
 }
-const guideTitles={"start": ["Näin pääset alkuun", "Getting started"],
+const guideTitles={pick:['Omasta kirjastosta','From your library'],dashboard:['Kotisivun vuositilastot','Annual Home stats'],prices:['Hankintatapa ja hinnat','Acquisition and prices'],nav:['Edelliseen näkymään','Going back'],"start": ["Näin pääset alkuun", "Getting started"],
 "help": ["Ohjeiden käyttö", "Using help"],
 "notes": ["Muutoshistoria", "Release notes"],
 "scan": ["Viivakoodilla", "By barcode"],
@@ -428,11 +433,11 @@ const guideTitles={"start": ["Näin pääset alkuun", "Getting started"],
 "feedback": ["Palaute ja virheilmoitukset", "Feedback and bug reports"],
 "admin": ["Pilotin hallinta", "Pilot administration"]}
 const sections982=[
- ['Alkuun','First steps','start help notes'],
- ['Kirjojen lisääminen','Adding books','scan manual add title batch shop import duplicates'],
+ ['Alkuun','First steps','start nav help notes'],
+ ['Kirjojen lisääminen','Adding books','scan manual add title pick batch shop import duplicates'],
  ['Hyllyt ja koristeet','Shelves and decorations','shelf rooms look view filter sort layout move nook world'],
- ['Kirjan tiedot','Book details','book description format owned edition size location tags loans wish series finna'],
- ['Lukeminen','Reading','journal again stars goal stats authors'],
+ ['Kirjan tiedot','Book details','book description prices format owned edition size location tags loans wish series finna'],
+ ['Lukeminen','Reading','journal again stars goal stats dashboard authors'],
  ['Tietojen täydentäminen','Completing details','compare isbn updates missing catalog'],
  ['Kuvat','Images','covers cover crop photos shared storage'],
  ['Inventointi','Inventory','inventory photo extra report'],
@@ -440,6 +445,7 @@ const sections982=[
  ['Tili ja tuki','Account and support','account password privacy language feedback admin']
 ]
 const pictures982={
+ pick:['Valitse kirjoja','Select books'],prices:['Valitse kirjoja','Select books'],dashboard:['Tallenna','Save'],
  description:['Ota kuva','Take photo'],
  scan:['Skannaa viivakoodi','Scan barcode'],layout:['Siirrä','Arrange'],inventory:['Skannaa','Scan'],
  crop:['Käytä rajausta','Apply crop'],import:['Valitse CSV-tiedosto','Choose CSV file'],look:['Valaistus','Lighting']

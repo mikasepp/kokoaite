@@ -177,7 +177,7 @@ async function invReadPhoto(file,live,paragraph=false){
  let worker
  try{
   worker=await Tesseract.createWorker('fin+eng',1,{corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1'})
-  await worker.setParameters({tessedit_pageseg_mode:paragraph?'6':'11'})
+  await worker.setParameters({tessedit_pageseg_mode:paragraph==='crop'?'6':'11'})
   const canvas=document.createElement('canvas'),scale=Math.min(1,2200/Math.max(image.width,image.height))
   const w=Math.max(1,Math.round(image.width*scale)),h=Math.max(1,Math.round(image.height*scale))
   let text=''
@@ -187,7 +187,12 @@ async function invReadPhoto(file,live,paragraph=false){
    const ctx=canvas.getContext('2d')
    ctx.translate(canvas.width/2,canvas.height/2);ctx.rotate(angle*Math.PI/2)
    ctx.drawImage(image,-w/2,-h/2,w,h)
-   text+=' '+(await worker.recognize(canvas)).data.text
+   const data=(await worker.recognize(canvas)).data
+   if(paragraph){
+    const lines=data.lines.filter(l=>l.confidence>=(paragraph==='crop'?35:62)&&/\p{L}{3}/u.test(l.text)&&!/^\s*(ISBN|www\.|https?:)/i.test(l.text))
+    return lines.map(l=>l.text.trim()).join(' ')
+   }
+   text+=' '+data.text
   }
   return text
  }finally{image.close();await worker?.terminate()}
