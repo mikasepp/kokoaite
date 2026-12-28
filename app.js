@@ -336,26 +336,62 @@ function byline(name){
 function dateText(s){
  return /^\d{4}-\d\d-\d\d$/.test(s)?new Date(s+'T12:00:00').toLocaleDateString(en?'en-GB':'fi-FI'):s
 }
-function starControl(value){
- const label=n=>n.toLocaleString(en?'en':'fi')+' / 5'
- const choices=Array.from({length:21},(_,i)=>i/4)
- if(!choices.includes(value))choices.push(value)
- return '<div class="rating" style="align-items:center;gap:4px;flex-wrap:wrap" role="group" aria-label="'+t('Oma arvio','My rating')+'">'+
- [1,2,3,4,5].map(i=>{
-  const fill=Math.max(0,Math.min(1,value-i+1))*100
-  return '<button style="min-width:32px;min-height:44px" aria-label="'+label(i)+'" data-a="rate'+i+'"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="gold'+i+'"><stop offset="'+fill+'%" stop-color="currentColor"/><stop offset="'+fill+'%" stop-opacity="0"/></linearGradient></defs><path d="M12 2 15 9 23 9 17 14 19 22 12 17.5 5 22 7 14 1 9 9 9Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" fill="url(#gold'+i+')"/></svg></button>'
- }).join('')+'<select id="preciseRating" style="width:auto;font-size:16px;padding:6px" aria-label="'+t('Tähtiarvio neljännestähden välein','Rating in quarter stars')+'">'+choices.sort((a,b)=>a-b).map(n=>'<option value="'+n+'" '+(n===value?'selected':'')+'>'+(n?label(n):t('Ei arviota','Unrated'))+'</option>').join('')+'</select></div>'
+function starControl(){
+ return '<div class="rating" role="slider" tabindex="0" aria-label="'+t('Tähtiarvio','Star rating')+'" aria-valuemin="0" aria-valuemax="5" style="position:relative;width:min(100%,290px);margin:4px auto;align-items:center;height:54px;color:#a47722;cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none">'+
+ Array.from({length:5},()=>'<svg aria-hidden="true" style="width:20%;height:42px;pointer-events:none" viewBox="0 0 24 24"><svg width="0" height="24" overflow="hidden"><path d="M12 2 15 9 23 9 17 14 19 22 12 17.5 5 22 7 14 1 9 9 9Z" fill="currentColor"/></svg><path d="M12 2 15 9 23 9 17 14 19 22 12 17.5 5 22 7 14 1 9 9 9Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" fill="none"/></svg>').join('')+
+ '<span hidden style="position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% + 24px);z-index:5;pointer-events:none;white-space:nowrap;border-radius:20px;background:#103e31;color:white;font-size:19px;font-weight:700;padding:8px 18px;box-shadow:0 3px 14px #0003"></span></div>'
 }
-async function setStars(n){
- const id=active.id,top=dialog.scrollTop
- const controls=dialog.querySelectorAll('.rating button,.rating select')
- controls.forEach(x=>x.disabled=true)
- if(await change({rating:n})){
-  show(books.find(x=>x.id===id));dialog.scrollTop=top
- }else{
-  controls.forEach(x=>x.disabled=false)
-  if($('#preciseRating'))$('#preciseRating').value=Number(active.rating)||0
+function bindStars(value){
+ const el=dialog.querySelector('.rating'),tip=el.querySelector('span'),stars=el.querySelectorAll('svg svg')
+ let pointer=null,busy=false
+ function paint(n,preview=false){
+  stars.forEach((s,i)=>s.setAttribute('width',24*Math.max(0,Math.min(1,n-i))))
+  tip.textContent=n?n.toLocaleString(en?'en':'fi')+' / 5':t('Ei arviota','Unrated')
+  tip.hidden=!preview
+  el.setAttribute('aria-valuenow',n)
+  el.setAttribute('aria-valuetext',tip.textContent)
  }
+ function pick(e){
+  const box=el.getBoundingClientRect()
+  if(e.clientX<box.left-8)return 0
+  return Math.min(20,Math.max(1,Math.ceil((e.clientX-box.left)*20/box.width)))/4
+ }
+ async function commit(n,key=false){
+  paint(n,key)
+  if(n===value)return
+  busy=true
+  const top=dialog.scrollTop,id=active.id
+  if(await change({rating:n})){
+   show(books.find(x=>x.id===id));dialog.scrollTop=top
+   if(key){
+    const slider=dialog.querySelector('.rating')
+    slider.focus({preventScroll:true});slider.querySelector('span').hidden=false
+   }
+  }else{busy=false;paint(value)}
+ }
+ function cancel(){pointer=null;paint(value)}
+ el.onpointerdown=e=>{
+  if(busy||!e.isPrimary||e.button!==0)return
+  pointer=e.pointerId;el.setPointerCapture(pointer);paint(pick(e),true)
+ }
+ el.onpointermove=e=>{
+  if(!busy&&(pointer===e.pointerId||pointer===null&&e.pointerType==='mouse'&&!e.buttons))paint(pick(e),true)
+ }
+ el.onpointerleave=()=>{if(pointer===null&&!busy)paint(value)}
+ el.onpointercancel=el.onlostpointercapture=e=>{if(pointer===e.pointerId)cancel()}
+ el.onpointerup=e=>{
+  if(pointer!==e.pointerId)return
+  pointer=null;commit(pick(e))
+ }
+ el.onblur=()=>{if(!busy)cancel()}
+ el.onkeydown=e=>{
+  if(e.key==='Escape'&&pointer!==null){e.preventDefault();cancel();return}
+  const next={Home:0,End:5,ArrowLeft:value-.25,ArrowDown:value-.25,ArrowRight:value+.25,ArrowUp:value+.25}[e.key]
+  if(next===undefined)return
+  e.preventDefault()
+  if(!busy&&pointer===null)commit(Math.min(5,Math.max(0,next)),true)
+ }
+ paint(value)
 }
 function bookFacts(b){
  const history=logs(b),last=history.at(-1)
@@ -387,7 +423,7 @@ function show(b,details=false){
  modal(b.nook?'Book Nook':b.title,'<div class="hero">'+book(b,Math.min(1.25,200/b.w,245/b.h),false)+'</div>'+
  (b.nook?'':'<div class="details"><h2>'+esc(byline(b.author))+'</h2><strong>'+esc([seriesLabel(b).series,seriesLabel(b).part&&t('Osa ','Part ')+seriesLabel(b).part].filter(Boolean).join(' · '))+'</strong><div class="tags">'+bits.filter(Boolean).map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>'+
  '<div class="row">'+btn('read',b.read?t('✓ Luettu · Muokkaa','✓ Read · Edit'):t('Merkitse luetuksi','Mark read'),b.read?'on':'')+
- starControl(rating)+'</div>'+
+ '</div>'+starControl()+
  btn('journal',t('Lukupäiväkirja','Reading journal')+' · '+progressOf(b),'wide')+
  '<div class="tools">'+btn('edit',t('Muokkaa','Edit'))+(b.wish?btn('own',t('Siirrä hyllyyn','Move to shelf')):(!copiesOf(b)&&!b.loan?btn('own',t('Merkitse omaksi','Mark owned')):btn('loan',b.loan?t('Palauta','Return'):t('Lainaa','Lend'))))+btn('enrich',t('Täydennä','Compare'),'primary')+'</div>'+
  bookFacts(b)+
@@ -398,7 +434,7 @@ function show(b,details=false){
  (needsCover(b)?btn('cvSingle',t('Hae kansi käsin','Search for a cover'),'wide'):'')+'</div>')+
  (rooms.length>1?btn('transfer',t('Hylly · ','Shelf · ')+esc(roomName(rooms.find(r=>r.id===roomOf(b))||rooms[0])),'wide'):'')+
  '<small>'+t('Oma järjestys','Custom order')+'</small><div class="row">'+btn('left','← '+t('Siirrä','Move'))+btn('right',t('Siirrä','Move')+' →')+btn('remove',t('Poista','Delete'),'danger')+'</div>')
- if(!b.nook)$('#preciseRating').onchange=e=>setStars(Number(e.target.value))
+ if(!b.nook)bindStars(rating)
 }
 const onlineCover=s=>/^https:\/\/(otava\.kauppakv\.fi|books\.google\.com|covers\.openlibrary\.org|api\.finna\.fi)\//.test(s)
 // Detect long, nearly parallel edges on a small copy. Work in normalized coordinates.
@@ -1143,10 +1179,7 @@ document.addEventListener('click',e=>{
  }
  if(a.startsWith('filter-')){readFilter=a.slice(7);if(!readFilter)languageFilter='';dialog.close();draw();return}
  if(['home','wish','loans','stats'].includes(a)){dialog.close();searchOpen=false;languageFilter=readFilter='';page=a;term='';draw();scrollTo(0,0);return}
- if(a.startsWith('rate')){
-  const n=Number(a.slice(4))
-  return setStars(Number(active.rating)===n?0:n)
- }
+
  if(a==='visibleShelves')return shelfSettings()
  if(a==='layouts')return layouts()
  if(a==='rooms')return manage()
@@ -1258,7 +1291,7 @@ init().catch(err=>{
  stage==='SDK'?t('Supabase-kirjasto ei latautunut.','Supabase library failed to load.'):
  stage==='AUTH'?t('Istunnon tarkistus epäonnistui.','Session check failed.'):
  t('Hyllyn avaaminen epäonnistui. Jos virhe toistuu, ilmoita alla oleva koodi.','Could not open shelf. If this persists, report the code below.')
- main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.9.3.10 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
+ main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.9.3.11 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
  $('#retry').onclick=()=>location.reload()
 })
 async function exportShelf(){
