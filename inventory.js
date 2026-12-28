@@ -170,18 +170,18 @@ function invReport(d,review=false){
   else e.target.disabled=false
  }
 }
-async function invReadPhoto(file,live){
+async function invReadPhoto(file,live,paragraph=false){
  if(!window.Tesseract)await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js')
  if(!live())return ''
  const image=await createImageBitmap(file)
  let worker
  try{
   worker=await Tesseract.createWorker('fin+eng',1,{corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1'})
-  await worker.setParameters({tessedit_pageseg_mode:'11'})
+  await worker.setParameters({tessedit_pageseg_mode:paragraph?'6':'11'})
   const canvas=document.createElement('canvas'),scale=Math.min(1,2200/Math.max(image.width,image.height))
-  const w=Math.round(image.width*scale),h=Math.round(image.height*scale)
+  const w=Math.max(1,Math.round(image.width*scale)),h=Math.max(1,Math.round(image.height*scale))
   let text=''
-  for(const angle of [0,1,-1]){
+  for(const angle of (paragraph?[0]:[0,1,-1])){
    if(!live())break
    canvas.width=angle?h:w;canvas.height=angle?w:h
    const ctx=canvas.getContext('2d')

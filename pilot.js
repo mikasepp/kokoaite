@@ -1,7 +1,7 @@
 let pilotUser, pilotAdmin=false
 const pilotButton=(a,f,e)=>btn(a,t(f,e),'wide')
 const pilotPrivacy=()=>pilotButton('privacy','Tietosuojaseloste','Privacy notice')
-const pilotLabel='BETA · 0.9.8.2'
+const pilotLabel='BETA · 0.9.8.3'
 function pilotMenu(){
  return uid?pilotButton('myPhotos','Omat jaetut kuvat','My shared photos')+pilotButton('account','Oma tili','My account')+pilotButton('feedback','Palaute ja virheilmoitus','Feedback and bugs')+(pilotAdmin?pilotButton('manage','Pilotin hallinta','Pilot admin'):''):''
 }
@@ -110,6 +110,7 @@ function pilotAction(a){
 // Add the newest release first. Dates are local calendar dates in Finland.
 const releaseDays=[
  ['2026-12-28',[
+  ['0.9.8.3','Lue takakannen kuvaus kameralla tai kuvasta ja tarkista teksti ennen tallennusta.','Scan the back-cover description or choose a photo and review the text before saving.'],
   ['0.9.8.2','Ohjeissa on nyt pikaopas, aihealueet ja suurennettavat kuvat.','Help now includes a quick start, categories and expandable screenshots.'],
   ['0.9.8.1','Hae ohjeita ja avaa päivityksen nuolesta toimintojen sijainnit.','Search help and expand a release to find its features.'],
   ['0.9.8','Inventoi hylly skannaamalla tai käsin. Kokeile hyllykuvaa, merkitse sijainnit ja tallenna raportti.','Check shelves by barcode or by hand. Try shelf photos, record locations and save reports.'],
@@ -314,7 +315,8 @@ manual|+ → Lisää käsin|+ → Enter manually|Täytä kirjan tiedot ja tallen
 scan|+ → Skannaa viivakoodi|+ → Scan barcode|Salli kamera ja kohdista se kirjan ISBN-viivakoodiin. Tarkista painos.|Allow camera access, aim at the ISBN barcode and check the edition.|batch inventory
 batch|Lisää → Sarjaskannaus|More → Batch scan|Skannaa usean kirjan viivakoodit peräkkäin ja tarkista lista.|Scan several barcodes in sequence and review the list.|scan duplicates
 shop|+ → Kirjakauppatila|+ → Bookshop|Tarkista ennen ostoa, onko kirja jo kokoelmassasi.|Check your collection before buying.|wish
-book|Hyllyt → Kirja → Muokkaa|Shelves → Book → Edit|Katso tiedot kirjakortilta. Muokkaa tietoja, valitse yksi tai useita hyllyjä ja tallenna.|Read the book card, then edit details, choose one or more shelves and save.|format size location tags
+book|Hyllyt → Kirja → Muokkaa|Shelves → Book → Edit|Katso tiedot kirjakortilta. Muokkaa tietoja, valitse yksi tai useita hyllyjä ja tallenna.|Read the book card, then edit details, choose one or more shelves and save.|description format size location tags
+description|Kirja → Muokkaa → Kuvaus → Lue kuvaus kuvasta|Book → Edit → Description → Read description from photo|Paina Ota kuva tai Valitse kuva. Rajaa takakannen teksti kuvaan suoraan ja hyvässä valossa. ~ Tekstintunnistus (OCR) lukee suomea ja englantia laitteellasi. Tarkista rivinvaihdot ja tavutus. ~ Valitse Käytä tekstiä. Jos kuvaus on jo olemassa, korvaa se tai lisää teksti loppuun. Tallenna lopuksi kirja.|Take a photo or choose one. Frame the back-cover text upright in good light. ~ On-device OCR reads Finnish and English. Check line breaks and hyphenation. ~ Use the text, replace the existing description or append to it. Save the book.|book compare crop
 format|Kirja → Muokkaa → Muoto / Omistus|Book → Edit → Format / Ownership|Merkitse painettu, e- tai äänikirja sekä omistus, esimerkiksi lainattu tai aiemmin omistettu.|Set print, e-book or audio and ownership such as borrowed or previously owned.|shelf loans
 edition|Kirja → Muokkaa → Yhdistä saman teoksen painokseen|Book → Edit → Link to another edition|Valitse saman teoksen toinen painos. Painoksilla säilyvät omat tiedot.|Select another edition of the same work. Each retains its details.|duplicates
 size|Kirja → Muokkaa → Mitat|Book → Edit → Dimensions|Anna leveys, korkeus ja paksuus millimetreinä. Oma mittaus korvaa arvion.|Enter width, height and thickness in mm to replace estimates.|isbn
@@ -352,7 +354,7 @@ feedback|Lisää → Palaute ja virheilmoitus|More → Feedback and bugs|Kerro m
 admin|Lisää → Pilotin hallinta|More → Pilot admin|Vain ylläpidolle. Salli tilin luonti 24 tunniksi. Lähetä kutsu erikseen Supabasen Users-näkymästä. Tarkista myös ehdotukset ja kuvailmoitukset.|Admins only. Allow account creation for 24 hours. Send the invitation separately from Supabase Users. Review proposals and photo reports.|catalog photos
 `.trim().split('\n').map(line=>line.split('|'))
 const paths98={
- '8.2':'start help','8.1':'help notes','8':'inventory photo location report','7.2':'series','7.1':'isbn size','7':'add isbn size updates clear',
+ '8.3':'description','8.2':'start help','8.1':'help notes','8':'inventory photo location report','7.2':'series','7.1':'isbn size','7':'add isbn size updates clear',
  '6':'format edition journal','5.3':'covers','5.2':'tags','5.1':'import tags','5':'photos tags','4':'photos shared',
  '3.13':'notes','3.12':'journal stars','3.11':'stars','3.10':'stars book','3.9':'import book','3.8':'shelf rooms layout',
  '3.7':'sort','3.6':'cover covers','3.5':'covers filter','3.3':'format shelf book','3.2':'import',
@@ -362,7 +364,7 @@ const sections982=[
  ['Alkuun','First steps','start help notes'],
  ['Kirjojen lisääminen','Adding books','add manual scan batch shop import duplicates'],
  ['Hyllyt ja koristeet','Shelves and decorations','shelf rooms look view filter sort layout move nook world'],
- ['Kirjan tiedot','Book details','book format owned edition size location tags loans wish series finna'],
+ ['Kirjan tiedot','Book details','book description format owned edition size location tags loans wish series finna'],
  ['Lukeminen','Reading','journal again stars goal stats authors'],
  ['Tietojen täydentäminen','Completing details','compare isbn updates missing catalog'],
  ['Kuvat','Images','covers cover crop photos shared storage'],
@@ -371,6 +373,7 @@ const sections982=[
  ['Tili ja tuki','Account and support','account password privacy language feedback admin']
 ]
 const pictures982={
+ description:['Ota kuva','Take photo'],
  add:['Skannaa viivakoodi','Scan barcode'],layout:['Siirrä','Arrange'],inventory:['Skannaa','Scan'],
  crop:['Käytä rajausta','Apply crop'],import:['Valitse CSV-tiedosto','Choose CSV file'],look:['Valaistus','Lighting']
 }

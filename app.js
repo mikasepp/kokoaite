@@ -724,6 +724,7 @@ function edit(b,searchNow=false){
  let f=(k,l,type,extra)=>field(k,l,b[k],type,extra)
  modal(t('Kirjan tiedot','Book details'),'<form id="edit">'+f('title',t('Nimi','Title'),'text','required')+f('author',t('Kirjailija','Author'))+'<div class="grid">'+f('isbn','ISBN')+f('year',t('Julkaisuvuosi','Year'))+f('published',t('Julkaisupäivä','Publication date'),'date')+f('series',t('Sarja','Series'))+f('part',t('Osa','Part'))+f('genre','Genre')+f('pages',t('Sivuja','Pages'),'number','min="1"')+'</div><label>'+t('Sidos','Binding')+'<select name="binding">'+options({'':'—',hard:t('Kovakantinen','Hardcover'),soft:t('Pehmeäkantinen','Paperback')},b.binding)+'</select></label><label>'+t('Kuvaus','Description')+'<textarea name="description" rows="4">'+esc(b.description)+'</textarea></label>'+field('tags',t('Omat tunnisteet (erota pilkulla)','My tags (comma separated)'),(b.tags||[]).join(', '))+editionFields(b)+'<details><summary>'+t('Fyysinen sijainti','Physical location')+'</summary>'+f('placeRoom',t('Huone','Room'))+f('placeCase',t('Kirjahylly','Bookcase'))+f('placeLevel',t('Taso','Level'))+'</details>'+f('acquired',t('Hankittu','Acquired'),'date')+'<div class="grid">'+['w','h','d'].map((k,i)=>f(k,t(['Leveys','Korkeus','Paksuus'][i],['Width','Height','Thickness'][i])+' mm','number','required min="1" max="600"')).join('')+f('color',t('Väri','Colour'),'color')+'</div><small>'+t('Oletusmitat ovat arvioita.','Default dimensions are estimates.')+'</small>'+field('cover',t('Kansikuva','Cover photo'),'','file','accept="image/*"')+field('back',t('Selkämys','Spine photo'),'','file','accept="image/*"')+'<label><select name="wish">'+options({no:t('Kirjahylly','Bookshelf'),yes:t('Toiveet','Wishlist')},b.wish?'yes':'no')+'</select></label><button class="primary wide">'+t('Tallenna','Save')+'</button></form>')
  const form=$('#edit')
+ bindDescriptionPhoto(form.elements.description)
  let measured=false
  for(const k of ['w','h','d'])form.elements[k].addEventListener('input',()=>measured=true)
  form.elements.published.onchange=()=>{
@@ -1428,7 +1429,7 @@ init().catch(err=>{
  stage==='SDK'?t('Supabase-kirjasto ei latautunut.','Supabase library failed to load.'):
  stage==='AUTH'?t('Istunnon tarkistus epäonnistui.','Session check failed.'):
  t('Hyllyn avaaminen epäonnistui. Jos virhe toistuu, ilmoita alla oleva koodi.','Could not open shelf. If this persists, report the code below.')
- main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.9.8.2 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
+ main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.9.8.3 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
  $('#retry').onclick=()=>location.reload()
 })
 async function exportShelf(){
@@ -1805,5 +1806,67 @@ function manageReads(b){
   const ongoing=['reading','paused'].includes(stateOf(b))
   const read=!ongoing&&sessions.length>0
   if(await change({sessions,read,status:ongoing?stateOf(b):read?'read':'unread',started:ongoing?b.started:sessions.at(-1)?.start||''}))journal(books.find(x=>x.id===b.id))
+ }
+}
+
+function bindDescriptionPhoto(field){
+ const open=document.createElement('button')
+ open.type='button'
+ open.className='wide'
+ open.id='readDescription'
+ open.textContent=t('Lue kuvaus kuvasta','Read description from photo')
+ field.closest('label').after(open)
+ open.onclick=()=>{
+  const box=document.createElement('dialog')
+  box.setAttribute('aria-labelledby','descHeading')
+  box.innerHTML='<div class="row"><h2 id="descHeading">'+esc(open.textContent)+'</h2><button class="plain" aria-label="'+t('Sulje','Close')+'">✕</button></div>'+
+   '<p>'+t('Kuvaa pelkkä tekstialue suoraan ja hyvässä valossa. Suomen ja englannin tunnistus tapahtuu laitteellasi. Ohjelma ja kielimallit ladataan jsDelivristä. Kuvaa ei tallenneta.','Frame just the text, upright in good light. Finnish and English recognition runs on your device. Software and language models load from jsDelivr. The photo is not saved.')+'</p>'+
+   '<input hidden type="file" accept="image/*" capture="environment"><input hidden type="file" accept="image/*">'+
+   '<button class="wide primary">'+t('Ota kuva','Take photo')+'</button><button class="wide">'+t('Valitse kuva','Choose photo')+'</button>'+
+   '<p role="status"></p><div hidden><label>'+t('Tarkista ja korjaa teksti','Review and edit text')+'<textarea rows="7"></textarea></label>'+
+   '<button class="wide primary"></button><button class="wide">'+t('Lisää kuvauksen loppuun','Append to description')+'</button></div>'
+  document.body.append(box)
+  const [close,camera,choose,use,append]=box.querySelectorAll('button')
+  const [capture,file]=box.querySelectorAll('input')
+  const status=box.querySelector('[role=status]'),preview=box.querySelector('textarea')
+  const live=()=>box.open&&field.isConnected&&dialog.open
+  close.onclick=()=>box.close()
+  box.onclose=()=>box.remove()
+  camera.onclick=()=>capture.click()
+  choose.onclick=()=>file.click()
+  use.textContent=field.value.trim()?t('Korvaa nykyinen kuvaus','Replace description'):t('Käytä tekstiä','Use text')
+  append.hidden=!field.value.trim()
+  const check=()=>use.disabled=append.disabled=!preview.value.trim()
+  preview.oninput=check
+  for(const input of [capture,file])input.onchange=async()=>{
+   const image=input.files[0]
+   if(!image||!live())return
+   input.value=''
+   camera.disabled=choose.disabled=use.disabled=append.disabled=true
+   status.textContent=t('Tunnistetaan tekstiä…','Recognising text…')
+   try{
+    const raw=await invReadPhoto(image,live,true)
+    if(!live())return
+    const text=raw.trim().replace(/\r/g,'').replace(/([^\n])\n(?!\n)/g,'$1 ')
+    if(!text){status.textContent=t('Tekstiä ei löytynyt. Kokeile lähempää.','No text found. Try a closer photo.');return}
+    preview.value=text
+    preview.closest('div').hidden=false
+    status.textContent=t('Hyväksy teksti ja tallenna lopuksi kirja.','Accept the text, then save the book.')
+    preview.scrollIntoView({block:'nearest'})
+   }catch{
+    if(live())status.textContent=t('Tunnistus epäonnistui. Tarkista verkkoyhteys tai kokeile JPEG-kuvaa.','Recognition failed. Check your connection or try a JPEG.')
+   }finally{
+    camera.disabled=choose.disabled=false
+    check()
+   }
+  }
+  use.onclick=append.onclick=e=>{
+   if(!live()||!preview.value.trim())return
+   field.value=(e.currentTarget===append?field.value.trimEnd()+'\n\n':'')+preview.value.trim()
+   field.dispatchEvent(new Event('input',{bubbles:true}))
+   box.close()
+   field.scrollIntoView({block:'center'})
+  }
+  box.showModal()
  }
 }
