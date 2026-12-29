@@ -69,7 +69,7 @@ function bookVisibility101(b){
   h.onchange=()=>{f.disabled=r.disabled=h.checked};h.onchange()
   control101(panel,t('Tallenna näkyvyys','Save visibility'),async()=>{
    await share101('book',{book,hidden:h.checked,favorite:f.checked,reading:r.checked})
-   if(panel.isConnected){toast993(t('Tallennettu','Saved'));history.back()}
+   queue12();if(panel.isConnected){toast993(t('Tallennettu','Saved'));history.back()}
   },true)
  })
  root.querySelector('h2')?.after(btn)
@@ -98,16 +98,21 @@ async function sharing101(){
    mode.innerHTML=options(modes,setting.mode)
    const picks=friends.map(x=>[x.pid,check101(people,x.handle,setting.ids.includes(x.pid))])
    if(!picks.length)people.textContent=t('Lisää ensin kaveri.','Add a friend first.')
-   mode.onchange=()=>people.hidden=mode.value!=='selected';mode.onchange()
+   const pictures=check101(d,t('Näytä omat kansi- ja selkämyskuvat pienennettyinä myös tulevista kirjoista','Show reduced cover and spine photos including future additions'),setting.pictures)
+   mode.onchange=()=>{people.hidden=mode.value!=='selected';pictures.disabled=mode.value==='private'};mode.onchange()
    control101(d,t('Tallenna jako','Save sharing'),async()=>{
     const ids=picks.filter(([,x])=>x.checked).map(([id])=>id)
     const val=mode.value
     if(val==='selected'&&!ids.length)return notice101(t('Valitse ainakin yksi kaveri.','Select at least one friend.'))
     if(val!=='private'&&!await confirm101(roomName(r)+' · '+modes[val]+' — '+t('Jaetaanko hylly?','Share shelf?'),t('Jaa hylly','Share shelf')))return
-    await share101('room',{room:key,mode:val,ids})
+    const show=val!=='private'&&pictures.checked
+    await share101('room',{room:key,mode:val,ids,pictures:show})
+    setting.pictures=pictures.checked=show
+    queue12()
     setting.mode=val;caption();d.open=false;toast993(t('Tallennettu','Saved'))
    },true)
   }
+  const note=document.createElement('p');note.id='sync12';note.role='status';root.append(note)
   const label=document.createElement('h3'),sel=document.createElement('select')
   label.textContent=t('Näytä kirjastoni muiden silmin','Preview my library')
   sel.add(new Option(t('Muu käyttäjä','Non-friend'),'public'))
@@ -115,6 +120,7 @@ async function sharing101(){
   for(const p of friends)sel.add(new Option(p.handle,p.pid))
   root.append(label,sel)
   control101(root,t('Esikatsele tallennettua jakoa','Preview saved sharing'),()=>view101(null,{mode:['friends','public'].includes(sel.value)?sel.value:'selected',viewer:sel.value}))
+  control101(root,t('Päivitä jaetut kuvat','Refresh shared photos'),sync12)
  }catch{root.textContent=error101()}
 }
 async function directory101(){
@@ -137,7 +143,7 @@ async function view101(pid,preview){
  try{
   const p=await share101(preview?'preview':'view',preview||{pid})
   if(!root.isConnected)return
-  const all=[...new Map(p.rooms.flatMap(r=>r.books).map(b=>[key101(b),b])).values()]
+  const all=[...new Map(p.rooms.flatMap(r=>r.books).filter(b=>!b.nook).map(b=>[key101(b),b])).values()]
   const mine=new Set(books.filter(b=>!b.wish&&!b.nook).map(key101))
   const common=all.filter(b=>mine.has(key101(b)))
   const total=mine.size+all.length-common.length
@@ -157,7 +163,7 @@ async function view101(pid,preview){
    const list=all.filter(b=>b[k])
    if(list.length)groups.push({name:k==='favorite'?t('Suosikit','Favourites'):t('Parhaillaan luettavana','Currently reading'),books:list})
   }
-  groups.forEach((g,i)=>which.add(new Option((g.name||t('Kirjahylly','Bookshelf'))+' · '+g.books.length,i)))
+  groups.forEach((g,i)=>which.add(new Option((g.name||t('Kirjahylly','Bookshelf'))+' · '+g.books.filter(b=>!b.nook).length,i)))
   root.append(which,search)
   const caption=document.createElement('small')
   caption.textContent=preview?t('Näytetään tallennettu jako.','Saved sharing preview.'):t('✓ Omassa kirjastossa','✓ In your library')
@@ -165,23 +171,35 @@ async function view101(pid,preview){
   let side=false
   const toggle=control101(root,t('Selkämykset','Spines'),()=>{side=!side;paint()})
   root.append(grid)
+  let generation=0
   function paint(){
+   const current=++generation,cards=[],group=groups[which.value]
    toggle.textContent=side?t('Kannet','Covers'):t('Selkämykset','Spines')
-   grid.replaceChildren()
-   grid.style.cssText='display:flex;flex-wrap:wrap;align-items:end;gap:18px 4px;padding:10px 6px 12px;justify-content:center;border-radius:8px;background:repeating-linear-gradient(#d6b98c 0,#f6ead6 12px,#f6ead6 170px,#b4976f 170px,#d6b98c 178px)'
-   for(const b of groups[which.value].books){
+   grid.replaceChildren();grid.className='shelf'
+   grid.style.cssText='margin-top:12px;position:relative;overflow:hidden;padding:0 6px'
+   grid.style.filter=group.light==='warm'?'sepia(.2) saturate(1.13)':group.light==='night'?'brightness(.77) saturate(.9)':group.light==='cool'?'brightness(1.06) saturate(.7)':''
+   const width=Math.max(100,grid.clientWidth-24),scale=Math.min(.85,width/(side?320:475))
+   let row,used=0
+   for(const b of group.books){
     if(!coverNorm([b.title,b.author,b.isbn].join(' ')).includes(coverNorm(search.value)))continue
-    const card=document.createElement('button')
-    card.style.cssText='position:relative;overflow:hidden;padding:5px;border-radius:4px;box-shadow:0 4px 3px #0003;font:15px Georgia;color:#fff4d8;background:'+colors[coverNorm(b.title).length%colors.length]+';height:160px;width:'+(side?'37px;writing-mode:vertical-rl':'min(104px,31%);overflow-wrap:anywhere')
-    card.textContent=[b.title,b.author].filter(Boolean).join(' · ')
-    card.title=card.textContent;card.setAttribute('aria-label',card.title)
-    if(!side&&onlineCover(b.coverUrl)){
-     const image=new Image();image.referrerPolicy='no-referrer';image.alt='';image.loading='lazy'
-     image.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#183c32'
-     image.onerror=()=>image.remove();image.src=b.coverUrl;card.append(image)
+    const safeColor=x=>/^#[a-f0-9]{6}$/i.test(x)?x:undefined
+    const item={id:0,title:String(b.title||''),author:String(b.author||''),color:safeColor(b.color)||colors[coverNorm(b.title).length%colors.length],tone:safeColor(b.tone),
+     w:Math.min(550,Math.max(20,+b.w||145)),h:Math.min(550,Math.max(50,+b.h||215)),d:Math.min(140,Math.max(4,+b.d||32)),lean:b.lean,
+     nook:!!b.nook,scene:b.nook&&[0,1,2].includes(+b.scene)?+b.scene:undefined,coverUrl:onlineCover(b.coverUrl)?b.coverUrl:''}
+    const factor=Math.min(scale,width/item.w),size=(side?item.d+item.h*Math.abs(leanAngle(item)):item.w)*factor+3
+    if(!row||used+size>width){
+     row=document.createElement('div');row.className='rack'+(side?' spines':'')
+     row.style.cssText='background:#eee3d5 var(--birch) center/100% 100% no-repeat;padding-inline:0;min-height:180px;height:auto'
+     grid.append(row);used=0
     }
+    used+=size
+    const tpl=document.createElement('template');tpl.innerHTML=book(item,factor,side)
+    const card=tpl.content.firstElementChild;card.removeAttribute('data-a');card.type='button';row.append(card)
+    if(item.nook){card.onclick=()=>openWorld(item);continue}
+    const token=side?b.spine:b.front
+    if(token)cards.push({card,token})
     const owned=mine.has(key101(b))
-    if(!preview&&owned){const mark=document.createElement('b');mark.style.cssText='position:absolute;top:2px;right:2px;border-radius:50%;background:#164633;color:white;padding:3px';mark.textContent='✓';card.append(mark)}
+    if(!preview&&owned){const mark=document.createElement('b');mark.style.cssText='position:absolute;top:2px;right:2px;z-index:2;border-radius:50%;background:#164633;color:white;padding:3px';mark.textContent='✓';card.append(mark)}
     card.onclick=()=>{
      modal(b.title,'<p>'+esc([b.author,b.year,b.isbn].filter(Boolean).join(' · '))+'</p>')
      if(preview)return
@@ -193,8 +211,15 @@ async function view101(pid,preview){
       if(!dest)return notice101(t('Luo ensin yksityinen hylly lukulistalle.','Create a private shelf for your reading list first.'))
       edit({...fresh(),room:dest.id,title:b.title,author:b.author||'',year:b.year||'',isbn:b.isbn||'',coverUrl:onlineCover(b.coverUrl)?b.coverUrl:'',copies:0,holding:'other',wish:false})})
     }
-    grid.append(card)
    }
+   if(side)grid.querySelectorAll('.spines').forEach(supportRow)
+   if(row&&['left','right'].includes(group.leaf)){
+    const leaf=document.createElement('div')
+    leaf.style.cssText='pointer-events:none;position:absolute;top:0;width:54px;height:64px;background:var(--vine) center/contain no-repeat;'+group.leaf+':0'
+    grid.append(leaf)
+   }
+   const live=()=>generation===current&&root.isConnected
+   loadCards12(cards,preview||{pid},preview?'preview':'view',side,live).catch(()=>{if(live())caption.textContent=error101()})
   }
   which.onchange=search.oninput=paint;paint()
  }catch{root.textContent=error101()}

@@ -15,16 +15,16 @@ const production = read('config.js')
 if(preview && (!/^https:\/\/[a-z]{20}\.supabase\.co$/.test(url||'') ||
    production.includes(url) || !/^sb_publishable_[\w-]{20,}$/.test(key||'') || production.includes(key)))
   throw Error('Preview requires a separate KO_TEST_URL and KO_TEST_KEY (publishable)')
-for(const file of ['app.js','sharing.js','social.js','fixes.js','extras.js','reading.js','regional.js','analytics.js','world.js','upgrade.js','menu.js','pilot.js','covers.js','inventory.js','editions.js','goodreads.js','config.js']) execFileSync(process.execPath,['--check',file])
+for(const file of ['app.js','update1012.js','sharing.js','social.js','fixes.js','extras.js','reading.js','regional.js','analytics.js','world.js','upgrade.js','menu.js','pilot.js','covers.js','inventory.js','editions.js','goodreads.js','config.js']) execFileSync(process.execPath,['--check',file])
 rmSync('dist',{recursive:true,force:true})
 mkdirSync('dist')
-for(const file of ['icon.png','art.webp','sharing.js','social.js','fixes.js','extras.js','reading.js','regional.js','analytics.js','world.js','upgrade.js','menu.js','pilot.js','covers.js','inventory.js','editions.js','goodreads.js','style.css']) copyFileSync(file,'dist/'+file)
+for(const file of ['icon.png','art.webp','update1012.js','sharing.js','social.js','fixes.js','extras.js','reading.js','regional.js','analytics.js','world.js','upgrade.js','menu.js','pilot.js','covers.js','inventory.js','editions.js','goodreads.js','style.css']) copyFileSync(file,'dist/'+file)
 for(const lang of ['fi','en']) for(const topic of ['share101','visit101','profile10','friends10','memory992','spending992','writers992','lucky992','stats','goal','journal','region','reports','lean','bulkvalue','breakdown','moremenu','pins','pick','prices','dashboard','description','add','rooms','layout','inventory','crop','import']){
  const file='help-'+lang+'-'+topic+'.webp'
  copyFileSync(file,'dist/'+file)
 }
 write('config.js',preview ? 'const config='+JSON.stringify({url,key}) : production)
-write('app.js',read('app.js').replaceAll('0.10.1 · ',preview?'0.10.1 BETA · ':'0.10.1 · '))
+write('app.js',read('app.js').replaceAll('0.10.1.2 · ',preview?'0.10.1.2 BETA · ':'0.10.1.2 · '))
 const manifest = JSON.parse(read('manifest.webmanifest'))
 if(preview) manifest.name=manifest.short_name='Kokoaite BETA'
 write('manifest.webmanifest',JSON.stringify(manifest))
@@ -40,4 +40,4 @@ write('_headers',`/*
   Cache-Control: no-cache
   X-Robots-Tag: noindex, nofollow
 `)
-console.log('Kokoaite 0.10.1',preview?'preview':'production')
+console.log('Kokoaite 0.10.1.2',preview?'preview':'production')

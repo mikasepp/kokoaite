@@ -305,7 +305,7 @@ function draw(){
  finishedAsc:t('Luettu ↑','Date read ↑'),finishedDesc:t('Luettu ↓','Date read ↓'),
  acquiredAsc:t('Hankittu ↑','Acquired ↑'),acquiredDesc:t('Hankittu ↓','Acquired ↓'),
  publishedAsc:t('Julkaistu ↑','Published ↑'),publishedDesc:t('Julkaistu ↓','Published ↓')},sort)+'</select></div>')+'</div><div id="rack"></div>'
- roomBar()
+ roomBar();bell12()
  main.onchange=e=>{if(e.target.id==='readingYear'){year989=+e.target.value;$('#tracking').outerHTML=journalStats(all,year989)}}
  if($('#search')){
  $('#search').hidden=!searchOpen&&!term
@@ -316,7 +316,7 @@ function draw(){
 }
 function book(b,scale,side){
  let w=(side?b.d:b.w)*scale,h=b.h*scale,i=b.art,photo=side?b.back:b.cover
- let bg=b.scene!=null?'background-image:url('+nookSheet+');background-size:300% 100%;background-position:'+b.scene*50+'% 0':photo?'background-image:url('+photo+');background-size:'+(b.undo993?.[side?'back':'cover']?'100% 100%':'contain')+';background-position:center;background-repeat:no-repeat':(!side||b.nook)&&i!=null?'background-image:url(art.webp);background-size:400% 300%;background-position:'+i%4*100/3+'% '+Math.floor(i/4)*50+'%':''
+ let bg=b.scene!=null?'background-image:url('+nookSheet+');background-size:300% 100%;background-position:'+b.scene*50+'% 0':photo?'background-image:url('+photo+');background-size:'+(side||b.undo993?.[side?'back':'cover']?'100% 100%':'contain')+';background-position:center;background-repeat:no-repeat':(!side||b.nook)&&i!=null?'background-image:url(art.webp);background-size:400% 300%;background-position:'+i%4*100/3+'% '+Math.floor(i/4)*50+'%':''
  return '<button data-angle="'+leanAngle(b)+'" data-solid="'+(+(!b.nook&&!b.decor&&!b.decoration))+'" '+(sort==='series' &&b.series&&!b.nook?'data-group="'+esc(side?b.part||'◆':b.series+(b.part?' · '+b.part:''))+'" ':'')+'aria-label="'+esc(b.title)+'" data-a="show'+b.id+'" class="book '+(b.nook?'nook':'')+'" style="width:'+w+'px;height:'+h+'px;background-color:'+(side&&b.tone?b.tone:b.color)+';'+bg+'">'+(!side&&!photo&&/^https:\/\/((?:www\.)?gutenberg\.org|otava\.kauppakv\.fi|kirjat\.finlit\.fi|siltala\.fi|is[0-9]+\.mzstatic\.com|books\.google\.com|covers\.openlibrary\.org|api\.finna\.fi)\//.test(b.coverUrl)?'<img alt="" referrerpolicy="no-referrer" src="'+esc(b.coverUrl)+'" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:1" onerror="this.hidden=true">':'')+(side&&!photo&&!b.nook&&!b.tone&&(b.cover||/^https:\/\/((?:www\.)?gutenberg\.org|otava\.kauppakv\.fi|kirjat\.finlit\.fi|siltala\.fi|is[0-9]+\.mzstatic\.com|books\.google\.com|covers\.openlibrary\.org|api\.finna\.fi)\//.test(b.coverUrl))?'<img class="tint" alt="" referrerpolicy="no-referrer" src="'+esc(b.cover||b.coverUrl)+'" onerror="this.hidden=true">':'')+(photo||b.nook?'':side?'<span class="back" >✦<span>'+esc(b.title)+'</span><b>'+esc(b.part||'◆')+'</b></span>':'<span class="face">'+esc(String(b.author||'').replace(/^([^,;]+),\s*([^,;]+)$/,'$2 $1'))+'<strong style="font-size:'+Math.min(12.5,145/Math.max(...String(b.title).split(/\s+/).map(w=>w.length),1))+'cqw">'+esc(b.title)+'</strong></span>')+'</button>'
 }
 // Allocate horizontal space before wrapping. Only upright neighbours can carry weight.
@@ -395,7 +395,14 @@ function racks(){
  el.innerHTML='<div class="shelf">'+rows.map(r=>'<div class="rack '+(spine?'spines':'')+'">'+r+'</div>').join('')+'</div>'
  if(spine)el.querySelectorAll(".spines:has([data-angle]:not([data-angle='0']))").forEach(supportRow)
 }
-window.onresize=racks
+let layoutWidth12=innerWidth
+window.onresize=()=>{
+ if(innerWidth===layoutWidth12)return
+ layoutWidth12=innerWidth
+ const y=scrollY,top=dialog.scrollTop
+ if($('#rack'))racks()
+ scrollTo(0,y);dialog.scrollTop=top
+}
 let active
 function authorParts(name){
  const raw=String(name||'').normalize('NFC').trim().replace(/\s+/gu,' ')
@@ -549,7 +556,7 @@ function show(b,details=false){
  (needsCover(b)?btn('cvSingle',t('Hae kansi käsin','Search for a cover'),'wide'):'')+'</div>')+
  (rooms.length>1?btn('transfer',t('Hylly · ','Shelf · ')+esc(roomName(rooms.find(r=>r.id===roomOf(b))||rooms[0])),'wide'):'')+
  '<small>'+t('Oma järjestys','Custom order')+'</small><div class="row">'+btn('left','← '+t('Siirrä','Move'))+btn('right',t('Siirrä','Move')+' →')+btn('remove',t('Poista','Delete'),'danger')+'</div>')
- if(!b.nook){bookVisibility101(b);bindStars(rating);bindTagEntry(b);bindRating986(b)}
+ if(!b.nook){bookVisibility101(b);bindStars(rating);bindTagEntry(b);bindRating986(b);checkSpine12(b)}
  for(const el of dialog.querySelectorAll('[data-tag-index]'))el.onclick=()=>{
   const tag=b.tags[+el.dataset.tagIndex]
   const matches=books.filter(x=>!x.nook&&x.tags?.some(v=>v.toLowerCase()===tag.toLowerCase()))
@@ -810,7 +817,7 @@ function previewImages(form,b,restore){
    const cam=input.cloneNode();cam.removeAttribute('name');cam.hidden=true;cam.setAttribute('capture','environment')
    input.hidden=true
    const tools=document.createElement('div')
-   tools.className='grid'
+   tools.className='grid';tools.style.marginTop='12px'
    const shoot=document.createElement('button'),gallery=document.createElement('button')
    shoot.type=gallery.type='button';shoot.textContent=t('Ota kuva','Take photo');gallery.textContent=t('Valitse galleriasta','Choose from gallery')
    shoot.onclick=()=>pick993(cam);gallery.onclick=()=>pick993(input)
@@ -960,6 +967,7 @@ function edit(b,searchNow=false,restore=null){
  for(const k of ['w','h','d'])data[k]=Number(data[k])
  if(measured||form.measured993){next.sizeSource='manual';delete next.measurements}
  Object.assign(next,data,{wish:data.wish==='yes'});if(next.wish)next.loan=''
+ if(pending.back)await spineRatio12(next)
  const ok=await save(books.some(x=>x.id===b.id)?books.map(x=>x.id===b.id?next:x):[...books,next],next.wish?'wish':'home')
  if(ok){for(const k of ['title','author'])if(b.sources?.[k]&&b[k]!==next[k]&&!next.sources?.[k])track11(source11(b.sources[k]),'edited');form.drop993();toast993(t('Kirja tallennettu','Book saved'))}
  }catch(err){notice101(err.message)}finally{form.busy993=false;submit.disabled=false;submit.textContent=t('Tallenna','Save')}
@@ -1232,6 +1240,8 @@ function seriesShelf(origin){
   t('Mukana ovat kaikki hyllyt. Katkoviiva merkitsee mahdollista puuttuvaa osaa. Napauta sitä lisätäksesi toiveen.','Includes all shelves. Tap a dashed outline to add a possible missing volume to your wishlist.')+'</p>'+
   '<div class="sagaShelf">'+html+'</div><p><small>'+t('Aukot päätellään tunnetuista osanumeroista. Sarja voi jatkua.','Gaps are inferred from known volume numbers. There may be later books.')+'</small></p>'+
   btn('volumes'+origin.id,t('Hae sarjan muita osia Finnasta','Find other volumes in Finna'),'wide')+'<div aria-live="polite"></div>')
+ const physical=members.filter(b=>!b.wish&&!['audio','ebook'].includes(b.format)&&+b.w&&+b.h)
+ if(physical.length>1)control101(dialog,t('Yhtenäistä mitat','Match dimensions'),()=>seriesSizes12(origin,physical))
 }
 function seriesView(){
  const groups=new Map()
@@ -1369,26 +1379,21 @@ async function searchBooks(q){
 }
 let searchId=0
 async function lookup(q){
- stop();const el=$('section'),id=++searchId;el.textContent=t('Haetaan…','Searching…')
+ stop();const el=$('section'),form=$('#lookup')
+ if(!form||!el||form.dataset.loading===q)return
+ const id=++searchId;form.dataset.loading=q
+ $('#searchStatus12')?.remove();el.replaceChildren()
+ const status=document.createElement('p');status.id='searchStatus12';status.role='status'
+ status.textContent=t('Haetaan…','Searching…');form.after(status);status.style.cssText='text-align:center;font-weight:600;margin:8px 0';if(!matchMedia('(prefers-reduced-motion: reduce)').matches)status.animate([{opacity:.55},{opacity:1}],{duration:650,iterations:Infinity,direction:'alternate'})
+ try{
  const start=performance.now(),found=await searchBooks(q);track11('lookup',found.length?'ok':'empty',1,performance.now()-start)
  if(!el.isConnected||id!==searchId)return
  results=found
  render97(el)
+ }catch{if(id===searchId)el.textContent=error101()}
+ finally{status.remove();if(form.dataset.loading===q)delete form.dataset.loading}
 }
 function loadScript(src){return new Promise((ok,no)=>{let s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)})}
-async function scan(video,onCode,message){
- stop();let el=message||$('section')
- if(!video)el.innerHTML='<video playsinline muted></video>'
- const v=video||$('video')
- try{
- if(!window.ZXingBrowser)await loadScript('https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/umd/zxing-browser.min.js')
- if(!v.isConnected||!dialog.open)return
- const acquired=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}})
- if(!v.isConnected||!dialog.open){acquired.getTracks().forEach(x=>x.stop());return}
- stream=acquired
- reader=await new ZXingBrowser.BrowserMultiFormatReader().decodeFromStream(stream,v,(r,e,c)=>{if(r&&/^97[89]\d{10}$/.test(r.getText())){track11('scan');if(onCode){onCode(r.getText());return}c.stop();$('#lookup input').value=r.getText();lookup(r.getText())}})
- }catch{track11('scan','error');stop();el.textContent=t('Kamera ei käynnistynyt. Syötä ISBN.','Camera unavailable. Enter ISBN.')}
-}
 async function save(next,target=page,set=rooms,deleteId=null,orderOnly=false){
  if(saving)return false
  // Keep the original Goodreads primary shelves in step with ownership edits.
@@ -1431,7 +1436,7 @@ async function save(next,target=page,set=rooms,deleteId=null,orderOnly=false){
  rooms=set;if(!Object.hasOwn(smartShelves(),room)&&!rooms.some(r=>r.id===room))room=""
  const wasCard=routes985.slice(0,pos985+1).reverse().slice(0,1+routes985.slice(0,pos985+1).reverse().findIndex(r=>!r?.dialog)).some(r=>r?.dialog&&r?.card&&r.book?.id===active?.id)&&dialog.open
  const changed=wasCard&&next.find(x=>x.id===active.id)
- books=next;queueMicrotask(()=>{try{track11('saved');snapshot11()}catch{}})
+ books=next;if(uid&&!orderOnly)queue12();queueMicrotask(()=>{try{track11('saved');snapshot11()}catch{}})
  // Preserve the final drag position, including edge scrolling during the save.
  if(reorder&&arranging&&!dialog.open&&room===originalRoom&&page===target&&$('#rack')){
   const y=scrollY
@@ -1629,9 +1634,9 @@ async function init(){
  stage='VIEW'
  if(!compatible(row.items)||(row.ko_protocol!=null&&row.ko_protocol!==73))throw {code:'FORMAT'}
  protectedShelf=row.ko_protocol===73
- uid=user.id;books=unpack(row.items);version=row.version;storageReady=row.storage_ready===true;stage='IMAGES';await restoreImages(books);if(protectedShelf)void mirrorExisting();$('#menu').hidden=false
+ uid=user.id;books=unpack(row.items);version=row.version;storageReady=row.storage_ready===true;stage='IMAGES';await restoreImages(books);const todo12=books.filter(b=>b.back);await Promise.all(Array.from({length:3},async()=>{while(todo12.length)await spineRatio12(todo12.pop())}));if(protectedShelf)void mirrorExisting();$('#menu').hidden=false
  db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||(session?.user&&session.user.id!==uid)){dialog.close();main.replaceChildren();location.reload()}});draw()
- void poll97()
+ void poll97();queue12()
  if(!localStorage['welcome:'+uid])welcome()
  visit11();pilotRpc('role').then(ok=>{pilotAdmin=ok===true}).catch(()=>{})
 }
@@ -1644,7 +1649,7 @@ init().catch(err=>{
  stage==='SDK'?t('Supabase-kirjasto ei latautunut.','Supabase library failed to load.'):
  stage==='AUTH'?t('Istunnon tarkistus epäonnistui.','Session check failed.'):
  t('Hyllyn avaaminen epäonnistui. Jos virhe toistuu, ilmoita alla oleva koodi.','Could not open shelf. If this persists, report the code below.')
- main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.10.1 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
+ main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.10.1.2 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
  $('#retry').onclick=()=>location.reload()
 })
 async function exportShelf(){
@@ -2080,7 +2085,7 @@ function bindDescriptionPhoto(field){
     if(!cropped){selectText985(box,await createImageBitmap(image),recognise);region.hidden=false;region.open=false}
     const raw=await invReadPhoto(image,live,cropped?'crop':true)
     if(!live())return
-    const text=raw.trim().replace(/\r/g,'')
+    const text=flow12(raw)
     track11('ocr',text?'ok':'empty');if(!text){region.open=true;status.textContent=t('Rajaa tekstialue tai kokeile lähempää.','Crop to the text or try a closer photo.');return}
     preview.defaultValue=text;preview.value=text
     preview.closest('div').hidden=false

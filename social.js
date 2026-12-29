@@ -14,6 +14,7 @@ async function social10(view){
   if(!live())throw Error()
   const res=await db.rpc('ko_social',{p_op:op,p_data:data})
   if(res.error)throw res.error
+  if(op!=='list')bell12()
   return res.data
  }
  let busy=false,me
