@@ -328,6 +328,7 @@ function remember985(){
 }
 function safe985(){if(saving)return false;if(!dirty985)return true;if(!confirm(t('Hylätäänkö tallentamattomat muutokset?','Discard unsaved changes?')))return false;dirty985=false;$('#edit')?.drop993?.();return true}
 function close985(){
+ picker993=null
  if(!safe985())return
  let i=pos985
  while(i>0&&routes985[i]?.dialog)i--
@@ -341,7 +342,7 @@ function heading985(){
  if(!routes985[pos985-1]?.dialog||dialog.querySelector('#guideBack'))return
  const back=document.createElement('button')
  back.type='button';back.className='plain';back.textContent='← '+t('Takaisin','Back')
- back.onclick=()=>history.back()
+ back.onclick=()=>{picker993=null;history.back()}
  dialog.firstElementChild.after(back)
 }
 function reset985(){
@@ -358,7 +359,7 @@ window.addEventListener('beforeunload',e=>{if(dirty985&&!picker993){e.preventDef
 window.addEventListener('popstate',e=>{
  const dest=e.state?.ko===session985?e.state.i:-1
  if(dest===pos985)return
- if(picker993&&dialog.open&&$('#edit')&&dest<pos985){
+ if(picker993&&dialog.open&&$('#edit,#communityProfile')&&dest<pos985){
   picker993=null
   if(dest>=0)history.go(pos985-dest)
   else history.pushState({ko:session985,i:pos985},'')

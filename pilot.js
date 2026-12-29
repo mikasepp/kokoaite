@@ -1,7 +1,7 @@
 let pilotUser, pilotAdmin=false
 const pilotButton=(a,f,e)=>btn(a,t(f,e),'wide')
 const pilotPrivacy=()=>pilotButton('privacy','Tietosuojaseloste','Privacy notice')
-const pilotLabel='BETA · 0.10.0'
+const pilotLabel='BETA · 0.10.0.1'
 function pilotMenu(){
  return uid?pilotButton('myPhotos','Omat jaetut kuvat','My shared photos')+pilotButton('account','Oma tili','My account')+pilotButton('feedback','Palaute ja virheilmoitus','Feedback and bugs')+(pilotAdmin?pilotButton('manage','Pilotin hallinta','Pilot admin'):''):''
 }
@@ -122,7 +122,7 @@ function pilotAction(a){
 
 // Add the newest release first. Dates are local calendar dates in Finland.
 const releaseDays=[
- ['2026-12-29',[['0.10.0','Oma profiili ja kaverit','Profiles and friends'],['0.9.9.4','Hyllyn selauskohta säilyy','Shelf scroll position retained'],['0.9.9.3','Kirjatietojen tarkistus, kuvat ja luonnokset','Book checks, photos and drafts'],['0.9.9.2','Lukumuistot, kirjailijatilastot, arvonta ja budjetti','Reading notes, author stats, random picks and budget'],['0.9.9.1','Kirjailijat sukunimen mukaan','Sort authors by surname'],['0.9.9','Lukukalenteri, lukutuokiot ja tavoitteet','Reading calendar, sessions and goals'],['0.9.8.12','Raportointi ensimmäisestä osallistujasta','Reports from the first participant'],['0.9.8.11','Kuvat, alueasetukset ja raportointi','Photos, regional settings and reporting']]],
+ ['2026-12-29',[['0.10.0.1','Profiilikuvan valinnan peruminen','Cancelling profile photo selection'],['0.10.0','Oma profiili ja kaverit','Profiles and friends'],['0.9.9.4','Hyllyn selauskohta säilyy','Shelf scroll position retained'],['0.9.9.3','Kirjatietojen tarkistus, kuvat ja luonnokset','Book checks, photos and drafts'],['0.9.9.2','Lukumuistot, kirjailijatilastot, arvonta ja budjetti','Reading notes, author stats, random picks and budget'],['0.9.9.1','Kirjailijat sukunimen mukaan','Sort authors by surname'],['0.9.9','Lukukalenteri, lukutuokiot ja tavoitteet','Reading calendar, sessions and goals'],['0.9.8.12','Raportointi ensimmäisestä osallistujasta','Reports from the first participant'],['0.9.8.11','Kuvat, alueasetukset ja raportointi','Photos, regional settings and reporting']]],
  ['2026-12-28',[
   ['0.9.8.10','Kuvien rajaus ja nojaavat kirjat','Photo cropping and leaning books'],
   ['0.9.8.9','Lukuvuosi ja kirjojen arvo','Reading year and book values'],
@@ -309,7 +309,7 @@ async function communityPhotos(book=null,side='cover',offset=0){
 
 // Topic key, paths, short instructions and related topic keys.
 const guide98 = `
-profile10|Lisää → Yhteisö → Oma profiili|More → Community → My profile|Valitse käyttäjänimi. Lisää halutessasi esittely ja kuva. Kuvasta tallennetaan pieni neliö keskeltä. ~ Jos haluat vastaanottaa pyyntöjä, salli sekä hakunäkyvyys että kaveripyynnöt. Kuva ja esittely näkyvät kavereille sekä halutessasi haussa. Paina Tallenna profiili. ~ Poista yhteisöprofiili poistaa myös pyynnöt, kaveruudet ja estot. Kirjat ja tili säilyvät.|Choose a username. Optionally add a bio and photo. A small centre square is saved. ~ Enable both search visibility and requests to receive invitations. Friends see your photo and bio. You can also show them in search. Save your profile. ~ Deleting the profile removes friendships, requests and blocks. Your account and books stay.|search10 friends10 privacy
+profile10|Lisää → Yhteisö → Oma profiili|More → Community → My profile|Valitse käyttäjänimi. Lisää halutessasi esittely ja kuva. Kuvasta tallennetaan pieni neliö keskeltä. Kuvavalinnan voi perua menettämättä muutoksia. ~ Jos haluat vastaanottaa pyyntöjä, salli sekä hakunäkyvyys että kaveripyynnöt. Kuva ja esittely näkyvät kavereille sekä halutessasi haussa. Paina Tallenna profiili. ~ Poista yhteisöprofiili poistaa myös pyynnöt, kaveruudet ja estot. Kirjat ja tili säilyvät.|Choose a username. Optionally add a bio and photo. A small centre square is saved. Cancelling photo selection keeps your edits. ~ Enable both search visibility and requests to receive invitations. Friends see your photo and bio. You can also show them in search. Save your profile. ~ Deleting the profile removes friendships, requests and blocks. Your account and books stay.|search10 friends10 privacy
 search10|Lisää → Yhteisö → Etsi kavereita|More → Community → Find friends|Kirjoita vähintään kolme merkkiä käyttäjänimen alusta ja paina Hae. Näet enintään 20 osumaa. ~ Lähetä kaveripyyntö. Vastaanottaja näkee käyttäjänimesi, vaikka et itse näkyisi haussa.|Enter at least three initial characters and search. Up to 20 results appear. ~ Send a friend request. The recipient sees your username even if hidden from search.|friends10 profile10
 friends10|Lisää → Yhteisö → Kaverit|More → Community → Friends|Päivitä lista. Hyväksy tai hylkää saapunut pyyntö tai peru lähettämäsi pyyntö. Kaveruus ei jaa kirjahyllyä. ~ Estä poistaa kaveruuden ja pyynnöt sekä piilottaa teidät toisiltanne haussa. Eston poisto ei palauta kaveruutta.|Refresh the list. Accept or decline incoming requests or cancel yours. Friends cannot see your shelves. ~ Blocking removes requests and friendships and hides both profiles from each other in search. Unblocking does not restore friendship.|profile10 search10
 quality993|Lisää → Täydennä kokoelmaa → Tarkista kirjatiedot|More → Complete details → Check book details|Valitse hylly. Tarkista huomautukset ja avaa kirja. Vertaa tietoja lähteisiin tai korjaa nimi ja tekijä itse. Tallenna muutokset.|Choose a shelf. Review the warnings and open a book. Compare sources or correct the title and author yourself. Save changes.|compare book
@@ -403,7 +403,7 @@ feedback|Lisää → Ohjeet ja palaute → Anna palautetta / Ilmoita virheestä|
 admin|Lisää → Ylläpito → Pilotin hallinta ja kutsut|More → Administration → Pilot and invitations|Vain ylläpidolle. Salli tilin luonti 24 tunniksi. Lähetä kutsu erikseen Supabasen Users-näkymästä. Tarkista myös ehdotukset ja kuvailmoitukset.|Admins only. Allow account creation for 24 hours. Send the invitation separately from Supabase Users. Review proposals and photo reports.|catalog photos
 `.trim().split('\n').map(line=>line.split('|'))
 const paths98={
- '10.0':'profile10 friends10 search10','9.4':'layout book','9.3':'quality993 ratio993 book description crop compare sort','9.2':'memory992 writers992 lucky992 spending992 reports','9.1':'sort authors book','9':'stats journal goal','8.12':'region reports','8.11':'region reports crop description covers book','8.10':'crop lean','8.9':'goal dashboard breakdown bulkvalue prices','8.8':'moremenu pins tagsmanage voteslist locationslist dimensionslist','8.7':'prices dashboard notes','8.6':'ratings pick notes',
+ '10.0.1':'profile10','10.0':'profile10 friends10 search10','9.4':'layout book','9.3':'quality993 ratio993 book description crop compare sort','9.2':'memory992 writers992 lucky992 spending992 reports','9.1':'sort authors book','9':'stats journal goal','8.12':'region reports','8.11':'region reports crop description covers book','8.10':'crop lean','8.9':'goal dashboard breakdown bulkvalue prices','8.8':'moremenu pins tagsmanage voteslist locationslist dimensionslist','8.7':'prices dashboard notes','8.6':'ratings pick notes',
  '8.5':'pick dashboard prices nav description covers catalog','8.4':'help','8.3':'description','8.2':'start help','8.1':'help notes','8':'inventory photo location report','7.2':'series','7.1':'isbn size','7':'add isbn size updates clear',
  '6':'format edition journal','5.3':'covers','5.2':'tags','5.1':'import tags','5':'photos tags','4':'photos shared',
  '3.13':'notes','3.12':'journal stars','3.11':'stars','3.10':'stars book','3.9':'import book','3.8':'shelf rooms layout',
@@ -582,7 +582,8 @@ function showHelp(target='',back=null){
 const changes986={}
 {
  let group
- for(let line of `10.0 profile10 Luo profiili, lisää kuva ja esittely|Create a profile with a photo and bio
+ for(let line of `10.0.1 profile10 Kameran tai kuvavalinnan peruminen säilyttää profiilin muutokset|Cancelling the camera or photo picker keeps profile edits
+10.0 profile10 Luo profiili, lisää kuva ja esittely|Create a profile with a photo and bio
 profile10 Valitse hakunäkyvyys ja salli kaveripyynnöt|Choose visibility and allow requests
 search10 Etsi käyttäjänimellä ja lähetä kaveripyyntö|Search by username and send requests
 friends10 Hyväksy, hylkää tai peru pyyntö|Accept, decline or cancel a request

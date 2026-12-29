@@ -14,7 +14,10 @@ function icon(i){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentCol
 const btn=(a,b,c='')=>'<button class="'+c+'" data-a="'+a+'">'+b+'</button>'
 function modal(title,html){route985(true);stop();dialog.innerHTML='<div class="row"><h2>'+esc(title)+'</h2>'+btn('close','✕','plain')+'</div>'+html;dialog.showModal();dialog.scrollTop=0;heading985()}
 function stop(){if(typeof closeWorld==="function")closeWorld();stream?.getTracks().forEach(x=>x.stop());reader?.stop();reader=null;stream=null}
-dialog.onclose=()=>{if(!dialog.open)stop()};dialog.oncancel=e=>{e.preventDefault();if(routes985[pos985]?.dialog)history.back();else dialog.close()}
+dialog.onclose=()=>{if(!dialog.open)stop()};dialog.oncancel=e=>{
+ // File inputs also dispatch a bubbling cancel event. Only dismiss the dialog itself.
+ if(e.target!==dialog)return
+ e.preventDefault();if(routes985[pos985]?.dialog)history.back();else dialog.close()}
 function options(obj,val){return Object.entries(obj).map(([k,v])=>'<option value="'+k+'" '+(val===k?'selected':'')+'>'+v+'</option>').join('')}
 let readFilter='',searchOpen=false
 function shelfIcon(path){
@@ -1641,7 +1644,7 @@ init().catch(err=>{
  stage==='SDK'?t('Supabase-kirjasto ei latautunut.','Supabase library failed to load.'):
  stage==='AUTH'?t('Istunnon tarkistus epäonnistui.','Session check failed.'):
  t('Hyllyn avaaminen epäonnistui. Jos virhe toistuu, ilmoita alla oleva koodi.','Could not open shelf. If this persists, report the code below.')
- main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.10.0 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
+ main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.10.0.1 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
  $('#retry').onclick=()=>location.reload()
 })
 async function exportShelf(){

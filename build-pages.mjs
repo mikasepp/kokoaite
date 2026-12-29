@@ -24,7 +24,7 @@ for(const lang of ['fi','en']) for(const topic of ['profile10','friends10','memo
  copyFileSync(file,'dist/'+file)
 }
 write('config.js',preview ? 'const config='+JSON.stringify({url,key}) : production)
-write('app.js',read('app.js').replaceAll('0.10.0 · ',preview?'0.10.0 BETA · ':'0.10.0 · '))
+write('app.js',read('app.js').replaceAll('0.10.0.1 · ',preview?'0.10.0.1 BETA · ':'0.10.0.1 · '))
 const manifest = JSON.parse(read('manifest.webmanifest'))
 if(preview) manifest.name=manifest.short_name='Kokoaite BETA'
 write('manifest.webmanifest',JSON.stringify(manifest))
@@ -40,4 +40,4 @@ write('_headers',`/*
   Cache-Control: no-cache
   X-Robots-Tag: noindex, nofollow
 `)
-console.log('Kokoaite 0.10.0',preview?'preview':'production')
+console.log('Kokoaite 0.10.0.1',preview?'preview':'production')

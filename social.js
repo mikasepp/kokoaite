@@ -57,7 +57,7 @@ async function social10(view){
   let photo=p.avatar||''
   const paint=()=>{pic.replaceChildren();avatar(pic,{avatar:photo,handle:f.handle.value},84)}
   paint()
-  button(pic.parentElement,t('Valitse kuva','Choose photo'),()=>file.click())
+  button(pic.parentElement,t('Valitse kuva','Choose photo'),()=>pick993(file))
   button(pic.parentElement,t('Poista kuva','Remove photo'),()=>{photo='';paint();dirty985=true})
   file.onchange=()=>{
    const image=file.files[0];file.value=''
