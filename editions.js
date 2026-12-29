@@ -313,7 +313,7 @@ async function poll97(manual=false,status){
  if(!codes.length){if(status)news97();return}
  polling97=true
  try{
-  const count=manual?codes.length:Math.min(5,codes.length)
+  const count=manual?codes.length:Math.min(10,codes.length)
   for(let i=0;i<count;i++){
    if(owner!==uid||manual&&(!status.isConnected||!dialog.open)||!manual&&!state97().auto)return
    if(status)status.textContent=(i+1)+' / '+count
@@ -341,7 +341,7 @@ async function poll97(manual=false,status){
 }
 function news97(){
  const s=state97()
- modal(t('Painospäivitykset','Edition updates'),'<label><input id="auto97" type="checkbox" style="width:auto"> '+t('Tarkista avattaessa 5 painosta vuorollaan, enintään kerran tunnissa','Check 5 rotating editions on launch, at most hourly')+'</label><button class="wide" id="check97">'+t('Tarkista kaikki Kokoaitesta','Check all in Kokoaite')+'</button><p id="status97"></p><div id="updates97"></div>')
+ modal(t('Painospäivitykset','Edition updates'),'<label><input id="auto97" type="checkbox" style="width:auto"> '+autoLabel21()+'</label><small>'+autoHint21()+'</small>'+'<button class="wide" id="check97">'+t('Tarkista kaikki Kokoaitesta','Check all in Kokoaite')+'</button><p id="status97"></p><div id="updates97"></div>')
  $('#auto97').checked=!!s.auto
  $('#auto97').onchange=e=>localStorage[newsKey97()]=JSON.stringify({...state97(),auto:e.target.checked})
  $('#check97').onclick=e=>{if(!polling97){e.target.disabled=true;void poll97(true,$('#status97'))}}

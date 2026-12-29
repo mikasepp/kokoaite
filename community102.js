@@ -84,7 +84,8 @@ function prefs102(feed){
  const root=$('#prefs102'),s=state97()
  root.append(t('Näytä tällä laitteella','Show on this device'))
  const fields=Object.entries(labels102()).map(([k,label])=>[k,check101(root,label,!s.muted?.includes(k))])
- const auto=check101(root,t('Tarkista avattaessa 5 painosta vuorollaan, enintään kerran tunnissa','Check five rotating editions on startup, at most hourly'),s.auto)
+ const auto=check101(root,autoLabel21(),s.auto)
+ const hint=document.createElement('small');hint.textContent=autoHint21();root.append(hint)
  const tips=feed.profile&&check101(root,t('Salli uudet suositukset kavereilta kaikilla laitteilla','Allow new recommendations from friends on all devices'),feed.enabled)
  control101(root,t('Tallenna','Save'),async()=>{
   if(tips&&tips.checked!==feed.enabled)await feed102('settings',{enabled:tips.checked})
@@ -111,13 +112,25 @@ function lists102(b){
   control101(dialog,known.wish?t('Avaa toivelistalta','Open wishlist entry'):t('Avaa omasta kirjastosta','Open in my library'),()=>show(known))
   return
  }
- for(const wish of [false,true])control101(dialog,wish?t('Lisää toivelistalle','Add to wishlist'):t('Lisää lukulistalle','Add to reading list'),async()=>{
+ const draft=wish=>({...fresh(),room:rooms[0].id,shelfIds:[],format:'',title:b.title,author:b.author||'',year:b.year||'',isbn:b.isbn||'',coverUrl:onlineCover(b.coverUrl)?b.coverUrl:'',copies:0,holding:'other',wish})
+ control101(dialog,t('Lisää toivelistalle','Add to wishlist'),async()=>{
+  if(await save([...books,draft(true)],'wish'))toast993(t('Lisätty toivelistalle','Added to wishlist'))
+ })
+ control101(dialog,t('Lisää lukulistalle','Add to reading list'),async()=>{
   const origin=dialog.firstChild,s=await share101('settings')
   if(!dialog.open||origin!==dialog.firstChild)return
   const dest=rooms.find(r=>!s.rooms[r.id])
-  if(!dest)return notice101(t('Luo ensin yksityinen hylly.','Create a private shelf first.'))
-  edit({...fresh(),room:dest.id,title:b.title,author:b.author||'',year:b.year||'',isbn:b.isbn||'',coverUrl:onlineCover(b.coverUrl)?b.coverUrl:'',copies:0,holding:'other',wish})
+  if(dest)return edit({...draft(false),room:dest.id})
+  if(!await confirm101(t('Kaikki hyllysi on jaettu. Luodaanko yksityinen lukulista ja lisätäänkö kirja sinne?','All shelves are shared. Create a private reading list and add this book?')))return
+  const id=crypto.randomUUID(),name=t('Lukulista','Reading list')
+  if(await save([...books,{...draft(false),room:id}],'home',[...rooms,{id,name}]))selectRoom(id)
  })
+}
+function autoLabel21(){
+ return t('Etsi automaattisesti uusia kirjatietoja ja kuvia','Automatically check for new book details and photos')
+}
+function autoHint21(){
+ return t('Sovellusta avattaessa tarkistetaan enintään 10 ISBN-numeroa kerrallaan, korkeintaan kerran tunnissa. Voit tarkistaa koko kirjaston myös käsin.','On launch, up to 10 ISBNs are checked in rotation at most once an hour. You can also check your whole library manually.')
 }
 async function recommend102(b){
  modal(t('Suosittele kaverille','Recommend to a friend'),'<section id="tip102"></section>')
@@ -132,7 +145,11 @@ async function recommend102(b){
   for(const p of people)who.add(new Option(p.handle,p.pid))
   note.maxLength=300;note.placeholder=t('Vapaaehtoinen saate, enintään 300 merkkiä','Optional message, up to 300 characters')
   const book={title:String(b.title).slice(0,300),author:String(b.author||'').slice(0,240),isbn:photoISBN(b.isbn)||''}
-  root.append(Object.values(book).filter(Boolean).join(' · '),who,note)
+  const info=document.createElement('div')
+  info.textContent=Object.values(book).filter(Boolean).join(' · ')
+  root.style.cssText='display:grid;grid-template-columns:minmax(0,1fr);gap:12px;overflow-wrap:anywhere'
+  who.style.width=note.style.width='100%'
+  root.append(info,who,note)
   control101(root,t('Lähetä suositus','Send recommendation'),async()=>{
    const pid=who.value,text=note.value.trim()
    if(!pid)return notice101(t('Valitse kaveri.','Select a friend.'))

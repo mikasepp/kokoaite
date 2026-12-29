@@ -144,15 +144,33 @@ async function view101(pid,preview,shelfName){
  try{
   const p=await share101(preview?'preview':'view',preview||{pid})
   if(!root.isConnected)return
-  const all=[...new Map(p.rooms.flatMap(r=>r.books).filter(b=>!b.nook).map(b=>[key101(b),b])).values()]
-  const mine=new Set(books.filter(b=>!b.wish&&!b.nook).map(key101))
-  const common=all.filter(b=>mine.has(key101(b)))
+  // Compare works across editions, keeping edition identity for adding a specific copy.
+  const visible=p.rooms.flatMap(r=>r.books).filter(b=>!b.nook)
+  const local=books.filter(b=>!b.nook)
+  const parent=new Map()
+  function find(k){
+   let root=k
+   while(parent.has(root))root=parent.get(root)
+   if(root!==k)parent.set(k,root)
+   return root
+  }
+  for(const b of [...visible,...local]){
+   const isbn=photoISBN(b.isbn),name=coverNorm(b.title),writer=coverNorm(byline(b.author))
+   if(isbn&&name&&writer){
+    const a=find(isbn),other=find(name+':'+writer)
+    if(a!==other)parent.set(a,other)
+   }
+  }
+  const work=b=>find(key101(b))
+  const all=[...new Map(visible.map(b=>[work(b),b])).values()]
+  const mine=new Set(local.filter(b=>!b.wish).map(work))
+  const common=all.filter(b=>mine.has(work(b)))
   const total=mine.size+all.length-common.length
   root.style.overflowWrap='anywhere'
   root.innerHTML='<div style="text-align:center">'+(p.avatar?'<img alt="" style="border-radius:50%;width:112px" src="data:image/jpeg;base64,'+esc(p.avatar)+'">':'')+'<h2>'+esc(p.handle)+'</h2><p>'+esc(p.bio)+'</p><p>'+all.length+t(' eri kirjaa jaettu',' distinct books shared')+'</p></div>'
   if(!preview&&all.length){
    const match=document.createElement('p')
-   match.textContent=t('Yhteisiä oman kirjastosi kanssa · ','In common with your library · ')+common.length+' · '+Math.round(common.length*100/total)+' %'
+   match.textContent=!common.length?t('Ei yhteisiä kirjoja','No books in common'):t('Yhteisiä oman kirjastosi kanssa · ','In common with your library · ')+common.length+' · '+Math.round(common.length*100/total)+' %'
    root.append(match)
   }
   if(!p.rooms.length){root.append(t('Ei näkyviä hyllyjä.','No visible shelves.'));return}
@@ -169,12 +187,12 @@ async function view101(pid,preview,shelfName){
    if(idx>=0)which.selectedIndex=idx
   }
   if(!preview&&all.length){
-   const extra=all.filter(b=>!mine.has(key101(b)))
+   const extra=all.filter(b=>!mine.has(work(b)))
    const panel=document.createElement('details'),head=document.createElement('summary')
    head.textContent=t('Vertaa kirjastoja','Compare libraries')
    panel.append(head)
-   const wishes=new Set(books.filter(b=>b.wish).map(key101))
-   const wanted=extra.filter(b=>wishes.has(key101(b)))
+   const wishes=new Set(books.filter(b=>b.wish).map(work))
+   const wanted=extra.filter(b=>wishes.has(work(b)))
    for(const [name,list] of [[t('Yhteiset kirjat','In common'),common],[t('Puuttuvat omasta kirjastosta','Not in my library'),extra],[t('Omalla toivelistalla','On my wishlist'),wanted]]){
     const idx=groups.length
     groups.push({name,books:list})
@@ -209,6 +227,7 @@ async function view101(pid,preview,shelfName){
   function paint(){
    const current=++generation,cards=[],group=groups[which.value]
    toggle.textContent=side?t('Kannet','Covers'):t('Selkämykset','Spines')
+   caption.hidden=!preview&&!group.books.some(b=>!b.nook&&mine.has(work(b))&&coverNorm([b.title,b.author,b.isbn].join(' ')).includes(coverNorm(search.value)))
    const failed=new Set()
    issues.textContent=''
    function missing(title){
@@ -246,7 +265,7 @@ async function view101(pid,preview,shelfName){
       img.addEventListener('error',()=>{if(!img.dataset.retry){img.dataset.retry='1';img.hidden=false;img.src=item.coverUrl}else missing(item.title)})
      }
     }
-    const owned=mine.has(key101(b))
+    const owned=mine.has(work(b))
     if(!preview&&owned){const mark=document.createElement('b');mark.style.cssText='position:absolute;top:2px;right:2px;z-index:2;border-radius:50%;background:#164633;color:white;padding:3px';mark.textContent='✓';card.append(mark)}
     card.onclick=()=>{
      modal(b.title,'<p>'+esc([b.author,b.year,b.isbn].filter(Boolean).join(' · '))+'</p>')
