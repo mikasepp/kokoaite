@@ -1,7 +1,7 @@
 let pilotUser, pilotAdmin=false
 const pilotButton=(a,f,e)=>btn(a,t(f,e),'wide')
 const pilotPrivacy=()=>pilotButton('privacy','Tietosuojaseloste','Privacy notice')
-const pilotLabel='BETA · 0.9.9'
+const pilotLabel='BETA · 0.9.9.1'
 function pilotMenu(){
  return uid?pilotButton('myPhotos','Omat jaetut kuvat','My shared photos')+pilotButton('account','Oma tili','My account')+pilotButton('feedback','Palaute ja virheilmoitus','Feedback and bugs')+(pilotAdmin?pilotButton('manage','Pilotin hallinta','Pilot admin'):''):''
 }
@@ -121,7 +121,7 @@ function pilotAction(a){
 
 // Add the newest release first. Dates are local calendar dates in Finland.
 const releaseDays=[
- ['2026-12-29',[['0.9.9','Lukukalenteri, lukutuokiot ja tavoitteet','Reading calendar, sessions and goals'],['0.9.8.12','Raportointi ensimmäisestä osallistujasta','Reports from the first participant'],['0.9.8.11','Kuvat, alueasetukset ja raportointi','Photos, regional settings and reporting']]],
+ ['2026-12-29',[['0.9.9.1','Kirjailijat sukunimen mukaan','Sort authors by surname'],['0.9.9','Lukukalenteri, lukutuokiot ja tavoitteet','Reading calendar, sessions and goals'],['0.9.8.12','Raportointi ensimmäisestä osallistujasta','Reports from the first participant'],['0.9.8.11','Kuvat, alueasetukset ja raportointi','Photos, regional settings and reporting']]],
  ['2026-12-28',[
   ['0.9.8.10','Kuvien rajaus ja nojaavat kirjat','Photo cropping and leaning books'],
   ['0.9.8.9','Lukuvuosi ja kirjojen arvo','Reading year and book values'],
@@ -340,12 +340,12 @@ help|Lisää → Ohjeet ja palaute → Käyttöohjeet|More → Help and feedback
 notes|Lisää → Ohjeet ja palaute → Muutoshistoria|More → Help and feedback → Release notes|Avaa muutos. Jos ohje on vaihtunut, näet uusimman versionumeron ja linkin nykyiseen ohjeeseen.|Expand a change to find the latest version and its current instructions.|help
 goal|Koti → Lukuvuosi → Aseta tavoite|Home → Reading year → Set goal|Valitse vuosi. Aseta kirja-, sivu- tai kuuntelutavoite ja halutessasi minuuttitavoite päivälle. Ennuste jatkaa vuoden keskitahtia. Uudelleenluku kasvattaa lukukertojen määrää. Nolla poistaa tavoitteen.|Choose year, books, pages, listening hours and daily minutes. Forecasts use your average pace this year. Rereads count. Zero removes the goal.|stats
 stats|Koti → Lukuvuosi → Avaa kalenteri ja vertailut|Home → Reading year → Calendar and comparisons|Valitse kuukausi ja värillinen päivä. Lukutuokio tai valmistumispäivä kasvattaa lukupäivien määrää. Nykyinen putki voi jatkua eilisestä. ~ Vertaa kuukautta ja vuotta edelliseen vuoteen. Kalenteri kohdistaa kirjaamatta jääneet sivut valmistumispäivälle. Luetut sivut -kortti laskee kokonaiset valmistuneet kirjat.|Choose a month and a coloured date. Logged sessions and completions count as active days. A current streak can continue from yesterday. ~ Compare with last year. Remaining pages count on completion. The Pages read card counts whole completed books.|journal goal
-authors|Lisää → Oma kirjasto → Kirjailijat|More → My library → Authors|Valitse kirjailija nähdäksesi hänen kirjansa.|Choose an author to see their books.|filter
+authors|Lisää → Oma kirjasto → Kirjailijat|More → My library → Authors|Luettelo on sukunimijärjestyksessä. Robin Hobb ja Hobb, Robin näkyvät yhdessä. Valitse kirjailija nähdäksesi hänen kirjansa.|Authors are sorted by surname. Robin Hobb and Hobb, Robin are grouped together. Choose an author to see their books.|filter
 filter|Hyllyt → Suodata|Shelves → Filter|Rajaa kielen, tagin tai lukutilan mukaan. Suurennuslasilla haet nimeä, tekijää tai sarjaa.|Filter by language, tag or status. Search by title, author or series with the magnifier.|tags series
 view|Hyllyt → Kannet / Selkämykset|Shelves → Covers / Spines|Vaihda näkymää ja avaa kirja napauttamalla sitä.|Switch views and tap a book to open it.|book sort
 shelf|Hyllyt → Hylly|Shelves → Shelf|Valitse oma tai automaattinen hylly, kuten Luettu, Lukematon, E-kirjat tai Äänikirjat.|Choose a custom or automatic shelf such as Read, Unread, E-books or Audiobooks.|rooms format
 rooms|Lisää → Oma kirjasto → Omat kirjahyllyt|More → My library → My shelves|Luo hylly painamalla + Uusi hylly. Valitse Näkyvät hyllyt -kohdasta näytettävät hyllyt.|Use + New shelf to create one. Choose which to show under Visible shelves.|look book shelf
-sort|Hyllyt → Lajittelu|Shelves → Sort|Valitse esimerkiksi luku-, hankinta- tai julkaisupäivä ja järjestyksen suunta.|Choose a date read, acquired or published and the sort direction.|layout
+sort|Hyllyt → Lajittelu|Shelves → Sort|Kirjailija järjestää sukunimen ja sitten etunimien mukaan. ~ Valitse esimerkiksi luku-, hankinta- tai julkaisupäivä ja järjestyksen suunta.|Author sorts by surname, then given names. ~ Choose a date read, acquired or published and the sort direction.|layout
 layout|Hyllyt → Järjestykset|Shelves → Layouts|Paina Siirrä. Vedä kirja tai koriste toisen kirjan kohdalle ja paina Valmis. ~ Avaa Järjestykset → Tallenna nimellä. ~ Palauta järjestys painamalla Käytä. Voit myös päivittää, nimetä tai poistaa sen.|Tap Arrange. Drag a book or decoration onto another book and tap Done. ~ Open Layouts → Save as. ~ Tap Apply to restore an order. You can also update, rename or delete it.|move nook sort
 nook|+ → Book Nook|+ → Book Nook|Lisää koriste ja järjestä se kirjojen väliin.|Add a decoration and position it between books.|world layout
 title|+ → ISBN tai nimi → Hae|+ → ISBN or title → Search|Paina alareunan + ja kirjoita kirjan nimi. ~ Paina Hae. Rajaa halutessasi tulokset valinnalla Vain kannelliset. ~ Avaa sopiva tulos, tarkista tekijä ja painos, valitse kirja ja tallenna.|Tap + and type the book title. ~ Search and optionally filter to results with covers. ~ Open a match, check author and edition, select and save.|add manual cover
@@ -354,7 +354,7 @@ manual|+ → Lisää käsin|+ → Enter manually|Paina alareunan + ja valitse Li
 scan|+ → Skannaa viivakoodi|+ → Scan barcode|Paina alareunan + ja valitse Skannaa viivakoodi. ~ Salli kamera ja kohdista se kirjan ISBN-viivakoodiin. ~ Tarkista painos ja tallenna kirja.|Tap + and choose Scan barcode. ~ Allow camera access and aim at the ISBN barcode. ~ Check the edition and save.|add batch inventory
 batch|Lisää → Skannaus ja inventointi → Sarjaskannaus|More → Scan and inventory → Batch scan|Skannaa usean kirjan viivakoodit peräkkäin ja tarkista lista.|Scan several barcodes in sequence and review the list.|scan duplicates
 shop|+ → Kirjakauppatila|+ → Bookshop|Tarkista ennen ostoa, onko kirja jo kokoelmassasi.|Check your collection before buying.|wish
-book|Hyllyt → Kirja → Muokkaa|Shelves → Book → Edit|Katso tiedot kirjakortilta. Muokkaa tietoja, valitse yksi tai useita hyllyjä ja tallenna. ~ Mobiilinäppäimistö voi ehdottaa isoa alkukirjainta kirjailijan nimen joka sanalle. Voit vaihtaa sen pieneksi.|Read the book card, then edit details, choose one or more shelves and save. ~ Mobile keyboards may capitalise each author name. Lowercase overrides are kept.|description format size location tags
+book|Hyllyt → Kirja → Muokkaa|Shelves → Book → Edit|Katso tiedot kirjakortilta. Muokkaa tietoja, valitse yksi tai useita hyllyjä ja tallenna. ~ Kirjoita tai hae Robin Hobb tai Hobb, Robin. Ilman pilkkua viimeinen sana ja tavalliset etuliitteet tulkitaan sukunimeksi. Merkitse moniosainen sukunimi ennen pilkkua, esimerkiksi García Márquez, Gabriel. ~ Mobiilinäppäimistö voi ehdottaa isoa alkukirjainta kirjailijan nimen joka sanalle. Voit vaihtaa sen pieneksi.|Read the book card, then edit details, choose one or more shelves and save. ~ Enter or search for Robin Hobb or Hobb, Robin. Without a comma the final word and common prefixes form the surname. For compound names use García Márquez, Gabriel. ~ Mobile keyboards may capitalise each author name. Lowercase overrides are kept.|description format size location tags
 description|Kirja → Muokkaa → Kuvaus → Lue kuvaus kuvasta|Book → Edit → Description → Read description from photo|Paina Ota kuva tai Valitse kuva. Rajaa takakannen teksti kuvaan suoraan ja hyvässä valossa. ~ Tekstintunnistus (OCR) lukee suomea ja englantia laitteellasi. Jos tulos on huono, avaa Rajaa teksti uudelleen ja vedä rajaus tekstin ympärille. Myös epävarmat rivit säilyvät. Tarkista alku, loppu ja tavutus. ~ Valitse Käytä tekstiä. Jos kuvaus on jo olemassa, korvaa se tai lisää teksti loppuun. Tallenna lopuksi kirja.|Take a photo or choose one. Frame the back-cover text upright in good light. ~ On-device OCR reads Finnish and English. Use Crop text again and drag around the text if needed. Uncertain lines are kept. Check the first and last lines and hyphenation. ~ Use the text, replace the existing description or append to it. Save the book.|book compare crop
 format|Kirja → Muokkaa → Muoto / Omistus|Book → Edit → Format / Ownership|Merkitse painettu, e- tai äänikirja sekä omistus, esimerkiksi lainattu tai aiemmin omistettu.|Set print, e-book or audio and ownership such as borrowed or previously owned.|shelf loans
 edition|Kirja → Muokkaa → Yhdistä saman teoksen painokseen|Book → Edit → Link to another edition|Valitse saman teoksen toinen painos. Painoksilla säilyvät omat tiedot.|Select another edition of the same work. Each retains its details.|duplicates
@@ -393,7 +393,7 @@ feedback|Lisää → Ohjeet ja palaute → Anna palautetta / Ilmoita virheestä|
 admin|Lisää → Ylläpito → Pilotin hallinta ja kutsut|More → Administration → Pilot and invitations|Vain ylläpidolle. Salli tilin luonti 24 tunniksi. Lähetä kutsu erikseen Supabasen Users-näkymästä. Tarkista myös ehdotukset ja kuvailmoitukset.|Admins only. Allow account creation for 24 hours. Send the invitation separately from Supabase Users. Review proposals and photo reports.|catalog photos
 `.trim().split('\n').map(line=>line.split('|'))
 const paths98={
- '9':'stats journal goal','8.12':'region reports','8.11':'region reports crop description covers book','8.10':'crop lean','8.9':'goal dashboard breakdown bulkvalue prices','8.8':'moremenu pins tagsmanage voteslist locationslist dimensionslist','8.7':'prices dashboard notes','8.6':'ratings pick notes',
+ '9.1':'sort authors book','9':'stats journal goal','8.12':'region reports','8.11':'region reports crop description covers book','8.10':'crop lean','8.9':'goal dashboard breakdown bulkvalue prices','8.8':'moremenu pins tagsmanage voteslist locationslist dimensionslist','8.7':'prices dashboard notes','8.6':'ratings pick notes',
  '8.5':'pick dashboard prices nav description covers catalog','8.4':'help','8.3':'description','8.2':'start help','8.1':'help notes','8':'inventory photo location report','7.2':'series','7.1':'isbn size','7':'add isbn size updates clear',
  '6':'format edition journal','5.3':'covers','5.2':'tags','5.1':'import tags','5':'photos tags','4':'photos shared',
  '3.13':'notes','3.12':'journal stars','3.11':'stars','3.10':'stars book','3.9':'import book','3.8':'shelf rooms layout',
@@ -569,7 +569,10 @@ function showHelp(target='',back=null){
 const changes986={}
 {
  let group
- for(let line of `9 stats Lukukalenteri, lukupäivät ja vertailut|Reading calendar, streaks and comparisons
+ for(let line of `9.1 sort Molemmat nimimuodot aakkostetaan sukunimellä|Both name formats sort by surname
+authors Sama kirjailija yhdellä rivillä|Group both spellings under one author
+book Kirjailijahaku molemmilla nimimuodoilla|Find authors in either name order
+9 stats Lukukalenteri, lukupäivät ja vertailut|Reading calendar, streaks and comparisons
 journal Lukutuokiot ja ajastin|Sessions and timer
 stats Lukunopeus ja kuunteluaika|Reading speed and listening time
 goal Sivu-, tunti- ja päivätavoitteet sekä ennusteet|Page, audio and daily goals with projections

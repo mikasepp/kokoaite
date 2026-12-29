@@ -24,7 +24,7 @@ function picker985(prices=false,single=null,subset=null){
  const dest=$('#dest985'),source=$('#from985'),q=$('#query985'),allBox=$('#all985'),list=$('.pick985'),run=$('#run985'),out=$('#output985')
  const live=()=>run.isConnected&&dialog.open&&owner===uid&&base===books
  function render(){
-  const rows=pool.filter(b=>(!source.value||onShelf(b,source.value))&&coverNorm([b.title,b.author,b.isbn].join(' ')).includes(coverNorm(q.value)))
+  const rows=pool.filter(b=>(!source.value||onShelf(b,source.value))&&coverNorm([b.title,authorTerms(b.author),b.isbn].join(' ')).includes(coverNorm(q.value)))
   const reason=b=>prices?(!photoISBN(b.isbn)?t('ISBN puuttuu tai virheellinen','Missing or invalid ISBN'):''):onShelf(b,dest.value)?t('Jo hyllyssä','Already added'):''
   const allowed=rows.filter(b=>!reason(b))
   list.replaceChildren()

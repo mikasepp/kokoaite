@@ -252,7 +252,7 @@ function reading988(a){
   const rows=history?events.map(x=>[x.b,dateText(x.end)||'–']):all.filter(b=>!b.wish).map(b=>[b,progressOf(b)])
   modal(title,'<input type="search" id="bookQuery988" aria-label="'+t('Hae kirjaa','Find book')+'" placeholder="'+t('Hae kirjaa','Find book')+'"><div id="bookList988"></div>')
   const query=$('#bookQuery988'),list=$('#bookList988')
-  query.oninput=()=>list.innerHTML=rows.filter(([b])=>coverNorm(b.title+' '+b.author).includes(coverNorm(query.value))).map(([b,text])=>btn('log'+b.id,esc(b.title)+' · '+esc(text),'wide')).join('')||t('Ei osumia','No results')
+  query.oninput=()=>list.innerHTML=rows.filter(([b])=>coverNorm(b.title+' '+authorTerms(b.author)).includes(coverNorm(query.value))).map(([b,text])=>btn('log'+b.id,esc(b.title)+' · '+esc(text),'wide')).join('')||t('Ei osumia','No results')
   query.oninput();return
  }
  const year=new Date().getFullYear(),years=[...new Set([year,...years99(),...events.map(x=>Number(x.end.slice(0,4))).filter(Boolean)])].sort((a,b)=>b-a)

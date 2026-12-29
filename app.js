@@ -326,7 +326,10 @@ function supportRow(row){
 }
 function racks(){
  let el=$('#rack');if(!el||page==='stats')return
- let list=books.filter(b=>(page!=="home"||!room||onShelf(b,room))&&(page==='loans'?b.loan:page==='wish'?b.wish:!b.wish||!!room)&&[b.title,b.author,b.series,b.genre,b.isbn,b.loan,b.contributors,b.publisher,b.language,b.work,b.isbn10,...(b.tags||[]),typeof rooms==='undefined'?'':rooms.filter(r=>onShelf(b,r.id)).map(roomName).join(' ')].join(' ').toLowerCase().includes(term.toLowerCase()))
+ const named=new Map()
+ for(const b of books)if(!b.nook&&String(b.author||'').includes(','))named.set(byline(b.author).toLowerCase(),authorParts(b.author))
+ const partsFor=b=>named.get(byline(b.author).toLowerCase())||authorParts(b.author)
+ let list=books.filter(b=>(page!=="home"||!room||onShelf(b,room))&&(page==='loans'?b.loan:page==='wish'?b.wish:!b.wish||!!room)&&[b.title,authorTerms(b.author,partsFor(b)),b.series,b.genre,b.isbn,b.loan,b.contributors,b.publisher,b.language,b.work,b.isbn10,...(b.tags||[]),typeof rooms==='undefined'?'':rooms.filter(r=>onShelf(b,r.id)).map(roomName).join(' ')].join(' ').toLowerCase().includes(term.normalize('NFC').trim().replace(/\s+/gu,' ').toLowerCase()))
  if(typeof tagFilter!=='undefined'&&tagFilter)list=list.filter(b=>b.tags?.some(x=>x.toLowerCase()===tagFilter))
  if(typeof languageFilter!=='undefined'&&languageFilter)list=list.filter(b=>!b.nook&&(langCode(b.language)||'?')===languageFilter)
  if(typeof readFilter!=='undefined'&&readFilter)list=list.filter(b=>!b.nook&&(readFilter==='loan'?b.loan:stateOf(b)===readFilter))
@@ -334,7 +337,10 @@ function racks(){
  if(sort!=='manual'){
  const order=/^(finished|acquired|published)(Asc|Desc)$/.exec(sort)
  const sorted=list.filter(b=>!b.nook)
- if(order){
+ if(sort==='author'){
+  const compare=compareAuthors(),keys=new Map(sorted.map(b=>[b,partsFor(b)]))
+  sorted.sort((a,b)=>compare(keys.get(a),keys.get(b))||(a.series&&a.series===b.series?Number(a.part)-Number(b.part):0))
+ }else if(order){
   const direction=order[2]==='Asc'?1:-1
   const valid=value=>{
    const d=String(value||'').trim()
@@ -373,8 +379,24 @@ function racks(){
 }
 window.onresize=racks
 let active
-function byline(name){
- return String(name||'').replace(/^([^,;]+),\s*([^,;]+)$/,'$2 $1')
+function authorParts(name){
+ const raw=String(name||'').normalize('NFC').trim().replace(/\s+/gu,' ')
+ const explicit=raw.match(/^([^,;]+), *([^,;]+)$/u)
+ if(explicit)return [explicit[1].trim(),explicit[2].trim()]
+ if(/[,;]/.test(raw))return [raw,'']
+ const words=raw.split(' ')
+ let i=words.length-1
+ while(i>1&&/^(van|von|de|da|del|den|der|di|du|la|le|dos|des|zu|zur)$/iu.test(words[i-1]))i--
+ return [words.slice(i).join(' '),words.slice(0,i).join(' ')]
+}
+function byline(name){return authorParts(name).reverse().filter(Boolean).join(' ')}
+function authorTerms(name,parts=authorParts(name)){
+ const [family,given]=parts
+ return [name,byline(name),family+', '+given,family+','+given].join(' ')
+}
+function compareAuthors(){
+ const collator=new Intl.Collator(en?'en':'fi',{sensitivity:'accent',numeric:true})
+ return (x,y)=>Number(!x[0])-Number(!y[0])||collator.compare(x[0],y[0])||collator.compare(x[1],y[1])
 }
 function dateText(s){
  return /^\d{4}-\d\d-\d\d$/.test(s)?new Date(s+'T12:00:00').toLocaleDateString(en?'en-GB':'fi-FI'):s
@@ -1565,7 +1587,7 @@ init().catch(err=>{
  stage==='SDK'?t('Supabase-kirjasto ei latautunut.','Supabase library failed to load.'):
  stage==='AUTH'?t('Istunnon tarkistus epäonnistui.','Session check failed.'):
  t('Hyllyn avaaminen epäonnistui. Jos virhe toistuu, ilmoita alla oleva koodi.','Could not open shelf. If this persists, report the code below.')
- main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.9.9 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
+ main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.9.9.1 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
  $('#retry').onclick=()=>location.reload()
 })
 async function exportShelf(){
@@ -1597,7 +1619,7 @@ function completeFields(form,b){
   reset()
   const token=run, clean=v=>String(v||'').replace(/[-\s]/g,'').toUpperCase()
   const raw=clean(field('isbn').value),isbn=/^(\d{13}|\d{9}[\dX])$/.test(raw)?raw:''
-  const title=field('title').value.trim(),author=field('author').value.split(',').reverse().join(' ').trim()
+  const title=field('title').value.trim(),author=byline(field('author').value)
   if(!title&&!isbn){out.textContent=t('Anna ISBN tai nimi.','Enter ISBN or title.');return}
   button.disabled=true
   const status=document.createElement('p');out.append(status)
@@ -1664,7 +1686,7 @@ function completeFields(form,b){
    function accept(name,ids,values){
     const same=isbn&&Array.isArray(ids)&&ids.some(x=>clean(x)===isbn)
     if(!same&&(!title||norm(values.title)!==norm(title)))return
-    if(!same&&author&&values.author&&!norm(values.author).includes(norm(author.split(' ').pop())))return
+    if(!same&&author&&values.author&&!norm(values.author).includes(norm(authorParts(field('author').value)[0])))return
     offer(name,same?exact:weak+' · '+[values.author,values.year].filter(Boolean).join(' '),values)
     update()
    }
@@ -1792,17 +1814,20 @@ function missingFields988(b){return [
 function catalog(mode){
  const groups=new Map(),list=books.filter(b=>!b.nook)
  for(const b of list){
-  const name=mode==='authors'?byline(b.author).trim():mode==='duplicates'?isbnKey(b.isbn):missingFields988(b).join(' · ')
+  const name=mode==='authors'?String(b.author||'').trim():mode==='duplicates'?isbnKey(b.isbn):missingFields988(b).join(' · ')
   if(!name&&mode!=='authors')continue
   for(const person of mode==='authors'?[name,...(b.contributors||'').split(',').map(x=>x.trim()).filter(Boolean)]:[name]){
   if(!person)continue
-  const key=person.toLocaleLowerCase()
-  if(!groups.has(key))groups.set(key,{name:person,items:[]})
+  const parts=authorParts(person)
+  const key=(mode==='authors'?byline(person):person).toLocaleLowerCase()
+  if(!groups.has(key))groups.set(key,{name:mode==='authors'?byline(person):person,parts,items:[]})
+  if(mode==='authors'&&person.includes(','))groups.get(key).parts=parts
   if(!groups.get(key).items.includes(b))groups.get(key).items.push(b)
   }
  }
  const titles={authors:t('Kirjailijat','Authors'),duplicates:t('Sama ISBN','Same ISBN'),missing:t('Puutteelliset tiedot','Missing details')}
- modal(titles[mode],(mode==='missing'?btn('cvBatch',t('Hae puuttuvat kannet','Find missing covers'),'wide primary'):'')+([...groups.values()].filter(g=>mode!=='duplicates'||g.items.length>1).sort((a,b)=>a.name.localeCompare(b.name,en?'en':'fi')).map(({name,items})=>'<details '+(mode==='authors'?'':'open')+'><summary>'+esc(name)+' · '+items.length+'</summary>'+items.map(b=>btn((mode==='missing'?'fill':'show')+b.id,esc(b.title)+(b.wish?' ♡':'')+' · '+(mode==='missing'?t('Täydennä','Compare'):progressOf(b)),'result')).join('')+'</details>').join('')||t('Ei osumia','No matches')))
+ const compare=compareAuthors()
+ modal(titles[mode],(mode==='missing'?btn('cvBatch',t('Hae puuttuvat kannet','Find missing covers'),'wide primary'):'')+([...groups.values()].filter(g=>mode!=='duplicates'||g.items.length>1).sort((a,b)=>mode==='authors'?compare(a.parts,b.parts):a.name.localeCompare(b.name,en?'en':'fi')).map(({name,items})=>'<details '+(mode==='authors'?'':'open')+'><summary>'+esc(name)+' · '+items.length+'</summary>'+items.map(b=>btn((mode==='missing'?'fill':'show')+b.id,esc(b.title)+(b.wish?' ♡':'')+' · '+(mode==='missing'?t('Täydennä','Compare'):progressOf(b)),'result')).join('')+'</details>').join('')||t('Ei osumia','No matches')))
 }
 
 async function findVolumes(button,b){

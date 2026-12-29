@@ -41,7 +41,7 @@ const needsCover=b=>!b.nook&&!b.cover&&!b.coverUrl&&!b.coverPath&&b.art==null
 const coverNorm=s=>String(s||'').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')
 async function coverLookup(b,signal,manual='',records=null){
  const enc=encodeURIComponent, code=isbnKey(b.isbn), isbn=!manual&&/^97[89]\d{10}$/.test(code)?code:''
- const query=manual?manual.title:b.title, author=manual?manual.author:b.author, hits=[]
+ const query=manual?manual.title:b.title, rawAuthor=manual?manual.author:b.author, author=byline(rawAuthor), hits=[]
  let editionWork='',fromLanguage=''
  const finnish=langCode(b.language)==='fi'||/^97895[12]/.test(code)
  const issues=new Map()
@@ -87,13 +87,13 @@ async function coverLookup(b,signal,manual='',records=null){
   }
   if(!exact&&!manual&&coverNorm(x.title)!==coverNorm(b.title)){
    const clean=s=>coverNorm(String(s||'').split(/\s*[:(]/)[0])
-   if(!clean(b.title)||clean(x.title)!==clean(b.title)||!b.author||!coverNorm(x.author).includes(coverNorm(b.author.trim().split(' ').at(-1))))return
+   if(!clean(b.title)||clean(x.title)!==clean(b.title)||!b.author||!coverNorm(x.author).includes(coverNorm(authorParts(b.author)[0])))return
   }
   if(!onlineCover(x.url))return
   const language=langCode(x.language),expected=langCode(b.language)
   const conflict=!!(expected&&language&&expected!==language)
   const formatConflict=!!(x.format&&b.format&&b.format!=='unknown'&&x.format!==b.format)
-  const authorMatch=b.author&&x.author&&coverNorm(x.author).includes(coverNorm(b.author.trim().split(' ').at(-1)))
+  const authorMatch=b.author&&x.author&&coverNorm(x.author).includes(coverNorm(authorParts(b.author)[0]))
   const score=(exact?100:0)+(expected&&expected===language?20:0)+(authorMatch?5:0)+(b.publisher&&coverNorm(x.publisher)===coverNorm(b.publisher)?4:0)+(x.format&&x.format===b.format?3:0)+(x.year&&String(x.year)===String(b.year)?2:0)-(conflict?200:0)-(formatConflict?50:0)
   hits.push({...x,language,exact,conflict,formatConflict,score,safe:exact&&!conflict&&!formatConflict&&new Set(x.ids.map(isbnKey)).size===1})
  }
@@ -156,7 +156,7 @@ async function coverLookup(b,signal,manual='',records=null){
  const verified=hits.filter(x=>x.safe&&!x.community).slice(0,4)
  const usable=hits.some(x=>x.community)||(await Promise.all(verified.map(x=>usable11(x.url,signal)))).some(Boolean)
  if(isbn&&query&&!signal.aborted&&!usable)failed=await search(false)||failed
- if(finnish&&query&&author&&!signal.aborted&&!usable)failed=await search(false,query.split(/[:(]/)[0].trim()+' '+author.trim().split(' ').at(-1))||failed
+ if(finnish&&query&&author&&!signal.aborted&&!usable)failed=await search(false,query.split(/[:(]/)[0].trim()+' '+authorParts(rawAuthor)[0])||failed
  if(isbn&&!hits.some(x=>x.source==='Open Library'&&x.exact)){
   hits.push({source:'Open Library',title:b.title,url:'https://covers.openlibrary.org/b/isbn/'+isbn+'-L.jpg?default=false',score:1,safe:false})
  }
