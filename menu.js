@@ -57,6 +57,8 @@ function groups988(){
  section('community','Yhteisö','Community','M15 8a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M6 20v-2a6 5 0 0 1 12 0v2 M18 5a3 3 0 0 1 0 6 M19 13q3 1 3 5 M6 5a3 3 0 0 0 0 6 M5 13q-3 1-3 5')
  if(uid){
   item('profile10','Oma profiili','My profile','käyttäjänimi kuva yksityisyys username privacy')
+  item('inbox102','Ilmoitukset','Notifications','asetukset suositukset settings recommendations')
+  item('shelves102','Kavereiden hyllyt','Friends’ shelves','vertailu compare')
   item('sharing101','Hyllyjen jakaminen','Shelf sharing','esikatselu yksityisyys preview privacy')
   item('directory101','Julkiset hyllyt','Public shelves')
   item('friends10','Kaverit','Friends','pyynnöt estot requests blocks')
@@ -282,6 +284,8 @@ function reading988(a){
 }
 function menuAction988(a){
  switch(a){
+ case 'inbox102':open102();break
+ case 'shelves102':shelves102();break
  case 'sharing101':sharing101();break
  case 'directory101':directory101();break
  case 'profile10':case 'friends10':case 'search10':social10(a.slice(0,-2));break

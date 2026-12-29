@@ -61,44 +61,6 @@ async function sync12(){
   if(live())$('#viewer101')?.refresh13?.()
  }catch{status('Kuvien päivitys kesken. Tarkista yhteys ja kuvien lataus ja yritä uudelleen.','Photos incomplete. Check your connection and image downloads and retry.')}
 }
-async function inbox12(action_name='count',ids=null){
- const owner=uid
- if(!owner)return
- const {data,error}=await db.rpc('ko_inbox',{action_name,ids})
- if(error||uid!==owner)throw Error()
- return data
-}
-async function bell12(){
- if(!uid||document.hidden)return
- const mast=$('.mast')
- if(!mast)return
- try{
-  const n=await inbox12()
-  if(!Number.isInteger(n)||!mast.isConnected)return
-  const b=mast.querySelector('#bell12')||document.createElement('button')
-  b.id='bell12';b.style.cssText='position:absolute;left:0;z-index:6;display:flex;padding:5px;font-size:13px'
-  b.textContent='🔔'+(n||'');b.setAttribute('aria-label',t('Ilmoitukset','Notifications')+' '+n)
-  b.onclick=()=>{modal(t('Ilmoitukset','Notifications'),'<section id="inbox12"></section>');messages12()}
-  if(!b.isConnected)mast.prepend(b)
- }catch{}
-}
-async function messages12(ids){
- const root=$('#inbox12')
- if(!root)return
- try{
-  const items=await inbox12(ids?'read':'list',ids)
-  if(!root.isConnected)return
-  root.replaceChildren()
-  const unread=items.filter(x=>!x.seen).map(x=>x.id)
-  if(!items.length)root.textContent=t('Ei ilmoituksia.','No notifications.')
-  if(unread.length)control101(root,t('Merkitse kaikki luetuiksi','Mark all read'),()=>messages12(unread))
-  for(const x of items)control101(root,x.handle+' · '+(x.event==='request'?t('Kaveripyyntö','Friend request'):t('Hyväksyi pyyntösi','Accepted your request'))+' · '+new Date(x.at).toLocaleDateString(en?'en':'fi'),async()=>{
-   if(!x.seen)await inbox12('read',[x.id])
-   if(root.isConnected){bell12();social10('friends')}
-  },!x.seen)
-  bell12()
- }catch{root.textContent=error101()}
-}
 setInterval(bell12,60000)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)bell12()})
 async function loadCards12(cards,args,op,side,live){

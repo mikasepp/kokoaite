@@ -57,6 +57,7 @@ function check101(root,label,on){
 function bookVisibility101(b){
  const root=dialog.querySelector('.details')
  if(!uid||!root||!books.some(x=>x.id===b.id))return
+ control101(root,t('Suosittele kaverille','Recommend to a friend'),()=>recommend102(b))
  const book=String(b.id)
  const btn=control101(root,t('Näkyvyys jaetuilla hyllyillä','Shared shelf visibility'),async()=>{
   const flags=(await share101('settings')).books[book]||{}
@@ -136,7 +137,7 @@ function key101(b){
  const isbn=photoISBN(b.isbn)
  return isbn||[coverNorm(b.title),coverNorm(byline(b.author))].join(':')
 }
-async function view101(pid,preview){
+async function view101(pid,preview,shelfName){
  modal(preview?t('Esikatselu','Preview'):t('Profiili','Profile'),'<section id="viewer101"></section>')
  const root=$('#viewer101')
  root.textContent=t('Ladataan…','Loading…')
@@ -158,12 +159,32 @@ async function view101(pid,preview){
   const which=document.createElement('select'),search=document.createElement('input'),grid=document.createElement('div')
   search.type='search';search.placeholder=t('Hae näkyvistä kirjoista','Search visible books')
   const groups=[...p.rooms]
-  if(!preview&&common.length)groups.push({name:t('Yhteiset kirjat','In common'),books:common})
   for(const k of ['favorite','reading']){
    const list=all.filter(b=>b[k])
    if(list.length)groups.push({name:k==='favorite'?t('Suosikit','Favourites'):t('Parhaillaan luettavana','Currently reading'),books:list})
   }
   groups.forEach((g,i)=>which.add(new Option((g.name||t('Kirjahylly','Bookshelf'))+' · '+g.books.filter(b=>!b.nook).length,i)))
+  if(shelfName!==undefined){
+   const idx=p.rooms.findIndex(r=>r.name===shelfName)
+   if(idx>=0)which.selectedIndex=idx
+  }
+  if(!preview&&all.length){
+   const extra=all.filter(b=>!mine.has(key101(b)))
+   const panel=document.createElement('details'),head=document.createElement('summary')
+   head.textContent=t('Vertaa kirjastoja','Compare libraries')
+   panel.append(head)
+   const wishes=new Set(books.filter(b=>b.wish).map(key101))
+   const wanted=extra.filter(b=>wishes.has(key101(b)))
+   for(const [name,list] of [[t('Yhteiset kirjat','In common'),common],[t('Puuttuvat omasta kirjastosta','Not in my library'),extra],[t('Omalla toivelistalla','On my wishlist'),wanted]]){
+    const idx=groups.length
+    groups.push({name,books:list})
+    which.add(new Option(name+' · '+list.length,idx))
+    const button=control101(panel,name+' · '+list.length,()=>{which.selectedIndex=idx;search.value='';panel.open=false;paint()})
+    button.disabled=!list.length
+   }
+   panel.append(t('Omassa kirjastossa, mutta ei näkyvillä hyllyillä · ','In my library but absent from visible shelves · ')+(mine.size-common.length))
+   root.append(panel)
+  }
   root.append(which,search)
   const caption=document.createElement('small')
   caption.textContent=preview?t('Näytetään tallennettu jako.','Saved sharing preview.'):t('✓ Omassa kirjastossa','✓ In your library')
@@ -230,13 +251,7 @@ async function view101(pid,preview){
     card.onclick=()=>{
      modal(b.title,'<p>'+esc([b.author,b.year,b.isbn].filter(Boolean).join(' · '))+'</p>')
      if(preview)return
-     if(owned||books.some(x=>key101(x)===key101(b)))dialog.append(t('Jo omassa kirjastossa tai toivelistalla.','Already in your library or wishlist.'))
-     else control101(dialog,t('Lisää lukulistalle','Add to reading list'),async()=>{
-      const origin=dialog.firstChild,s=await share101('settings')
-      if(!dialog.open||origin!==dialog.firstChild)return
-      const dest=rooms.find(r=>!s.rooms[r.id])
-      if(!dest)return notice101(t('Luo ensin yksityinen hylly lukulistalle.','Create a private shelf for your reading list first.'))
-      edit({...fresh(),room:dest.id,title:b.title,author:b.author||'',year:b.year||'',isbn:b.isbn||'',coverUrl:onlineCover(b.coverUrl)?b.coverUrl:'',copies:0,holding:'other',wish:false})})
+     lists102(b)
     }
    }
    if(side)grid.querySelectorAll('.spines').forEach(supportRow)

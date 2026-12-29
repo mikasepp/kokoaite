@@ -336,7 +336,7 @@ async function poll97(manual=false,status){
    localStorage[newsKey97()]=JSON.stringify(state)
    await new Promise(resolve=>setTimeout(resolve,250))
   }
- }finally{polling97=false}
+ }finally{polling97=false;bell12();if($("#inbox12"))messages12()}
  if(status?.isConnected&&dialog.open)news97()
 }
 function news97(){
@@ -360,7 +360,7 @@ function news97(){
     const now=state97()
     if(now.items?.[code])now.items[code].read=true
     localStorage[newsKey97()]=JSON.stringify(now)
-    if(key==='read')news97()
+    bell12();if(key==='read')news97()
     else if(key==='details')edit(b,true)
     else communityPhotos(b,key)
    }
