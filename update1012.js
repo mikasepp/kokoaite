@@ -114,12 +114,22 @@ function seriesSizes12(origin,list){
  },true)
 }
 function flow12(s){
- return s.trim().replace(/\r\n?/g,'\n').split(/\n\s*\n/).map(p=>p.replace(/(\p{Ll})[-\u00ad][ \t]*\n[ \t]*(?!ja\b|tai\b|or\b|and\b)(?=\p{Ll})/gu,(m,c,i)=>/[aeiouyäö]/i.test(c)&&p[i+m.length]===c?c+'-':c).replace(/[ \t]*\n[ \t]*/g,' ')).join('\n\n')
+ return s.trim().replace(/\r\n?/g,'\n').split(/\n\s*\n/).map(p=>p.replace(/\b([A-ZÄÖÅ][a-zäöå]+)-[ \t]*\n[ \t]*(?=\p{Ll})/gu,'$1-').replace(/(\p{Ll})[-\u00ad][ \t]*\n[ \t]*(?!ja\b|tai\b|or\b|and\b)(?=\p{Ll})/gu,(m,c,i)=>/[aeiouyäö]/i.test(c)&&p[i+m.length]===c?c+'-':c).replace(/[ \t]*\n[ \t]*/g,' ')).join('\n\n')
 }
 async function scan(video,onCode,message){
  stop()
  const el=message||$('section')
- if(!video)el.innerHTML='<video playsinline muted></video>'
+ const hidden=[],prior=document.createDocumentFragment()
+ if(!video){
+  const form=$('#lookup')
+  if(!form||!el||form.dataset.loading)return
+  for(let n=form;n;n=n.nextElementSibling)if(n!==el){
+   hidden.push([n,n.style.display]);n.style.display='none'
+  }
+  prior.append(...el.childNodes)
+  el.innerHTML='<video playsinline muted style="display:block;width:100%;height:min(38dvh,320px);object-fit:cover"></video>'
+  dialog.scrollTop=0
+ }
  const v=video||el.querySelector('video'),ui=document.createElement('div'),status=document.createElement('small')
  const frameBox=document.createElement('div')
  frameBox.style.cssText='position:relative;overflow:hidden'
@@ -130,7 +140,13 @@ async function scan(video,onCode,message){
  frameBox.after(ui);ui.append(status);status.style.display='block';status.role='status'
  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true})
  let detector,zx,seq=0,timer,last='',at=0,zoom=1,frame=0
- const session=reader={stop(){seq++;clearTimeout(timer);v.srcObject=null;v.onclick=null;v.style.transform='';v.style.clipPath='';frameBox.replaceWith(v);ui.remove()}}
+ const session=reader={stop(){seq++;clearTimeout(timer);v.srcObject=null;v.onclick=null;v.style.transform='';v.style.clipPath='';frameBox.replaceWith(v);ui.remove()
+  if(!video){
+   for(const [node,display] of hidden)node.style.display=display
+   if(el.contains(v))el.replaceChildren(prior)
+  }}}
+ if(!video)control101(ui,t('← Takaisin kirjan lisäykseen','← Back to add book'),()=>{stop();dialog.scrollTop=0})
+ else requestAnimationFrame(()=>{if(ui.isConnected)frameBox.scrollIntoView({block:'nearest'})})
  const live=()=>reader===session&&dialog.open&&ui.isConnected
  try{detector=new BarcodeDetector({formats:['ean_13']})}catch{}
  const library=(window.ZXingBrowser?Promise.resolve():loadScript('https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/umd/zxing-browser.min.js')).then(()=>{
@@ -173,7 +189,7 @@ async function scan(video,onCode,message){
  async function start(id){
   const n=++seq
   clearTimeout(timer);stream?.getTracks().forEach(x=>x.stop());controls.replaceChildren()
-  zoom=1;v.style.transform='';v.hidden=false;v.style.clipPath=''
+  zoom=1;v.style.transform='';v.hidden=false;v.style.display='block';v.style.clipPath=''
   try{
    const acquired=await navigator.mediaDevices.getUserMedia({video:{...(id?{deviceId:{exact:id}}:{facingMode:{ideal:'environment'}}),width:{ideal:1920},height:{ideal:1080}}})
    if(!live()||seq!==n){acquired.getTracks().forEach(x=>x.stop());return}
@@ -195,7 +211,7 @@ async function scan(video,onCode,message){
    navigator.mediaDevices.enumerateDevices().then(devices=>{
     const list=devices.filter(x=>x.kind==='videoinput')
     if(!live()||n!==seq||list.length<2)return
-    cams.replaceChildren();list.forEach((x,i)=>cams.add(new Option(x.label||t('Kamera ','Camera ')+(i+1),x.deviceId)))
+    cams.style.maxWidth='100%';cams.replaceChildren();list.forEach((x,i)=>cams.add(new Option(x.label||t('Kamera ','Camera ')+(i+1),x.deviceId)))
     cams.value=track.getSettings().deviceId;cams.onchange=()=>start(cams.value);controls.append(cams)
    }).catch(()=>{})
    async function tick(){
@@ -208,7 +224,7 @@ async function scan(video,onCode,message){
    tick()
   }catch{
    if(!live()||n!==seq)return
-   stream?.getTracks().forEach(x=>x.stop());v.hidden=true
+   stream?.getTracks().forEach(x=>x.stop());v.hidden=true;v.style.display='none'
    status.textContent=t('Kamera ei käynnistynyt. Valitse kuva tai syötä ISBN.','Camera unavailable. Select a photo or enter ISBN.')
   }
  }

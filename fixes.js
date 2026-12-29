@@ -8,7 +8,15 @@ function clean993(data){
   return {text,real,confidence,letters,box:l.bbox}
  })
  const kept=rows.filter((r,i)=>r.real||r.confidence>=65&&/\p{L}/u.test(r.text)&&/^[\p{L}\d.,!? -]+$/u.test(r.text)&&(rows[i-1]?.real||rows[i+1]?.real))
- return {text:kept.map((r,i)=>{const a=kept[i-1]?.box;return (a&&r.box&&r.box.y0-a.y1>1.8*(a.y1-a.y0)?'\n':'')+r.text}).join('\n'),score:kept.reduce((n,r)=>n+(r.confidence-30)*r.letters,0),boxes:kept.filter(r=>r.real&&r.box).map(r=>r.box)}
+ // Line boxes overlap on tilted photos. Measure baseline spacing instead.
+ const steps=kept.slice(1).map((r,i)=>r.box?.y1-kept[i].box?.y1).filter(x=>x>0).sort((a,b)=>a-b)
+ const pitch=steps.length>=4?steps[Math.floor((steps.length-1)/2)]:0
+ const lines=kept.map((r,i)=>{
+  const prev=kept[i-1],a=prev?.box,b=r.box
+  const gap=a&&b&&(b.y0-a.y1>1.8*(a.y1-a.y0)||pitch&&b.y1-a.y1>pitch*1.48&&b.y0>a.y1&&/[.!?…”»"]$/u.test(prev.text))
+  return (gap?'\n':'')+r.text
+ })
+ return {lines,text:lines.join('\n'),score:kept.reduce((n,r)=>n+(r.confidence-30)*r.letters,0),boxes:kept.filter(r=>r.real&&r.box).map(r=>r.box)}
 }
 async function read993(worker,canvas,first,live,crop){
  const candidates=[clean993(first)]
@@ -40,7 +48,19 @@ async function read993(worker,canvas,first,live,crop){
   const width=Math.min(w,Math.max(...boxes.map(b=>b.x1))+w*.045)-x,height=Math.min(h,Math.max(...boxes.map(b=>b.y1))+h*.02)-y
   if(height<h*.8)await pass({x,y,w:width,h:height},'6')
  }
- return (candidates[0].score>=best().score*.96?candidates[0]:best()).text
+ const chosen=candidates[0].score>=best().score*.96?candidates[0]:best()
+ // A single intact heading can beat several overlapping fragments.
+ const key=s=>s.toLowerCase().replace(/[^\p{L}]/gu,'')
+ for(const {lines} of candidates){
+  const title=lines[0]?.trim(),anchor=key(lines[1]||'')
+  if(!title||!/^\p{Lu}[\p{Lu}\d .,!?–—:'’-]{7,}$/u.test(title)||anchor.length<15)continue
+  const start=chosen.lines.findIndex(s=>key(s)===anchor)
+  if(start<0||start>8)continue
+  const prefix=key(chosen.lines.slice(0,start).join(''))
+  if(prefix&&!prefix.includes(key(title).slice(-6))&&!prefix.includes(key(title).slice(0,6)))continue
+  return title+'\n\n'+chosen.lines.slice(start).join('\n').trim()
+ }
+ return chosen.text
 }
 let picker993=null
 function pick993(input){
