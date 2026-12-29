@@ -1,3 +1,26 @@
+const publishers11={
+ '9789524271370':['SKS','Marras','https://kirjat.finlit.fi/onix/media/6172390.jpg?size=max800&cl=888011&ch=e7e0569582b25755dfdab26509b81e02'],
+ '9789523885981':['Siltala','Terapeuttini on ihmissusi','https://siltala.fi/onix/media/6166325.jpg?size=max800&cl=888014&ch=2d7c1c531c4ea6185c6fb401cac2b8a5'],
+ '9789511537557':['Otava','Lohikäärmeenvartija','https://otava.kauppakv.fi/onix/media/6196800.jpg?ch=b19a894262848fe165359ca07a12f89a&cl=888016&size=max800']
+}
+function ten11(s){
+ if(!/^978\d{10}$/.test(s))return ''
+ const stem=s.slice(3,12),d=(11-[...stem].reduce((n,c,i)=>n+(10-i)*Number(c),0)%11)%11
+ return stem+(d===10?'X':d)
+}
+function source11(x){
+ return ({'Apple Books':'apple',Finna:'finna','Google Books':'google','Open Library':'openlibrary',Kokoaite:'community','Project Gutenberg':'gutendex'})[x.source]||'publisher'
+}
+function usable11(url,signal){
+ return new Promise(resolve=>{
+  const img=new Image(),finish=ok=>{clearTimeout(timer);img.onload=img.onerror=null;resolve(ok)}
+  const timer=setTimeout(()=>finish(false),4000)
+  img.referrerPolicy='no-referrer'
+  img.onload=()=>finish(img.naturalWidth>=30&&img.naturalHeight>=40)
+  img.onerror=()=>finish(false)
+  if(signal.aborted)finish(false);else img.src=url
+ })
+}
 const coverWait985=Object.create(null)
 let languageFilter=''
 function langCode(value){
@@ -20,10 +43,11 @@ async function coverLookup(b,signal,manual='',records=null){
  const enc=encodeURIComponent, code=isbnKey(b.isbn), isbn=!manual&&/^97[89]\d{10}$/.test(code)?code:''
  const query=manual?manual.title:b.title, author=manual?manual.author:b.author, hits=[]
  let editionWork='',fromLanguage=''
+ const finnish=langCode(b.language)==='fi'||/^97895[12]/.test(code)
  const issues=new Map()
  const get=async url=>{
   const host=new URL(url).hostname
-  const name=host==='gutendex.com'?'Gutendex':host==='api.finna.fi'?'Finna':host==='openlibrary.org'?'Open Library':'Google Books'
+  const name=host==='itunes.apple.com'?'Apple Books':host==='gutendex.com'?'Gutendex':host==='api.finna.fi'?'Finna':host==='openlibrary.org'?'Open Library':'Google Books'
   for(let n=0;n<2;n++){
    const ctrl=new AbortController(),abort=()=>ctrl.abort()
    if(signal.aborted)throw Error()
@@ -32,6 +56,7 @@ async function coverLookup(b,signal,manual='',records=null){
    let retry=true,reason=''
    try{
     if((coverWait985[host]||0)>Date.now()){retry=false;reason=t('hakuraja','rate limit');throw Error()}
+    const start=performance.now()
     const r=await fetch(url,{signal:ctrl.signal,referrerPolicy:'no-referrer'})
     if(r.status===404)return {}
     if(!r.ok){
@@ -40,6 +65,7 @@ async function coverLookup(b,signal,manual='',records=null){
      throw Error()
     }
     const data=await r.json()
+    track11(source11({source:name==='Gutendex'?'Project Gutenberg':name}),'request',1,performance.now()-start)
     issues.delete(name)
     return data
    }catch(e){
@@ -59,7 +85,10 @@ async function coverLookup(b,signal,manual='',records=null){
    if(x.title&&(!isbn||exact))records.push(record97(x,ids.length===1?ids[0]:''))
    return
   }
-  if(!exact&&!manual&&coverNorm(x.title)!==coverNorm(b.title))return
+  if(!exact&&!manual&&coverNorm(x.title)!==coverNorm(b.title)){
+   const clean=s=>coverNorm(String(s||'').split(/\s*[:(]/)[0])
+   if(!clean(b.title)||clean(x.title)!==clean(b.title)||!b.author||!coverNorm(x.author).includes(coverNorm(b.author.trim().split(' ').at(-1))))return
+  }
   if(!onlineCover(x.url))return
   const language=langCode(x.language),expected=langCode(b.language)
   const conflict=!!(expected&&language&&expected!==language)
@@ -68,19 +97,19 @@ async function coverLookup(b,signal,manual='',records=null){
   const score=(exact?100:0)+(expected&&expected===language?20:0)+(authorMatch?5:0)+(b.publisher&&coverNorm(x.publisher)===coverNorm(b.publisher)?4:0)+(x.format&&x.format===b.format?3:0)+(x.year&&String(x.year)===String(b.year)?2:0)-(conflict?200:0)-(formatConflict?50:0)
   hits.push({...x,language,exact,conflict,formatConflict,score,safe:exact&&!conflict&&!formatConflict&&new Set(x.ids.map(isbnKey)).size===1})
  }
- async function search(byId){
+ async function search(byId,alternate=""){
   const q=enc(byId?isbn:query)
   const finnaType=byId?'ISN':manual&&author?(query?'AllFields':'Author'):'Title'
   const finnaQuery=manual&&author?enc([query,author].filter(Boolean).join(' ')):q
   const googleQuery=byId?'isbn:'+isbn:[query&&'intitle:'+query,author&&'inauthor:'+author].filter(Boolean).join(' ')
   const tasks=[
-   get('https://api.finna.fi/v1/search?limit=5&type='+finnaType+'&lookfor='+finnaQuery+['title','images','isbns','languages','publishers','year','nonPresenterAuthors','formats','summary','series','genres','physicalDescriptions'].map(k=>'&field[]='+k).join('')).then(data=>{
+   get('https://api.finna.fi/v1/search?limit=24&type='+(alternate?(byId?'ISN':'AllFields'):finnaType)+'&lookfor='+(alternate?enc(alternate):finnaQuery)+['title','images','isbns','languages','publishers','year','nonPresenterAuthors','formats','summary','series','genres','physicalDescriptions'].map(k=>'&field[]='+k).join('')).then(data=>{
     for(const r of data.records||[]){
      const f=JSON.stringify(r.formats)
-     offer({source:'Finna',genre:typeof r.genres?.[0]==='string'?r.genres[0]:r.genres?.[0]?.value,physical:Array.isArray(r.physicalDescriptions)?r.physicalDescriptions:[r.physicalDescriptions], ...seriesInfo(r),description:r.summary?.[0],pages:r.physicalDescriptions?.[0]?.match(/(\d+)\s+(?:sivua|s\b|pages|p\b)/i)?.[1],ids:r.isbns||[],title:r.title,author:r.nonPresenterAuthors?.[0]?.name,language:r.languages?.length===1?r.languages[0]:'',publisher:r.publishers?.[0],year:r.year,format:/audiobook|äänikirja/i.test(f)?'audio':/ebook|e-kirja/i.test(f)?'ebook':'',url:typeof r.images?.[0]==='string'&&r.images[0].startsWith('/Cover/')?'https://api.finna.fi'+r.images[0]:r.images?.[0]||''})
+     offer({source:'Finna',genre:typeof r.genres?.[0]==='string'?r.genres[0]:r.genres?.[0]?.value,physical:Array.isArray(r.physicalDescriptions)?r.physicalDescriptions:[r.physicalDescriptions], ...seriesInfo(r),description:r.summary?.[0],pages:r.physicalDescriptions?.[0]?.match(/(\d+)\s+(?:sivua|s\b|pages|p\b)/i)?.[1],ids:(r.isbns||[]).map(v=>photoISBN(String(v).match(/(?:97[89][ -]*)?(?:\d[ -]*){9}[\dX]/i)?.[0]||v)).filter(Boolean),title:r.title,author:r.nonPresenterAuthors?.[0]?.name,language:r.languages?.length===1?r.languages[0]:'',publisher:r.publishers?.[0],year:r.year,format:/audiobook|äänikirja/i.test(f)?'audio':/ebook|e-kirja/i.test(f)?'ebook':'',url:typeof r.images?.[0]==='string'&&r.images[0].startsWith('/Cover/')?'https://api.finna.fi'+r.images[0]:r.images?.[0]||''})
     }
    }),
-   get('https://www.googleapis.com/books/v1/volumes?maxResults=5&q='+enc(googleQuery)).then(async data=>{
+   alternate?Promise.resolve():get('https://www.googleapis.com/books/v1/volumes?maxResults=5&q='+enc(googleQuery)).then(async data=>{
     let checked=false
     for(const item of data.items||[]){
      let r=item.volumeInfo||{}
@@ -94,6 +123,7 @@ async function coverLookup(b,signal,manual='',records=null){
      offer({source:'Google Books',googleSize:r.dimensions,genre:r.categories?.[0],description:r.description,pages:r.pageCount,published:r.publishedDate,ids:(r.industryIdentifiers||[]).map(i=>i.identifier),title:r.title,author:r.authors?.join(', '),language:r.language,publisher:r.publisher,year:r.publishedDate?.slice(0,4),url:r.imageLinks?.thumbnail?.replace(/^http:/,'https:')})
     }
    })]
+  if(alternate)return (await Promise.allSettled(tasks))[0].status==="rejected"
   if(byId)tasks.push(get('https://openlibrary.org/isbn/'+isbn+'.json').then(r=>{
    const work=r.works?.[0]?.key
    if([...(r.isbn_13||[]),...(r.isbn_10||[])].some(i=>isbnKey(i)===isbn)){
@@ -117,12 +147,28 @@ async function coverLookup(b,signal,manual='',records=null){
   return issues.size>0
  }
  const photos=!records&&isbn?photos97(isbn,'cover'):[]
+ const pub=publishers11[code]
+ if(pub&&(!manual||coverNorm(query)===coverNorm(pub[1])))offer({source:pub[0],publisher:pub[0],title:pub[1],language:'fi',format:'print',ids:[code],url:pub[2]})
  let failed=await search(!!isbn)
+ if(finnish&&isbn&&!signal.aborted&&ten11(isbn)&&!(records||hits).some(x=>x.source==='Finna'&&(x.url||x.coverUrl)))failed=await search(true,ten11(isbn))||failed
  if(records)return failed
  for(const row of await photos)hits.push({source:'Kokoaite',title:b.title,url:row.url,exact:true,safe:true,score:115,community:true})
- if(isbn&&query&&!signal.aborted&&!hits.some(x=>x.safe))failed=await search(false)||failed
+ const verified=hits.filter(x=>x.safe&&!x.community).slice(0,4)
+ const usable=hits.some(x=>x.community)||(await Promise.all(verified.map(x=>usable11(x.url,signal)))).some(Boolean)
+ if(isbn&&query&&!signal.aborted&&!usable)failed=await search(false)||failed
+ if(finnish&&query&&author&&!signal.aborted&&!usable)failed=await search(false,query.split(/[:(]/)[0].trim()+' '+author.trim().split(' ').at(-1))||failed
  if(isbn&&!hits.some(x=>x.source==='Open Library'&&x.exact)){
   hits.push({source:'Open Library',title:b.title,url:'https://covers.openlibrary.org/b/isbn/'+isbn+'-L.jpg?default=false',score:1,safe:false})
+ }
+ if(finnish&&!usable&&query&&!signal.aborted){
+  try{
+   const term=[query.split(/[:(]/)[0],author].filter(Boolean).join(' ')
+   const result=await get('https://itunes.apple.com/search?country=fi&entity=ebook&limit=8&term='+enc(term))
+   for(const a of result.results||[]){
+    if(!/^https:\/\/is[0-9]+\.mzstatic\.com\//.test(a.artworkUrl100))continue
+    offer({source:'Apple Books',title:a.trackName,author:a.artistName,format:'ebook',ids:[],url:a.artworkUrl100.replace(/100x100bb/, '600x600bb')})
+   }
+  }catch{}
  }
  const known=new Set(hits.filter(x=>x.exact&&x.language).map(x=>x.language))
  const work=editionWork||hits.find(x=>x.safe&&x.work)?.work
@@ -143,7 +189,7 @@ function coverBatch(single=null){
  if(last>=0)queue=[...queue.slice(last),...queue.slice(0,last)]
  const rows=[],controller=new AbortController()
  modal(t('Puuttuvat kannet','Missing covers'),
- '<p>'+t('Haku lähettää ISBN:n tai nimen ja tekijän Finnalle, Google Booksille ja Open Librarylle. Käsihaku lähettää nimen myös Gutendexiin. Kannet tallennetaan verkkolinkkeinä. Hyväksyntä täydentää myös puuttuvan kielen ja kustantajan tarkalla ISBN-osumalla.','Search sends ISBN or title and author to Finna, Google Books and Open Library. Manual search also sends the title to Gutendex. Covers are saved as links. Exact matches can fill missing language and publisher.')+'</p>'+
+ '<p>'+t('Haku lähettää ISBN:n tai nimen ja tekijän Finnalle, Google Booksille ja Open Librarylle. Käsihaku lähettää nimen myös Gutendexiin. Suomalaisia kansia etsitään myös Apple Booksista nimellä ja tekijällä. Kansia voidaan näyttää myös SKS:n, Siltalan ja Otavan verkkolinkkeinä. Kannet tallennetaan verkkolinkkeinä. Hyväksyntä täydentää myös puuttuvan kielen ja kustantajan tarkalla ISBN-osumalla.','Search sends ISBN or title and author to Finna, Google Books and Open Library. Manual search also sends the title to Gutendex. Finnish cover searches also send title and author to Apple Books. Covers may also load from SKS, Siltala and Otava. Covers are saved as links. Exact matches can fill missing language and publisher.')+'</p>'+
  '<p id="cvCount" role="status"></p><button class="wide" id="cvRun"></button><button class="wide" id="cvReset">'+t('Palauta ohitetut jonoon','Restore skipped')+'</button>'+
  '<button class="wide" id="cvExact">'+t('Valitse tarkat ISBN-osumat','Select exact ISBN matches')+'</button><button class="wide primary" id="cvSave" style="position:sticky;top:56px;z-index:2"></button><section id="cvRows"></section>')
  const root=$('#cvRows'),run=$('#cvRun'),reset=$('#cvReset'),exact=$('#cvExact'),commit=$('#cvSave'),counter=$('#cvCount')
@@ -171,6 +217,17 @@ function coverBatch(single=null){
    (r.failed?'<small>'+esc(r.failed)+'</small>':'')+
    '<div class="row"><button>'+t('Ohita','Skip')+'</button><button>'+t('Hae käsin','Manual search')+'</button></div>'
   const [skip,find]=el.querySelectorAll('button')
+  const link=document.createElement('a')
+  link.textContent=t('Google-kuvahaku ↗','Google Images ↗')
+  link.href='https://www.google.com/search?tbm=isch&q='+encodeURIComponent([b.title,b.author,b.isbn].filter(Boolean).join(' '))
+  link.target='_blank';link.rel='noopener noreferrer';el.append(link)
+  let reported=false
+  const report=outcome=>{
+   if(reported||!el.isConnected)return
+   reported=true
+   track11(langCode(b.language)==='fi'||/^97895[12]/.test(isbnKey(b.isbn))?'coverFi':'coverOther',outcome,1,r.elapsed||0)
+  }
+  if(!hits.length&&r.elapsed)report('empty')
   const grid=el.querySelector('div'),cards=[]
   r.mark=on=>{
    r.selected=on
@@ -192,12 +249,13 @@ function coverBatch(single=null){
    img.onload=()=>{
     if(!card.isConnected)return
     if(img.naturalWidth<30||img.naturalHeight<40)return img.onerror()
-    card.disabled=false
+    report('ok');track11(source11(x),'ok');card.disabled=false
     label.textContent=x.conflict?t('Eri kieli','Different language'):x.formatConflict?t('Eri formaatti','Different format'):x.safe?'ISBN ✓':t('Tarkista painos','Check edition')
     update()
    }
    img.onerror=()=>{
-    card.hidden=true;card.style.display='none'
+    track11(source11(x),'error');card.hidden=true;card.style.display='none'
+    if(cards.length===hits.length&&cards.every(c=>c.hidden))report('empty')
     if(cards.length===hits.length&&cards.every(c=>c.hidden))grid.textContent=t('Ei toimivia kansikuvia. Kokeile käsihakua.','No usable covers. Try manual search.')
    }
    img.src=x.url
@@ -254,7 +312,8 @@ function coverBatch(single=null){
   running=true;paused=false;update()
   try{
    while(live()&&!paused&&index<queue.length){
-    const b=queue[index],result=await coverLookup(b,controller.signal)
+    const b=queue[index],start=performance.now(),result=await coverLookup(b,controller.signal)
+    result.elapsed=performance.now()-start
     if(!live())break
     const el=document.createElement('article')
     el.style.cssText='padding:16px 0;overflow-wrap:anywhere;border-bottom:1px solid #ccc'
@@ -283,7 +342,7 @@ function coverBatch(single=null){
   })
   if(!accepted.size)return
   dialog.inert=true
-  try{await save(next)}
+  try{if(await save(next))for(const x of accepted.values())track11(source11(x),'accepted')}
   finally{dialog.inert=false;update()}
  }
  if(single){

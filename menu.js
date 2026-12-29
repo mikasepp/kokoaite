@@ -65,6 +65,7 @@ function groups988(){
  item('restore','Palauta kopio','Restore copy','json varmuuskopio backup')
  if(uid&&protectedShelf)item('history','Kirjaston versiohistoria','Library version history')
  section('settings','Asetukset','Settings','M3 6h4m4 0h10 M3 12h10m4 0h4 M3 18h4m4 0h10 M7 4h4v4H7z M13 10h4v4h-4z M7 16h4v4H7z')
+ item('region11','Alue ja analytiikka','Region and analytics')
  if(uid){
   item('account','Oma tili','My account')
   item('password','Vaihda salasana','Change password')
@@ -90,6 +91,7 @@ function groups988(){
  item('about988','Tietoa Kokoaiteesta','About Kokoaite','tietolähteet sources')
  if(uid&&pilotAdmin){
   section('admin','Ylläpito','Administration','M12 2l8 3v6q0 7-8 11-8-4-8-11V5z M8 11l3 3 5-6')
+  item('report11','Analytiikka ja raportointi','Analytics and reports')
   item('manage','Pilotin hallinta ja kutsut','Pilot and invitations','käyttäjät')
   item('reviewProps','Tietoehdotusten tarkistusjono','Proposal review queue')
   item('photoReview','Kuvailmoitukset ja laadunhallinta','Photo reports and moderation')
@@ -271,6 +273,8 @@ function reading988(a){
 }
 function menuAction988(a){
  switch(a){
+ case 'region11':region11();break
+ case 'report11':if(uid&&pilotAdmin)report11();break
  case 'tags988':tags988();break
  case 'votes988':if(uid)votes988();break
  case 'goal988':case 'value988':case 'saving988':case 'journal988':case 'past988':reading988(a);break

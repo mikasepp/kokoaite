@@ -170,7 +170,7 @@ function measure971(x){
 function sizeLabel971(x){
  return ' · '+['w','h','d'].map((k,i)=>{
   const v=x.measurements?.[k]
-  return v?([t('Leveys','Width'),t('Korkeus','Height'),t('Paksuus','Thickness')][i]+' '+v.value+' mm ('+v.source+')'):''
+  return v?([t('Leveys','Width'),t('Korkeus','Height'),t('Paksuus','Thickness')][i]+' '+measure11(v.value)+' ('+v.source+')'):''
  }).filter(Boolean).join(' · ')+(x.sizeSource==='estimate'?t(' · Muut mitat arvioita',' · Remaining dimensions estimated'):'')
 }
 function fill97(dimensionsOnly=false,fieldOnly=null,subset=null){
