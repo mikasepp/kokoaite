@@ -306,6 +306,7 @@ function state985(){return {page,room,term,tagFilter,languageFilter,readFilter,s
 function route985(isModal=false){
  if(restoring985||!document.body.classList.contains('library'))return
  const s=state985(),prev=routes985[pos985]
+ if(isModal&&prev&&!prev.dialog)Object.assign(prev,s)
  if(prev?.dialog&&dialog.open){
   prev.nodes=Array.from(dialog.childNodes);prev.top=dialog.scrollTop;prev.results=results;prev.dirty=dirty985
  }
