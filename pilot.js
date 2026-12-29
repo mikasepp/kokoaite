@@ -1,7 +1,7 @@
 let pilotUser, pilotAdmin=false
 const pilotButton=(a,f,e)=>btn(a,t(f,e),'wide')
 const pilotPrivacy=()=>pilotButton('privacy','Tietosuojaseloste','Privacy notice')
-const pilotLabel='BETA · 0.9.9.1'
+const pilotLabel='BETA · 0.9.9.2'
 function pilotMenu(){
  return uid?pilotButton('myPhotos','Omat jaetut kuvat','My shared photos')+pilotButton('account','Oma tili','My account')+pilotButton('feedback','Palaute ja virheilmoitus','Feedback and bugs')+(pilotAdmin?pilotButton('manage','Pilotin hallinta','Pilot admin'):''):''
 }
@@ -121,7 +121,7 @@ function pilotAction(a){
 
 // Add the newest release first. Dates are local calendar dates in Finland.
 const releaseDays=[
- ['2026-12-29',[['0.9.9.1','Kirjailijat sukunimen mukaan','Sort authors by surname'],['0.9.9','Lukukalenteri, lukutuokiot ja tavoitteet','Reading calendar, sessions and goals'],['0.9.8.12','Raportointi ensimmäisestä osallistujasta','Reports from the first participant'],['0.9.8.11','Kuvat, alueasetukset ja raportointi','Photos, regional settings and reporting']]],
+ ['2026-12-29',[['0.9.9.2','Lukumuistot, kirjailijatilastot, arvonta ja budjetti','Reading notes, author stats, random picks and budget'],['0.9.9.1','Kirjailijat sukunimen mukaan','Sort authors by surname'],['0.9.9','Lukukalenteri, lukutuokiot ja tavoitteet','Reading calendar, sessions and goals'],['0.9.8.12','Raportointi ensimmäisestä osallistujasta','Reports from the first participant'],['0.9.8.11','Kuvat, alueasetukset ja raportointi','Photos, regional settings and reporting']]],
  ['2026-12-28',[
   ['0.9.8.10','Kuvien rajaus ja nojaavat kirjat','Photo cropping and leaning books'],
   ['0.9.8.9','Lukuvuosi ja kirjojen arvo','Reading year and book values'],
@@ -308,6 +308,10 @@ async function communityPhotos(book=null,side='cover',offset=0){
 
 // Topic key, paths, short instructions and related topic keys.
 const guide98 = `
+memory992|Kirja → Lukupäiväkirja → Lainaukset, muistiinpanot ja tunnelmat|Book → Reading journal → Quotes, notes and moods|Valitse Lisää merkintä. Kirjaa lainaus tai ajatus, sen sijainti ja tunnelma. Avaa vanha merkintä muokataksesi sitä. ~ Merkitse tarvittaessa juonipaljastus merkinnälle tai arviolle. Tallenna päiväkirja. Kirjakortilla piilotettu teksti avautuu napauttamalla.|Add an entry, location and mood. Expand an entry to edit it. ~ Mark spoilers separately for each entry or review. Save the journal. Tap to reveal spoilers on the book card.|journal
+writers992|Lisää → Lukeminen ja tilastot → Kirjailijatilastot|More → Reading and stats → Author statistics|Valitse vuosi tai kaikki vuodet. Avaa päätekijän tiedot ja kirjat. Päiväämättömät lukukerrat näkyvät vain kaikkien vuosien koosteessa.|Choose a year and expand a primary author. Undated completions appear only under all years.|authors journal
+lucky992|Lisää → Lukeminen ja tilastot → Arvo seuraava kirja|More → Reading and stats → Pick my next book|Avaa ehdotus tai arvo uudelleen. Mukana ovat aloittamattomat kirjat toivelistan ulkopuolelta.|Open the suggestion or draw again. Only unstarted books outside the wishlist qualify.|journal
+spending992|Lisää → Lukeminen ja tilastot → Kirjabudjetti|More → Reading and stats → Book budget|Valitse vuosi ja tallenna budjetti. Merkitse kirjan tietoihin Ostettu, hankintapäivä ja koko ostoksen hankintahinta. ~ Arviot eivät kuluta budjettia. Tarkista puuttuvien tietojen lista. Budjetin valuutta säilyy, kunnes poistat tavoitteen nollalla.|Choose a year and save a budget. Set Purchased, acquisition date and total paid per record. ~ Estimates are excluded. Check missing data. Enter zero to clear the budget before changing currency.|book region
 bulkvalue|Koti → Kokoelman arvioitu arvo|Home → Estimated collection value|Napauta tekstiä Määritä arvo. Rajaa hyllyllä ja valitse kirjat. ~ Anna yhteinen hinta kappaleelta tai kirjoita oma hinta kirjan riville. Rivihinta ohittaa yhteisen hinnan. Tallenna valitut. ~ Hinnat tallentuvat omiksi vertailuhinnoiksi. ISBN:ää ei tarvita. Pääset samaan näkymään myös kohdasta Lisää → Lukeminen ja tilastot → Kirjaston arvo.|Tap Set a value. Filter by shelf and select books. ~ Set a default price per copy or override it on each row. Save selected books. ~ Prices become manual comparison prices. No ISBN needed. Also available via More → Reading and stats → Collection value.|prices dashboard
 breakdown|Koti → Genret tai Lukukielet|Home → Genres or Languages|Napauta riviä nähdäksesi kirjat. Tuntematon-riviltä voit täydentää puuttuvia tietoja käsin tai ISBN:llä. ~ Jos genre puuttuu, tilasto hyödyntää tunnistettuja tageja ja hyllyjä muuttamatta kirjan tietoja. Useampi genre jakaa lukukerran painon. ~ Koko kirjaston haku löytyy kohdasta Lisää → Täydennä kokoelmaa → Täydennä genret tai Täydennä lukukielet.|Tap a row for books. Fill unknowns manually or by ISBN. ~ Recognised shelf and tag names supply missing genres for statistics only. Multiple genres split one read. ~ For the whole library use More → Complete details → Fill genres or Fill languages.|dashboard tags isbn
 moremenu|Lisää|More|Valitse pääluokka tai kirjoita hakukenttään esimerkiksi kansi. Numero kertoo lukemattomista painospäivityksistä, käsitellyistä ehdotuksista tai ylläpidon avoimista tehtävistä. ~ Avaa muutoshistoria versionumerosta.|Pick a category or search for a feature. Badges show unread edition updates, proposal decisions or open admin tasks. ~ Tap the version for release notes.|pins notes
@@ -329,7 +333,7 @@ move|Kirja → Hylly / Oma järjestys|Book → Shelf / Custom order|Kun hyllyjä
 world|Hyllyt → Book Nook → Koristeen tiedot|Shelves → Book Nook → Decoration details|Avaa pienoismaailma napauttamalla koristetta. Vedä näkymää tai käytä nuolinäppäimiä. Kokeile kallistusta tuetulla laitteella. Tauko pysäyttää liikkeen. Koristeen tiedoista voit siirtää tai poistaa sen.|Tap the decoration to enter. Drag or use arrow keys. Try tilt on supported devices. Pause stops motion. Open decoration details to move or remove it.|nook layout
 lean|Kirja → Muokkaa → Asento selkämysnäkymässä|Book → Edit → Spine view position|Valitse suunta ja tallenna kirja. ~ Katso hyllyä selkämysnäkymässä. Kirja nojaa vain saman rivin pystykirjaan tai reunaan. Jos tuki puuttuu, kirja pysyy pystyssä. ~ Valitse Pystyssä poistaaksesi asetuksen.|Choose a direction and save. ~ In spine view the book needs an upright neighbour or the shelf wall in the same row. Otherwise it stays upright. ~ Choose Upright to reset.|view layout
 region|Lisää → Asetukset → Alue ja analytiikka|More → Settings → Region and analytics|Valitse tilastojen valuutta ja mitat tällä laitteella. Tallenna päivittää viitekurssit. Vanhat hinnat ja hakuarviot ovat euroissa. Kirjan omalla hinnalla voi olla eri valuutta. ~ Käyttöanalytiikka on vapaaehtoista. Hyväksy uudet ehdot laitekohtaisesti. Pienessä ryhmässä toiminnasta voi tunnistaa käyttäjän. Poista valinta ja tallenna poistaaksesi analytiikkatiedot. Tarkista valinta muillakin laitteilla.|Choose currency and units on this device. Save to refresh rates. Legacy prices and search estimates are in euros. Each manual price can use its own currency. ~ Analytics is optional. Renew consent on each device. Individuals may be identifiable in small groups. Uncheck and save to erase metrics. Check other devices as well.|privacy prices
-reports|Lisää → Ylläpito → Analytiikka ja raportointi|More → Administration → Analytics and reports|Valitse ajanjakso ja versio. Kooste näkyy jo yhdestä osallistujasta uuden suostumuksen jälkeen. Vertailu kattaa edellisen vastaavan jakson, kun se mahtuu 90 päivään. ~ Syötä kuukauden kulut euroina. Arviot ja toteutuneet kulut tallentuvat erikseen. Vie kooste CSV:nä.|Select period and version. Reports start with one participant after renewed consent. The previous period is shown when within 90 days. ~ Enter monthly EUR costs separately for estimates and actuals. Export a summary as CSV.|admin region
+reports|Lisää → Ylläpito → Analytiikka ja raportointi|More → Administration → Analytics and reports|Valitse ajanjakso ja versio. Lista päivittyy kerätyistä tapahtumista. Kooste näkyy jo yhdestä osallistujasta uuden suostumuksen jälkeen. Vertailu kattaa edellisen vastaavan jakson, kun se mahtuu 90 päivään. ~ Syötä kuukauden kulut euroina. Arviot ja toteutuneet kulut tallentuvat erikseen. Vie kooste CSV:nä.|Select period and version. The list updates from recorded events. Reports start with one participant after renewed consent. The previous period is shown when within 90 days. ~ Enter monthly EUR costs separately for estimates and actuals. Export a summary as CSV.|admin region
 crop|Kirja → Muokkaa → Omat kuvat|Book → Edit → My photos|Galleriasta valittu kansi avautuu kokonaisena. Kameralle valitse Kuvaa ja tunnista reunat. ~ Kuvaa kansi tai selkämys kokonaan keskellä kuvaa. Jätä reunoille taustaa. ~ Käännä tarvittaessa. Tunnista etsii kulmat uudelleen. Zoomaa nipistämällä tai paina + ja −. Prosenttipainike palauttaa näkymän. ~ Siirrä suurennettua kuvaa vetämällä pisteiden ulkopuolelta. Vedä kulmapistettä ja seuraa yläreunan suurennuslasin tähtäintä. ~ Tarkista esikatselu ylhäältä. Paina Käytä rajausta ja tallenna kirja.|Gallery covers open in full. For camera photos choose Take photo and detect edges. ~ Centre the cover or spine with some background around it. ~ Rotate if needed. Detect finds corners again. Pinch or use + and − to zoom. Tap the percentage to reset zoom. ~ Drag outside the handles to pan. Drag a corner and watch the crosshair above. ~ Check the preview above, apply the crop and save the book.|photos cover
 storage|Lisää → Asetukset → Kuvien tallennustila|More → Settings → Image storage|Jos kuvia jäi lataamatta, paina Yritä uudelleen. Jos Siirrä kuvat Storageen näkyy, voit pakata ja siirtää vanhat kuvat yksityiseen tallennustilaan.|Retry images if some failed to load. If migration is offered, compress and move older photos to private storage.|backup crop
 again|Kirja → Lukupäiväkirja → Aloita uudelleenluku|Book → Reading journal → Start rereading|Avaa luettu kirja ja aloita uusi lukukerta. Edellinen säilyy. Hallitse lukukertoja -kohdasta voit lisätä, korjata tai poistaa lukukerran.|Start a new read on a completed book to retain its history. Manage completed reads lets you add, correct or delete a read.|journal stats
@@ -393,14 +397,14 @@ feedback|Lisää → Ohjeet ja palaute → Anna palautetta / Ilmoita virheestä|
 admin|Lisää → Ylläpito → Pilotin hallinta ja kutsut|More → Administration → Pilot and invitations|Vain ylläpidolle. Salli tilin luonti 24 tunniksi. Lähetä kutsu erikseen Supabasen Users-näkymästä. Tarkista myös ehdotukset ja kuvailmoitukset.|Admins only. Allow account creation for 24 hours. Send the invitation separately from Supabase Users. Review proposals and photo reports.|catalog photos
 `.trim().split('\n').map(line=>line.split('|'))
 const paths98={
- '9.1':'sort authors book','9':'stats journal goal','8.12':'region reports','8.11':'region reports crop description covers book','8.10':'crop lean','8.9':'goal dashboard breakdown bulkvalue prices','8.8':'moremenu pins tagsmanage voteslist locationslist dimensionslist','8.7':'prices dashboard notes','8.6':'ratings pick notes',
+ '9.2':'memory992 writers992 lucky992 spending992 reports','9.1':'sort authors book','9':'stats journal goal','8.12':'region reports','8.11':'region reports crop description covers book','8.10':'crop lean','8.9':'goal dashboard breakdown bulkvalue prices','8.8':'moremenu pins tagsmanage voteslist locationslist dimensionslist','8.7':'prices dashboard notes','8.6':'ratings pick notes',
  '8.5':'pick dashboard prices nav description covers catalog','8.4':'help','8.3':'description','8.2':'start help','8.1':'help notes','8':'inventory photo location report','7.2':'series','7.1':'isbn size','7':'add isbn size updates clear',
  '6':'format edition journal','5.3':'covers','5.2':'tags','5.1':'import tags','5':'photos tags','4':'photos shared',
  '3.13':'notes','3.12':'journal stars','3.11':'stars','3.10':'stars book','3.9':'import book','3.8':'shelf rooms layout',
  '3.7':'sort','3.6':'cover covers','3.5':'covers filter','3.3':'format shelf book','3.2':'import',
  '3.1':'account password feedback admin','3':'catalog','2':'add','1':'finna','0':'journal goal stats missing duplicates'
 }
-const guideTitles={region:["Valuutta, mitat ja analytiikka","Currency, units and analytics"],reports:["Ylläpidon raportointi","Admin reports"],lean:["Kirjan kallistaminen","Leaning a book"],bulkvalue:['Kirjojen arvon määrittäminen','Set book values'],breakdown:['Genre- ja kielitilastot','Genre and language statistics'],moremenu:['Lisää-valikko ja haku','More and search'],pins:['Pikavalinnat','Shortcuts'],tagsmanage:['Tunnisteiden hallinta','Manage tags'],voteslist:['Jaetut arvosanat','Shared ratings'],locationslist:['Sijaintiluettelo','Location list'],dimensionslist:['Pelkkien mittojen haku','Dimensions only'],readingmenu:['Lukemisen työkalut','Reading tools'],catalogmenu:['Luettelohaku','Catalog search'],ratings:["Arvosanojen vertailu ja jakaminen","Comparing and sharing ratings"],pick:['Omasta kirjastosta','From your library'],dashboard:['Kotisivun vuositilastot','Annual Home stats'],prices:['Hankintatapa ja hinnat','Acquisition and prices'],nav:['Edelliseen näkymään','Going back'],"start": ["Näin pääset alkuun", "Getting started"],
+const guideTitles={memory992:["Lainaukset ja tunnelmat","Quotes and moods"],writers992:["Kirjailijatilastot","Author statistics"],lucky992:["Arvo seuraava kirja","Pick my next book"],spending992:["Kirjabudjetti","Book budget"],region:["Valuutta, mitat ja analytiikka","Currency, units and analytics"],reports:["Ylläpidon raportointi","Admin reports"],lean:["Kirjan kallistaminen","Leaning a book"],bulkvalue:['Kirjojen arvon määrittäminen','Set book values'],breakdown:['Genre- ja kielitilastot','Genre and language statistics'],moremenu:['Lisää-valikko ja haku','More and search'],pins:['Pikavalinnat','Shortcuts'],tagsmanage:['Tunnisteiden hallinta','Manage tags'],voteslist:['Jaetut arvosanat','Shared ratings'],locationslist:['Sijaintiluettelo','Location list'],dimensionslist:['Pelkkien mittojen haku','Dimensions only'],readingmenu:['Lukemisen työkalut','Reading tools'],catalogmenu:['Luettelohaku','Catalog search'],ratings:["Arvosanojen vertailu ja jakaminen","Comparing and sharing ratings"],pick:['Omasta kirjastosta','From your library'],dashboard:['Kotisivun vuositilastot','Annual Home stats'],prices:['Hankintatapa ja hinnat','Acquisition and prices'],nav:['Edelliseen näkymään','Going back'],"start": ["Näin pääset alkuun", "Getting started"],
 "help": ["Ohjeiden käyttö", "Using help"],
 "notes": ["Muutoshistoria", "Release notes"],
 "scan": ["Viivakoodilla", "By barcode"],
@@ -470,7 +474,7 @@ const sections982=[
  ['Kirjojen lisääminen','Adding books','scan manual add title pick batch shop import duplicates'],
  ['Hyllyt ja koristeet','Shelves and decorations','shelf rooms tagsmanage look view filter sort layout lean move nook world'],
  ['Kirjan tiedot','Book details','book description prices format owned edition size location tags loans wish series finna'],
- ['Lukeminen','Reading','readingmenu journal again stars ratings voteslist goal stats dashboard breakdown bulkvalue authors'],
+ ['Lukeminen','Reading','readingmenu journal memory992 writers992 lucky992 spending992 again stars ratings voteslist goal stats dashboard breakdown bulkvalue authors'],
  ['Tietojen täydentäminen','Completing details','compare isbn dimensionslist locationslist catalogmenu updates missing catalog'],
  ['Kuvat','Images','covers cover crop photos shared storage'],
  ['Inventointi','Inventory','inventory photo extra report'],
@@ -478,6 +482,7 @@ const sections982=[
  ['Tili ja tuki','Account and support','account password privacy language region feedback admin reports']
 ]
 const pictures982={
+ memory992:['Omat merkinnät','My entries'],spending992:['Esimerkkibudjetti','Example budget'],writers992:['Kirjailijatilastot','Author statistics'],lucky992:['Kirjaehdotus','Suggested book'],
  stats:['Lukukalenteri','Reading calendar'],goal:['Lukutavoitteet','Reading goals'],journal:['Kirjaa lukutuokio','Log a session'],
  region:['Alue ja analytiikka','Region and analytics'],reports:['Raportti · esimerkkitiedot','Report · example data'],
  lean:['Nojaava kirja','Leaning book'],
@@ -569,7 +574,14 @@ function showHelp(target='',back=null){
 const changes986={}
 {
  let group
- for(let line of `9.1 sort Molemmat nimimuodot aakkostetaan sukunimellä|Both name formats sort by surname
+ for(let line of `9.2 memory992 Tallenna lainaus ja sen sijainti|Save a quote and its location
+memory992 Lisää muistiinpanoja ja tunnelmia|Add notes and moods
+memory992 Piilota juonipaljastukset|Hide spoilers
+writers992 Vertaile kirjailijoita vuosittain|Compare authors by year
+lucky992 Arvo lukematon kirja|Pick an unread book
+spending992 Seuraa vuosibudjettia|Track an annual budget
+reports Versiolista päivittyy automaattisesti|Automatic report version list
+9.1 sort Molemmat nimimuodot aakkostetaan sukunimellä|Both name formats sort by surname
 authors Sama kirjailija yhdellä rivillä|Group both spellings under one author
 book Kirjailijahaku molemmilla nimimuodoilla|Find authors in either name order
 9 stats Lukukalenteri, lukupäivät ja vertailut|Reading calendar, streaks and comparisons

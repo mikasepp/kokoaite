@@ -26,6 +26,9 @@ function groups988(){
  item('journal988','Lukupäiväkirja','Reading journal')
  item('stats','Lukutilastot','Reading stats','genret kielet sivut genres languages pages')
  item('goal988','Lukutavoitteet','Reading goals')
+ item('authors992','Kirjailijatilastot','Author statistics')
+ item('draw992','Arvo seuraava kirja','Pick my next book')
+ item('budget992','Kirjabudjetti','Book budget')
  item('past988','Lukuhistoria','Reading history')
  item('value988','Kirjaston arvo','Collection value')
  item('saving988','Kirjastolainojen säästöt','Library savings')
@@ -272,6 +275,9 @@ function reading988(a){
 }
 function menuAction988(a){
  switch(a){
+ case 'authors992':authors992();break
+ case 'draw992':draw992();break
+ case 'budget992':budget992();break
  case 'region11':region11();break
  case 'report11':if(uid&&pilotAdmin)report11();break
  case 'tags988':tags988();break
