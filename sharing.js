@@ -171,10 +171,30 @@ async function view101(pid,preview){
   let side=false
   const toggle=control101(root,t('Selkämykset','Spines'),()=>{side=!side;paint()})
   root.append(grid)
+  const issues=document.createElement('small');issues.role='status';grid.before(issues)
   let generation=0
+  if(preview)root.refresh13=async()=>{
+   try{
+    const fresh=await share101('preview',preview)
+    if(!root.isConnected||fresh.rooms.length!==p.rooms.length)return
+    for(let i=0;i<p.rooms.length;i++){
+     const a=p.rooms[i],b=fresh.rooms[i]
+     if(a.name!==b.name||a.books.length!==b.books.length||a.books.some((x,j)=>key101(x)!==key101(b.books[j])))return
+    }
+    p.rooms.forEach((g,i)=>g.books.forEach((x,j)=>Object.assign(x,fresh.rooms[i].books[j])))
+    paint()
+   }catch{issues.textContent=error101()}
+  }
   function paint(){
    const current=++generation,cards=[],group=groups[which.value]
    toggle.textContent=side?t('Kannet','Covers'):t('Selkämykset','Spines')
+   const failed=new Set()
+   issues.textContent=''
+   function missing(title){
+    if(current!==generation)return
+    failed.add(title)
+    issues.textContent=t('Kuva ei latautunut – ','Image unavailable – ')+[...failed].join(', ')
+   }
    grid.replaceChildren();grid.className='shelf'
    grid.style.cssText='margin-top:12px;position:relative;overflow:hidden;padding:0 6px'
    grid.style.filter=group.light==='warm'?'sepia(.2) saturate(1.13)':group.light==='night'?'brightness(.77) saturate(.9)':group.light==='cool'?'brightness(1.06) saturate(.7)':''
@@ -197,7 +217,14 @@ async function view101(pid,preview){
     const card=tpl.content.firstElementChild;card.removeAttribute('data-a');card.type='button';row.append(card)
     if(item.nook){card.onclick=()=>openWorld(item);continue}
     const token=side?b.spine:b.front
-    if(token)cards.push({card,token})
+    if(token)cards.push({card,token,title:item.title})
+    else if(side?b.expectSpine:b.expectFront)missing(item.title)
+    else if(!side&&item.coverUrl){
+     const img=card.querySelector('img')
+     if(img){
+      img.addEventListener('error',()=>{if(!img.dataset.retry){img.dataset.retry='1';img.hidden=false;img.src=item.coverUrl}else missing(item.title)})
+     }
+    }
     const owned=mine.has(key101(b))
     if(!preview&&owned){const mark=document.createElement('b');mark.style.cssText='position:absolute;top:2px;right:2px;z-index:2;border-radius:50%;background:#164633;color:white;padding:3px';mark.textContent='✓';card.append(mark)}
     card.onclick=()=>{
@@ -219,7 +246,7 @@ async function view101(pid,preview){
     grid.append(leaf)
    }
    const live=()=>generation===current&&root.isConnected
-   loadCards12(cards,preview||{pid},preview?'preview':'view',side,live).catch(()=>{if(live())caption.textContent=error101()})
+   loadCards12(cards,preview||{pid},preview?'preview':'view',side,live).then(rows=>{if(live())rows?.forEach(r=>missing(r.title))}).catch(()=>{if(live())caption.textContent=error101()})
   }
   which.onchange=search.oninput=paint;paint()
  }catch{root.textContent=error101()}

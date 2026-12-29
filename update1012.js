@@ -4,6 +4,7 @@ function queue12(){
  thumbTimer12=setTimeout(sync12,800)
 }
 async function sync12(){
+ clearTimeout(thumbTimer12)
  if(!uid)return
  const owner=uid,rev=version,run=++thumbRun12
  const live=()=>uid===owner&&version===rev&&run===thumbRun12
@@ -16,11 +17,26 @@ async function sync12(){
  }
  try{
   status('Päivitetään kuvia…','Updating photos…')
-  const jobs=await send(),byId=new Map(books.map(b=>[String(b.id),b]))
+  let jobs=await send()
+  const byId=new Map(books.map(b=>[String(b.id),b]))
+  for(let pass=0;jobs.length&&pass<2;pass++){
+  if(pass)await new Promise(r=>setTimeout(r,600))
   for(let i=0;i<jobs.length;i+=10){
+   const el=$('#sync12')
+   if(el&&live()){
+    el.textContent=(pass?t('Uudelleenyritys','Retry'):t('Pienoiskuvat','Thumbnails'))+' · '+i+' / '+jobs.length
+    const bar=document.createElement('progress');bar.max=jobs.length;bar.value=i;el.append(bar)
+   }
    const batch=[]
    for(const {bid,face} of jobs.slice(i,i+10)){
-    const src=byId.get(bid)?.[face]
+    const book=byId.get(bid)
+    if(!live()||!book||!['cover','back'].includes(face))continue
+    if(!book[face]&&book[face+'Path']){
+     const temp={[face+'Path']:book[face+'Path']}
+     await restoreImages([temp])
+     if(live()&&temp[face])book[face]=temp[face]
+    }
+    const src=book[face]
     if(!live())return
     if(!['cover','back'].includes(face)||!src?.startsWith('data:image/'))continue
     try{
@@ -30,14 +46,19 @@ async function sync12(){
      c.getContext('2d').drawImage(img,0,0,c.width,c.height)
      for(const quality of [.78,.56,.35]){
       const jpeg=c.toDataURL('image/jpeg',quality).split(',')[1]
-      if(jpeg.length<=65536){batch.push({bid,face,jpeg});break}
+      if(jpeg.startsWith("/9j/")&&jpeg.length<=65536){batch.push({bid,face,jpeg});break}
      }
     }catch{}
    }
-   if(batch.length)await send(batch)
+   if(batch.length)try{await send(batch)}catch{if(!live())return}
   }
-  if(jobs.length&&(await send()).length)throw Error()
-  status('Jaetut kuvat ajan tasalla.','Shared images up to date.')
+  jobs=await send()
+  }
+  if(jobs.length){
+   const names=jobs.map(x=>(byId.get(x.bid)?.title||x.bid)+' · '+(x.face==='back'?t('selkämys','spine'):t('kansi','cover'))).join(', ')
+   status('Lähetys epäonnistui – '+names,'Upload failed – '+names)
+  }else status('Omien pienoiskuvien lähetysjono on tyhjä. Verkkokannet tarkistetaan esikatselussa.','No pending thumbnails. Preview checks online covers.')
+  if(live())$('#viewer101')?.refresh13?.()
  }catch{status('Kuvien päivitys kesken. Tarkista yhteys ja kuvien lataus ja yritä uudelleen.','Photos incomplete. Check your connection and image downloads and retry.')}
 }
 async function inbox12(action_name='count',ids=null){
@@ -81,19 +102,30 @@ async function messages12(ids){
 setInterval(bell12,60000)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)bell12()})
 async function loadCards12(cards,args,op,side,live){
- for(let i=0;i<cards.length&&live();i+=12){
-  const batch=cards.slice(i,i+12)
-  const data=await share101(op,{...args,tokens:batch.map(x=>x.token)})
+ let pending=cards
+ for(let pass=0;pass<2&&pending.length&&live();pass++){
+ const retry=[]
+ if(pass)await new Promise(r=>setTimeout(r,500))
+ for(let i=0;i<pending.length&&live();i+=12){
+  const batch=pending.slice(i,i+12)
+  const data=await share101(op,{...args,tokens:batch.map(x=>x.token)}).catch(()=>({}))
   if(!live())return
-  for(const {token,card} of batch){
+  for(const entry of batch){
+   const {token,card}=entry
    const jpeg=data[token]
-   if(!/^\/9j\/[a-z0-9+/]+=*$/i.test(jpeg))continue
+   if(!/^\/9j\/[a-z0-9+/]+=*$/i.test(jpeg)){retry.push(entry);continue}
+   const img=new Image();img.src="data:image/jpeg;base64,"+jpeg
+   try{await img.decode()}catch{retry.push(entry);continue}
+   if(!live())return
    card.querySelectorAll('img,.face,.back').forEach(x=>x.remove())
    card.style.backgroundImage='url(data:image/jpeg;base64,'+jpeg+')'
    card.style.backgroundSize=side?'100% 100%':'contain'
    card.style.backgroundRepeat='no-repeat';card.style.backgroundPosition='center'
   }
  }
+ pending=retry
+ }
+ return pending
 }
 function seriesSizes12(origin,list){
  modal(t('Yhtenäistä mitat','Match dimensions'),'<section id="sizes12"></section>')
