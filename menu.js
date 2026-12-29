@@ -56,6 +56,9 @@ function groups988(){
  item('places988','Kirjojen fyysiset sijainnit','Book locations')
  section('community','Yhteisö','Community','M15 8a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M6 20v-2a6 5 0 0 1 12 0v2 M18 5a3 3 0 0 1 0 6 M19 13q3 1 3 5 M6 5a3 3 0 0 0 0 6 M5 13q-3 1-3 5')
  if(uid){
+  item('profile10','Oma profiili','My profile','käyttäjänimi kuva yksityisyys username privacy')
+  item('friends10','Kaverit','Friends','pyynnöt estot requests blocks')
+  item('search10','Etsi kavereita','Find friends')
   item('myPhotos','Omat jaetut kuvat','My shared photos','kansi kannet selkämykset covers spines')
   item('votes988','Omat jaetut arvosanat','My shared ratings','arvostelut tähdet')
   item('myProps','Omat tietoehdotukset','My proposals')
@@ -277,6 +280,7 @@ function reading988(a){
 }
 function menuAction988(a){
  switch(a){
+ case 'profile10':case 'friends10':case 'search10':social10(a.slice(0,-2));break
  case 'quality993':audit993();break
  case 'ratio993':audit993(true);break
  case 'authors992':authors992();break
