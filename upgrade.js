@@ -325,7 +325,7 @@ function remember985(){
  if(!r.dialog)Object.assign(r,state985())
  else if(dialog.open){r.top=dialog.scrollTop;r.nodes=Array.from(dialog.childNodes);r.results=results;r.dirty=dirty985}
 }
-function safe985(){return !saving&&(!dirty985||confirm(t('Hylätäänkö tallentamattomat muutokset?','Discard unsaved changes?')))}
+function safe985(){if(saving)return false;if(!dirty985)return true;if(!confirm(t('Hylätäänkö tallentamattomat muutokset?','Discard unsaved changes?')))return false;dirty985=false;$('#edit')?.drop993?.();return true}
 function close985(){
  if(!safe985())return
  let i=pos985
@@ -353,10 +353,16 @@ document.addEventListener('input',e=>{
  if(e.target.closest('#unit989,#rows989,#edit,#journal,#pilot,#prop,#roomForm,#widgets985'))dirty985=true
  if(e.target.id==='search')queueMicrotask(remember985)
 })
-window.addEventListener('beforeunload',e=>{if(dirty985){e.preventDefault();e.returnValue=''}})
+window.addEventListener('beforeunload',e=>{if(dirty985&&!picker993){e.preventDefault();e.returnValue=''}})
 window.addEventListener('popstate',e=>{
  const dest=e.state?.ko===session985?e.state.i:-1
  if(dest===pos985)return
+ if(picker993&&dialog.open&&$('#edit')&&dest<pos985){
+  picker993=null
+  if(dest>=0)history.go(pos985-dest)
+  else history.pushState({ko:session985,i:pos985},'')
+  return
+ }
  if(!safe985()&&dest>=0){history.go(pos985-dest);return}
  remember985()
  const r=routes985[dest]
@@ -403,6 +409,8 @@ function selectText985(box,image,recognise){
   if(!start)return
   c.onpointermove(e);start=null
   if(area[2]<30||area[3]<15)return
+  const pad=Math.max(8,Math.round(area[3]*.16)),x=Math.max(0,area[0]-pad),y=Math.max(0,area[1]-pad)
+  area=[x,y,Math.min(c.width,area[0]+area[2]+pad)-x,Math.min(c.height,area[1]+area[3]+pad)-y]
   const crop=document.createElement('canvas')
   crop.width=area[2];crop.height=area[3]
   const out=crop.getContext('2d')

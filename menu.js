@@ -34,6 +34,8 @@ function groups988(){
  item('saving988','Kirjastolainojen säästöt','Library savings')
  item('dashboard985','Muokkaa kotisivua','Customise Home')
  section('fill','Täydennä kokoelmaa','Complete details','M20 20l-5-5 M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M7 10h6 M10 7v6')
+ item('quality993','Tarkista kirjatiedot','Check book details')
+ item('ratio993','Tarkista mittasuhteet','Check proportions')
  item('missing','Puuttuvat kirjatiedot','Missing details','kuvaus tekijä description',count(b=>missingFields988(b).length))
  item('cvBatch','Hae puuttuvat kansikuvat','Find missing covers','kansi kuvat',count(needsCover))
  item('noisbn988','Puuttuvat tai virheelliset ISBN:t','Missing or invalid ISBNs','',count(b=>!photoISBN(b.isbn)))
@@ -275,6 +277,8 @@ function reading988(a){
 }
 function menuAction988(a){
  switch(a){
+ case 'quality993':audit993();break
+ case 'ratio993':audit993(true);break
  case 'authors992':authors992();break
  case 'draw992':draw992();break
  case 'budget992':budget992();break

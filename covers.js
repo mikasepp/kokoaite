@@ -103,10 +103,10 @@ async function coverLookup(b,signal,manual='',records=null){
   const finnaQuery=manual&&author?enc([query,author].filter(Boolean).join(' ')):q
   const googleQuery=byId?'isbn:'+isbn:[query&&'intitle:'+query,author&&'inauthor:'+author].filter(Boolean).join(' ')
   const tasks=[
-   get('https://api.finna.fi/v1/search?limit=24&type='+(alternate?(byId?'ISN':'AllFields'):finnaType)+'&lookfor='+(alternate?enc(alternate):finnaQuery)+['title','images','isbns','languages','publishers','year','nonPresenterAuthors','formats','summary','series','genres','physicalDescriptions'].map(k=>'&field[]='+k).join('')).then(data=>{
+   get('https://api.finna.fi/v1/search?limit=24&type='+(alternate?(byId?'ISN':'AllFields'):finnaType)+'&lookfor='+(alternate?enc(alternate):finnaQuery)+['id','title','images','isbns','languages','publishers','year','nonPresenterAuthors','formats','summary','series','genres','physicalDescriptions'].map(k=>'&field[]='+k).join('')).then(data=>{
     for(const r of data.records||[]){
      const f=JSON.stringify(r.formats)
-     offer({source:'Finna',genre:typeof r.genres?.[0]==='string'?r.genres[0]:r.genres?.[0]?.value,physical:Array.isArray(r.physicalDescriptions)?r.physicalDescriptions:[r.physicalDescriptions], ...seriesInfo(r),description:r.summary?.[0],pages:r.physicalDescriptions?.[0]?.match(/(\d+)\s+(?:sivua|s\b|pages|p\b)/i)?.[1],ids:(r.isbns||[]).map(v=>photoISBN(String(v).match(/(?:97[89][ -]*)?(?:\d[ -]*){9}[\dX]/i)?.[0]||v)).filter(Boolean),title:r.title,author:r.nonPresenterAuthors?.[0]?.name,language:r.languages?.length===1?r.languages[0]:'',publisher:r.publishers?.[0],year:r.year,format:/audiobook|äänikirja/i.test(f)?'audio':/ebook|e-kirja/i.test(f)?'ebook':'',url:typeof r.images?.[0]==='string'&&r.images[0].startsWith('/Cover/')?'https://api.finna.fi'+r.images[0]:r.images?.[0]||''})
+     offer({source:'Finna',finnaId:r.id,genre:typeof r.genres?.[0]==='string'?r.genres[0]:r.genres?.[0]?.value,physical:Array.isArray(r.physicalDescriptions)?r.physicalDescriptions:[r.physicalDescriptions], ...seriesInfo(r),description:r.summary?.[0],pages:r.physicalDescriptions?.[0]?.match(/(\d+)\s+(?:sivua|s\b|pages|p\b)/i)?.[1],ids:(r.isbns||[]).map(v=>photoISBN(String(v).match(/(?:97[89][ -]*)?(?:\d[ -]*){9}[\dX]/i)?.[0]||v)).filter(Boolean),title:r.title,author:r.nonPresenterAuthors?.[0]?.name,language:r.languages?.length===1?r.languages[0]:'',publisher:r.publishers?.[0],year:r.year,format:/audiobook|äänikirja/i.test(f)?'audio':/ebook|e-kirja/i.test(f)?'ebook':'',url:typeof r.images?.[0]==='string'&&r.images[0].startsWith('/Cover/')?'https://api.finna.fi'+r.images[0]:r.images?.[0]||(r.id?'https://api.finna.fi/Cover/Show?id='+enc(r.id)+'&size=large&index=0':'')})
     }
    }),
    alternate?Promise.resolve():get('https://www.googleapis.com/books/v1/volumes?maxResults=5&q='+enc(googleQuery)).then(async data=>{
@@ -124,13 +124,16 @@ async function coverLookup(b,signal,manual='',records=null){
     }
    })]
   if(alternate)return (await Promise.allSettled(tasks))[0].status==="rejected"
-  if(byId)tasks.push(get('https://openlibrary.org/isbn/'+isbn+'.json').then(r=>{
+  if(byId)tasks.push(get('https://openlibrary.org/isbn/'+isbn+'.json').then(async r=>{
    const work=r.works?.[0]?.key
    if([...(r.isbn_13||[]),...(r.isbn_10||[])].some(i=>isbnKey(i)===isbn)){
     if(/^\/works\/OL\d+W$/.test(work))editionWork=work
     if(r.translated_from?.length===1)fromLanguage=langCode(r.translated_from[0]?.key?.split('/').pop())
    }
-   for(const id of (r.covers?.length?r.covers:[0]).slice(0,3))if(records||id>0)offer({source:'Open Library',dimensions:r.physical_dimensions,description:typeof r.description==='string'?r.description:r.description?.value,binding:/hardcover|hardback/i.test(r.physical_format)?'hard':/paperback/i.test(r.physical_format)?'soft':'',genre:typeof r.genres?.[0]==='string'?r.genres[0]:'',pages:r.number_of_pages,year:String(r.publish_date||'').match(/[12][0-9]{3}/)?.[0],ids:[...(r.isbn_13||[]),...(r.isbn_10||[])],title:r.title,language:r.languages?.length===1?r.languages[0].key?.split('/').pop():'',publisher:r.publishers?.[0],work:/^\/works\/OL\d+W$/.test(work)?work:'',url:id>0&&'https://covers.openlibrary.org/b/id/'+Number(id)+'-L.jpg?default=false'})
+   const key=r.authors?.[0]?.key
+   let author=r.authors?.[0]?.name
+   if(records&&!author&&/^\/authors\/OL\d+A$/.test(key))try{author=(await get('https://openlibrary.org'+key+'.json')).name}catch{}
+   for(const id of (r.covers?.length?r.covers:[0]).slice(0,3))if(records||id>0)offer({source:'Open Library',author,dimensions:r.physical_dimensions,description:typeof r.description==='string'?r.description:r.description?.value,binding:/hardcover|hardback/i.test(r.physical_format)?'hard':/paperback/i.test(r.physical_format)?'soft':'',genre:typeof r.genres?.[0]==='string'?r.genres[0]:'',pages:r.number_of_pages,year:String(r.publish_date||'').match(/[12][0-9]{3}/)?.[0],ids:[...(r.isbn_13||[]),...(r.isbn_10||[])],title:r.title,language:r.languages?.length===1?r.languages[0].key?.split('/').pop():'',publisher:r.publishers?.[0],work:/^\/works\/OL\d+W$/.test(work)?work:'',url:id>0&&'https://covers.openlibrary.org/b/id/'+Number(id)+'-L.jpg?default=false'})
   }))
   else tasks.push(get('https://openlibrary.org/search.json?limit=5&fields=title,author_name,cover_i'+(query?'&title='+q:'')+(author?'&author='+enc(author):'')).then(data=>{
    for(const r of data.docs||[])if(records||r.cover_i>0)offer({source:'Open Library',ids:[],title:r.title,author:r.author_name?.join(', '),url:r.cover_i>0&&'https://covers.openlibrary.org/b/id/'+Number(r.cover_i)+'-L.jpg?default=false'})
@@ -151,7 +154,7 @@ async function coverLookup(b,signal,manual='',records=null){
  if(pub&&(!manual||coverNorm(query)===coverNorm(pub[1])))offer({source:pub[0],publisher:pub[0],title:pub[1],language:'fi',format:'print',ids:[code],url:pub[2]})
  let failed=await search(!!isbn)
  if(finnish&&isbn&&!signal.aborted&&ten11(isbn)&&!(records||hits).some(x=>x.source==='Finna'&&(x.url||x.coverUrl)))failed=await search(true,ten11(isbn))||failed
- if(records)return failed
+ if(records){records.issues=[...issues].map(([k,v])=>k+' · '+v).join(', ');return failed}
  for(const row of await photos)hits.push({source:'Kokoaite',title:b.title,url:row.url,exact:true,safe:true,score:115,community:true})
  const verified=hits.filter(x=>x.safe&&!x.community).slice(0,4)
  const usable=hits.some(x=>x.community)||(await Promise.all(verified.map(x=>usable11(x.url,signal)))).some(Boolean)
@@ -338,7 +341,7 @@ function coverBatch(single=null){
     if(!b.originalLanguage&&x.originalLanguage)patch.originalLanguage=x.originalLanguage
     if(!b.work&&x.work)patch.work=x.work
    }
-   return {...b,...patch}
+   return {...b,...replace993(b,'cover',x.community?'community':'search'),...patch}
   })
   if(!accepted.size)return
   dialog.inert=true

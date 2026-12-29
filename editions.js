@@ -8,7 +8,7 @@ function size97(b){
  const w=hard?153:soft?129:145,h=hard?230:soft?198:215
  const d=Math.min(110,Math.round((+b.pages>0?+b.pages:320)*.052+(hard?7:3)))
  const m=b.measurements||{}
- return {...b,w:m.w?.value||w,h:m.h?.value||h,d:m.d?.value||d,sizeSource:'estimate'}
+ return estimate993({...b,w:m.w?.value||w,h:m.h?.value||h,d:m.d?.value||d,sizeSource:'estimate'})
 }
 function dimensions97(raw){
  const m=String(raw).match(/^([\d.]+)\s*[x×]\s*([\d.]+)\s*[x×]\s*([\d.]+)\s*(mm|cm|inches|in)$/i)
@@ -29,10 +29,12 @@ function record97(x,isbn){
  if(!/^[1-9]\d{0,4}$/.test(b.pages))delete b.pages
  if(b.language)b.language=langCode(b.language)
  if(onlineCover(x.url))b.coverUrl=x.url
+ if(x.finnaId&&x.url&&onlineCover(x.url)&&x.url.includes('/Cover/'))b.fallback993='https://api.finna.fi/Cover/Show?id='+encodeURIComponent(x.finnaId)+'&size=medium&index=0'
  if(isbn&&!['audio','ebook'].includes(b.format)){
   const m=measure971(x)
   if(Object.keys(m).length)Object.assign(b,size97({...b,w:145,h:215,d:32,measurements:m,sizeSource:Object.keys(m).length===3?'verified':'estimate',...Object.fromEntries(Object.entries(m).map(([k,v])=>[k,v.value]))}))
  }
+ b.sources=Object.fromEntries(Object.keys(fields97()).filter(k=>b[k]).map(k=>[k,{source:x.source,match:isbn?'ISBN':'title'}]))
  return b
 }
 async function photos97(isbn,side){
@@ -47,18 +49,36 @@ async function find97(q,signal=new AbortController().signal,images=true){
  const [shared,failed,photos]=await Promise.all([sharedBooks(q),coverLookup({isbn,title:q},signal,'',rows),images?photos97(isbn,'cover'):[]])
  rows.unshift(...(shared||[]).filter(b=>!isbn||b.isbn===isbn))
  for(const p of photos)rows.push({source:'Kokoaite',isbn,title:rows[0]?.title||isbn,cover:p.url,coverFmt:1,sources:{cover:{source:'Kokoaite',match:'ISBN'}}})
+ if(images){
+  const tested=new Map()
+  await Promise.all(rows.map(async x=>{
+   if(!x.coverUrl)return
+   if(!tested.has(x.coverUrl))tested.set(x.coverUrl,usable11(x.coverUrl,signal))
+   if(!await tested.get(x.coverUrl)){
+    const fallback=x.fallback993
+    delete x.coverUrl
+    if(fallback&&await usable11(fallback,signal))x.coverUrl=fallback
+   }
+   delete x.fallback993
+  }))
+  if(isbn&&rows.length&&!signal.aborted&&!rows.some(x=>x.cover||x.coverUrl)){
+   const url='https://covers.openlibrary.org/b/isbn/'+isbn+'-L.jpg?default=false'
+   if(await usable11(url,signal))rows.push({title:rows[0].title,isbn,source:'Open Library',coverUrl:url})
+  }
+ }
  rows.failed=failed||!!uid&&!shared
  return rows
 }
 function merge97(base,rows){
  const code=photoISBN(base.isbn),patch={},conflicts=[],sources={...base.sources}
  if(!code)return {patch,conflicts}
- const same=rows.filter(x=>photoISBN(x.isbn)===code&&(!base.language||!x.language||langCode(base.language)===langCode(x.language))&&(!base.format||base.format==='unknown'||!x.format||base.format===x.format))
+ const exact=rows.filter(x=>photoISBN(x.isbn)===code)
+ const same=exact.filter(x=>(!base.title||!x.title||wrong993(base,exact)||coverNorm(base.title.split(':')[0])===coverNorm(x.title.split(':')[0]))&&(!base.language||!x.language||langCode(base.language)===langCode(x.language))&&(!base.format||base.format==='unknown'||!x.format||base.format===x.format))
  for(const k in fields97()){
   if(base[k]&&!(k==='format'&&base[k]==='unknown'))continue
   if(k==='part'&&base.series&&same.some(x=>x.part&&x.series&&coverNorm(x.series)!==coverNorm(base.series)))continue
   const options=new Map()
-  for(const x of same)if(x[k])options.set(String(x[k]).trim().toLowerCase(),x)
+  for(const x of same)if(x[k]&&!(k==='title'&&wrong993(x,exact))&&!(k==='author'&&coverNorm(x[k])===coverNorm(x.title)))options.set(k==='author'?coverNorm(byline(x[k])):k==='language'?langCode(x[k]):String(x[k]).trim().toLowerCase(),x)
   if(options.size>1){conflicts.push(k);continue}
   const x=options.values().next().value
   if(!x||k==='year'&&base.published&&String(x.year)!==base.published.slice(0,4)||k==='published'&&(conflicts.includes('year')||String(base.year||patch.year||x.published.slice(0,4))!==x.published.slice(0,4)))continue
@@ -85,6 +105,7 @@ function describe97(x){
 }
 function render97(el){
  el.innerHTML='<label><input id="only97" style="width:auto" type="checkbox"> '+t('Vain kannelliset','With cover only')+'</label><small>'+t('Tarkista painos. Yhdistäminen täydentää vain puuttuvat tiedot samalla ISBN:llä.','Check edition. Merge fills gaps only for the same ISBN.')+'</small><div id="rows97"></div>'
+ if(results.issues)el.querySelector('small').append(' · '+results.issues)
  const list=$('#rows97'),filter=$('#only97')
  function paint(){
   list.replaceChildren()
@@ -105,10 +126,15 @@ function render97(el){
     const rows=await find97(b.isbn)
     if(!item.isConnected||!dialog.open)return
     combine.disabled=false
-    const base={...fresh(),...b}, {patch,conflicts}=merge97(base,rows)
-    const image=rows.find(x=>x.isbn===b.isbn&&(x.cover||x.coverUrl))
+    const base={...fresh(),...b}
+    const matching=rows.filter(x=>photoISBN(x.isbn)===photoISBN(b.isbn))
+    if(wrong993(base,matching))delete base.title
+    if(coverNorm(b.title)===coverNorm(b.author))delete base.author
+    const {patch,conflicts}=merge97(base,matching)
+    const warnings=issues993({...base,...patch},matching)
+    const image=matching.find(x=>(!x.title||coverNorm(x.title)===coverNorm(base.title||patch.title))&&(x.cover||x.coverUrl))
     const preview=document.createElement('div')
-    preview.innerHTML=describe97(patch)||t('Ei uusia tietoja.','No additional fields.')
+    preview.innerHTML=(describe97(patch)||t('Ei uusia tietoja.','No additional fields.'))+'<p>'+esc(warnings.join(' · '))+'</p>'
     if(image&&!src){
      const label=document.createElement('label')
      label.innerHTML='<input type="checkbox" style="width:auto"> '+t('Lisää kansi','Include cover')+' · '+esc(image.source)+'<img style="display:block;width:90px" referrerpolicy="no-referrer" src="'+esc(image.cover||image.coverUrl)+'">'
@@ -124,7 +150,7 @@ function render97(el){
     for(const k of conflicts.filter(k=>fields97()[k])){
      const select=document.createElement('select')
      select.add(new Option(fields97()[k]+' —',''))
-     for(const x of rows)if(x.isbn===b.isbn&&x[k])select.add(new Option(x[k]+' · '+x.source,String(rows.indexOf(x))))
+     for(const x of rows)if(matching.includes(x)&&x[k]&&!(k==='title'&&wrong993(x,matching)))select.add(new Option(x[k]+' · '+x.source,String(rows.indexOf(x))))
      select.onchange=()=>{
       const x=rows[select.value]
       patch.sources??={...base.sources}

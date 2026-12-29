@@ -188,13 +188,7 @@ async function invReadPhoto(file,live,paragraph=false){
    ctx.translate(canvas.width/2,canvas.height/2);ctx.rotate(angle*Math.PI/2)
    ctx.drawImage(image,-w/2,-h/2,w,h)
    const data=(await worker.recognize(canvas)).data
-   if(paragraph){
-    const all=data.text?.trim()||data.lines?.map(l=>l.text).join('\n').trim()||''
-    if(!live()||paragraph==='crop'||all.length>=120)return all
-    await worker.setParameters({tessedit_pageseg_mode:'11'})
-    const alt=(await worker.recognize(canvas)).data.text?.trim()||''
-    return alt.replace(/[^\p{L}]/gu,'').length>all.replace(/[^\p{L}]/gu,'').length?alt:all
-   }
+   if(paragraph)return await read993(worker,canvas,data,live,paragraph==='crop')
    text+=' '+data.text
   }
   return text
