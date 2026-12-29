@@ -113,17 +113,19 @@ function lists102(b){
   return
  }
  const draft=wish=>({...fresh(),room:rooms[0].id,shelfIds:[],format:'',title:b.title,author:b.author||'',year:b.year||'',isbn:b.isbn||'',coverUrl:onlineCover(b.coverUrl)?b.coverUrl:'',copies:0,holding:'other',wish})
- control101(dialog,t('Lisää toivelistalle','Add to wishlist'),async()=>{
+ control101(dialog,t('♡ Lisää toiveisiin','♡ Add to wishlist'),async()=>{
   if(await save([...books,draft(true)],'wish'))toast993(t('Lisätty toivelistalle','Added to wishlist'))
  })
- control101(dialog,t('Lisää lukulistalle','Add to reading list'),async()=>{
+ control101(dialog,t('📚 Lisää omaan kirjastoon','📚 Add to my library'),async()=>{
   const origin=dialog.firstChild,s=await share101('settings')
   if(!dialog.open||origin!==dialog.firstChild)return
-  const dest=rooms.find(r=>!s.rooms[r.id])
-  if(dest)return edit({...draft(false),room:dest.id})
-  if(!await confirm101(t('Kaikki hyllysi on jaettu. Luodaanko yksityinen lukulista ja lisätäänkö kirja sinne?','All shelves are shared. Create a private reading list and add this book?')))return
-  const id=crypto.randomUUID(),name=t('Lukulista','Reading list')
-  if(await save([...books,{...draft(false),room:id}],'home',[...rooms,{id,name}]))selectRoom(id)
+  const dest=rooms.find(r=>!s.rooms[r.id])||rooms[0]
+  edit({...draft(false),room:dest.id})
+  const form=$('#edit')
+  form.sharedRooms22=s.rooms
+  const hint=document.createElement('small')
+  hint.textContent=t('Tarkista hylly ja omistus ennen tallennusta. Jaetulle hyllylle lisätty kirja näkyy myös muille.','Check shelf and ownership before saving. Books added to shared shelves are visible to others.')
+  form.prepend(hint)
  })
 }
 function autoLabel21(){

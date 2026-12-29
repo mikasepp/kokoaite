@@ -936,6 +936,10 @@ function edit(b,searchNow=false,restore=null){
  data.tags=parseTags(data.tags)
  data.copies=Number(data.copies)
  data.shelfIds=selectedShelves(data.room);delete data.extraShelf
+ if(form.sharedRooms22&&data.wish!=='yes'){
+  const shared=rooms.filter(r=>[data.room,...data.shelfIds].includes(r.id)&&form.sharedRooms22[r.id])
+  if(shared.length&&!await confirm101(t('Kirja näkyy myös muille. Lisätäänkö jaetuille hyllyille? ','Others will see this book. Add to shared shelves? ')+shared.map(roomName).join(', ')))return
+ }
  if(data.wish==='yes'&&data.copies>0)return notice101(t('Valitse kirjahylly omistetulle kirjalle.','Select Bookshelf for owned copies.'))
  if(b.loan&&!data.copies)return notice101(t('Palauta laina ensin.','Return the loan first.'))
  const warning=ownership({...data,id:b.id})
@@ -1649,7 +1653,7 @@ init().catch(err=>{
  stage==='SDK'?t('Supabase-kirjasto ei latautunut.','Supabase library failed to load.'):
  stage==='AUTH'?t('Istunnon tarkistus epäonnistui.','Session check failed.'):
  t('Hyllyn avaaminen epäonnistui. Jos virhe toistuu, ilmoita alla oleva koodi.','Could not open shelf. If this persists, report the code below.')
- main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.10.2.1 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
+ main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.10.2.2 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
  $('#retry').onclick=()=>location.reload()
 })
 async function exportShelf(){
