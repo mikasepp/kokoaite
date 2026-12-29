@@ -1,4 +1,4 @@
-const release11='0.9.8.11'
+const release11='0.9.8.12'
 let pending11=[],timer11,owner11,started11=Date.now(),last11=Date.now()
 function track11(feature,outcome='ok',n=1,ms=0){
  if(!uid||!settings11().analytics)return
@@ -14,7 +14,7 @@ async function send11(){
  const data=pending11.splice(0,50);if(pending11.length)timer11=setTimeout(flush11,500)
  if(!data.length||!uid||owner11!==uid||!settings11().analytics)return
  try{
-  const {error}=await db.rpc('ko11',{op:'track',payload:{version:release11,data}})
+  const {error}=await db.rpc('ko11',{op:'track',payload:{version:release11,consent:'small-v1',data}})
   if(!error)localStorage['sent11:'+uid]=new Date().toISOString().slice(0,10)
  }catch{}
 }
@@ -48,7 +48,7 @@ document.addEventListener('click',e=>{
 function report11(){
  if(!uid||!pilotAdmin)return
  const owner=uid
- modal(t('Raportointi','Reports'),'<p>'+t('Valinnaisen analytiikan koosteet. Alle 10 käyttäjän rivit piilotetaan. Puuttuva luku ei tarkoita nollaa. Aktiivisuus lasketaan käynneistä, pysyvyys ensimmäisestä osallistumisesta.','Opt-in aggregates. Rows below 10 users are hidden. Missing does not mean zero. Activity counts visits, retention starts at opt-in.')+'</p><select id="period11">'+[7,30,90].map(n=>'<option '+(n===30?'selected':'')+' value="'+n+'">'+n+t(' päivää',' days')+'</option>').join('')+'</select><select id="version11"><option value="">'+t('Kaikki versiot','All versions')+'</option><option>'+release11+'</option></select><p id="msg11" role="status"></p><div id="body11"></div><details><summary>'+t('Kuukausikulut euroina','Monthly costs in EUR')+'</summary><form id="cost11"><input required type="month" name="month" value="'+today().slice(0,7)+'"><select name="category">'+['db','storage','api','ai','mail','other'].map((k,i)=>'<option value="'+k+'">'+t(['Tietokanta','Tallennus','Rajapinnat','Tekoäly','Sähköposti','Muut'][i],k)+'</option>').join('')+'</select><label><input type="checkbox" name="estimate">'+t('Arvio','Estimate')+'</label><input required name="amount" type="number" step=".01" min="0" max="99999999" placeholder="EUR"><button>'+t('Korvaa kuukauden kulurivi','Replace monthly cost entry')+'</button></form></details>')
+ modal(t('Raportointi','Reports'),'<p>'+t('Valinnaisen analytiikan koosteet. Kooste voi koskea yhtä käyttäjää. Käsittele tietoja luottamuksellisesti. Puuttuva luku ei tarkoita nollaa. Aktiivisuus lasketaan käynneistä, pysyvyys ensimmäisestä osallistumisesta.','Opt-in aggregates. Totals may represent one user. Treat as confidential. Missing does not mean zero. Activity counts visits, retention starts at opt-in.')+'</p><select id="period11">'+[7,30,90].map(n=>'<option '+(n===30?'selected':'')+' value="'+n+'">'+n+t(' päivää',' days')+'</option>').join('')+'</select><select id="version11"><option value="">'+t('Kaikki versiot','All versions')+'</option><option>'+release11+'</option></select><p id="msg11" role="status"></p><div id="body11"></div><details><summary>'+t('Kuukausikulut euroina','Monthly costs in EUR')+'</summary><form id="cost11"><input required type="month" name="month" value="'+today().slice(0,7)+'"><select name="category">'+['db','storage','api','ai','mail','other'].map((k,i)=>'<option value="'+k+'">'+t(['Tietokanta','Tallennus','Rajapinnat','Tekoäly','Sähköposti','Muut'][i],k)+'</option>').join('')+'</select><label><input type="checkbox" name="estimate">'+t('Arvio','Estimate')+'</label><input required name="amount" type="number" step=".01" min="0" max="99999999" placeholder="EUR"><button>'+t('Korvaa kuukauden kulurivi','Replace monthly cost entry')+'</button></form></details>')
  const body=$('#body11'),msg=$('#msg11'),period=$('#period11'),version=$('#version11')
  let seq=0
  const call=async(op,payload)=>{
@@ -66,7 +66,7 @@ function report11(){
    msg.textContent=t('Jakso päättyy ','Period ends ')+r.end
    const csv=[],line=(...values)=>{csv.push(values);const p=document.createElement('p');p.textContent=values.join(' · ');body.append(p)}
    const heading=name=>{const h=document.createElement('h3');h.textContent=name;body.append(h)}
-   line(t('Tilejä nyt / uusia jaksolla (kaikki versiot)','Accounts now / new in period (all versions)'),r.accounts??'–',r.new??'–')
+   line(t('Osallistujia nyt / uusia jaksolla (kaikki versiot)','Participants now / new in period (all versions)'),r.accounts??'–',r.new??'–')
    for(const a of r.active||[])line(a.k+t(' pv aktiivisia',' day active'),a.users)
    for(const a of r.retention||[])line('D'+a.k,a.retained+'/'+a.cohort,Math.round(100*a.retained/a.cohort)+' %')
    if(r.trend?.length){heading(t('Päivittäin aktiiviset','Daily active'));for(const a of r.trend)line(a.day,a.users)}

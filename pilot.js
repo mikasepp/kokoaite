@@ -1,7 +1,7 @@
 let pilotUser, pilotAdmin=false
 const pilotButton=(a,f,e)=>btn(a,t(f,e),'wide')
 const pilotPrivacy=()=>pilotButton('privacy','Tietosuojaseloste','Privacy notice')
-const pilotLabel='BETA · 0.9.8.11'
+const pilotLabel='BETA · 0.9.8.12'
 function pilotMenu(){
  return uid?pilotButton('myPhotos','Omat jaetut kuvat','My shared photos')+pilotButton('account','Oma tili','My account')+pilotButton('feedback','Palaute ja virheilmoitus','Feedback and bugs')+(pilotAdmin?pilotButton('manage','Pilotin hallinta','Pilot admin'):''):''
 }
@@ -121,7 +121,7 @@ function pilotAction(a){
 
 // Add the newest release first. Dates are local calendar dates in Finland.
 const releaseDays=[
- ['2026-12-29',[['0.9.8.11','Kuvat, alueasetukset ja raportointi','Photos, regional settings and reporting']]],
+ ['2026-12-29',[['0.9.8.12','Raportointi ensimmäisestä osallistujasta','Reports from the first participant'],['0.9.8.11','Kuvat, alueasetukset ja raportointi','Photos, regional settings and reporting']]],
  ['2026-12-28',[
   ['0.9.8.10','Kuvien rajaus ja nojaavat kirjat','Photo cropping and leaning books'],
   ['0.9.8.9','Lukuvuosi ja kirjojen arvo','Reading year and book values'],
@@ -328,8 +328,8 @@ look|Lisää → Oma kirjasto → Omat kirjahyllyt → Valaistus ja köynnös|Mo
 move|Kirja → Hylly / Oma järjestys|Book → Shelf / Custom order|Kun hyllyjä on useita, vaihda hyllyä Hylly-painikkeesta. Siirrä kirjaa yksi paikka kerrallaan nuolilla.|With multiple shelves, use Shelf to move the book. Move one position at a time with the arrows.|layout rooms
 world|Hyllyt → Book Nook → Koristeen tiedot|Shelves → Book Nook → Decoration details|Avaa pienoismaailma napauttamalla koristetta. Vedä näkymää tai käytä nuolinäppäimiä. Kokeile kallistusta tuetulla laitteella. Tauko pysäyttää liikkeen. Koristeen tiedoista voit siirtää tai poistaa sen.|Tap the decoration to enter. Drag or use arrow keys. Try tilt on supported devices. Pause stops motion. Open decoration details to move or remove it.|nook layout
 lean|Kirja → Muokkaa → Asento selkämysnäkymässä|Book → Edit → Spine view position|Valitse suunta ja tallenna kirja. ~ Katso hyllyä selkämysnäkymässä. Kirja nojaa vain saman rivin pystykirjaan tai reunaan. Jos tuki puuttuu, kirja pysyy pystyssä. ~ Valitse Pystyssä poistaaksesi asetuksen.|Choose a direction and save. ~ In spine view the book needs an upright neighbour or the shelf wall in the same row. Otherwise it stays upright. ~ Choose Upright to reset.|view layout
-region|Lisää → Asetukset → Alue ja analytiikka|More → Settings → Region and analytics|Valitse tilastojen valuutta ja mitat tällä laitteella. Tallenna päivittää viitekurssit. Vanhat hinnat ja hakuarviot ovat euroissa. Kirjan omalla hinnalla voi olla eri valuutta. ~ Käyttöanalytiikka on vapaaehtoista. Poista valinta ja tallenna poistaaksesi analytiikkatiedot. Tarkista valinta muillakin laitteilla.|Choose currency and units on this device. Save to refresh rates. Legacy prices and search estimates are in euros. Each manual price can use its own currency. ~ Analytics is optional. Uncheck and save to erase metrics. Check other devices as well.|privacy prices
-reports|Lisää → Ylläpito → Analytiikka ja raportointi|More → Administration → Analytics and reports|Valitse ajanjakso ja versio. Alle kymmenen osallistujan rivit piilotetaan. Vertailu kattaa edellisen vastaavan jakson, kun se mahtuu 90 päivään. ~ Syötä kuukauden kulut euroina. Arviot ja toteutuneet kulut tallentuvat erikseen. Vie kooste CSV:nä.|Select period and version. Rows below ten participants are hidden. The previous period is shown when within 90 days. ~ Enter monthly EUR costs separately for estimates and actuals. Export a summary as CSV.|admin region
+region|Lisää → Asetukset → Alue ja analytiikka|More → Settings → Region and analytics|Valitse tilastojen valuutta ja mitat tällä laitteella. Tallenna päivittää viitekurssit. Vanhat hinnat ja hakuarviot ovat euroissa. Kirjan omalla hinnalla voi olla eri valuutta. ~ Käyttöanalytiikka on vapaaehtoista. Hyväksy uudet ehdot laitekohtaisesti. Pienessä ryhmässä toiminnasta voi tunnistaa käyttäjän. Poista valinta ja tallenna poistaaksesi analytiikkatiedot. Tarkista valinta muillakin laitteilla.|Choose currency and units on this device. Save to refresh rates. Legacy prices and search estimates are in euros. Each manual price can use its own currency. ~ Analytics is optional. Renew consent on each device. Individuals may be identifiable in small groups. Uncheck and save to erase metrics. Check other devices as well.|privacy prices
+reports|Lisää → Ylläpito → Analytiikka ja raportointi|More → Administration → Analytics and reports|Valitse ajanjakso ja versio. Kooste näkyy jo yhdestä osallistujasta uuden suostumuksen jälkeen. Vertailu kattaa edellisen vastaavan jakson, kun se mahtuu 90 päivään. ~ Syötä kuukauden kulut euroina. Arviot ja toteutuneet kulut tallentuvat erikseen. Vie kooste CSV:nä.|Select period and version. Reports start with one participant after renewed consent. The previous period is shown when within 90 days. ~ Enter monthly EUR costs separately for estimates and actuals. Export a summary as CSV.|admin region
 crop|Kirja → Muokkaa → Omat kuvat|Book → Edit → My photos|Galleriasta valittu kansi avautuu kokonaisena. Kameralle valitse Kuvaa ja tunnista reunat. ~ Kuvaa kansi tai selkämys kokonaan keskellä kuvaa. Jätä reunoille taustaa. ~ Käännä tarvittaessa. Tunnista etsii kulmat uudelleen. Zoomaa nipistämällä tai paina + ja −. Prosenttipainike palauttaa näkymän. ~ Siirrä suurennettua kuvaa vetämällä pisteiden ulkopuolelta. Vedä kulmapistettä ja seuraa yläreunan suurennuslasin tähtäintä. ~ Tarkista esikatselu ylhäältä. Paina Käytä rajausta ja tallenna kirja.|Gallery covers open in full. For camera photos choose Take photo and detect edges. ~ Centre the cover or spine with some background around it. ~ Rotate if needed. Detect finds corners again. Pinch or use + and − to zoom. Tap the percentage to reset zoom. ~ Drag outside the handles to pan. Drag a corner and watch the crosshair above. ~ Check the preview above, apply the crop and save the book.|photos cover
 storage|Lisää → Asetukset → Kuvien tallennustila|More → Settings → Image storage|Jos kuvia jäi lataamatta, paina Yritä uudelleen. Jos Siirrä kuvat Storageen näkyy, voit pakata ja siirtää vanhat kuvat yksityiseen tallennustilaan.|Retry images if some failed to load. If migration is offered, compress and move older photos to private storage.|backup crop
 again|Kirja → Lukupäiväkirja → Aloita uudelleenluku|Book → Reading journal → Start rereading|Avaa luettu kirja ja aloita uusi lukukerta. Edellinen säilyy. Hallitse lukukertoja -kohdasta voit lisätä, korjata tai poistaa lukukerran.|Start a new read on a completed book to retain its history. Manage completed reads lets you add, correct or delete a read.|journal stats
@@ -393,7 +393,7 @@ feedback|Lisää → Ohjeet ja palaute → Anna palautetta / Ilmoita virheestä|
 admin|Lisää → Ylläpito → Pilotin hallinta ja kutsut|More → Administration → Pilot and invitations|Vain ylläpidolle. Salli tilin luonti 24 tunniksi. Lähetä kutsu erikseen Supabasen Users-näkymästä. Tarkista myös ehdotukset ja kuvailmoitukset.|Admins only. Allow account creation for 24 hours. Send the invitation separately from Supabase Users. Review proposals and photo reports.|catalog photos
 `.trim().split('\n').map(line=>line.split('|'))
 const paths98={
- '8.11':'region reports crop description covers book','8.10':'crop lean','8.9':'goal dashboard breakdown bulkvalue prices','8.8':'moremenu pins tagsmanage voteslist locationslist dimensionslist','8.7':'prices dashboard notes','8.6':'ratings pick notes',
+ '8.12':'region reports','8.11':'region reports crop description covers book','8.10':'crop lean','8.9':'goal dashboard breakdown bulkvalue prices','8.8':'moremenu pins tagsmanage voteslist locationslist dimensionslist','8.7':'prices dashboard notes','8.6':'ratings pick notes',
  '8.5':'pick dashboard prices nav description covers catalog','8.4':'help','8.3':'description','8.2':'start help','8.1':'help notes','8':'inventory photo location report','7.2':'series','7.1':'isbn size','7':'add isbn size updates clear',
  '6':'format edition journal','5.3':'covers','5.2':'tags','5.1':'import tags','5':'photos tags','4':'photos shared',
  '3.13':'notes','3.12':'journal stars','3.11':'stars','3.10':'stars book','3.9':'import book','3.8':'shelf rooms layout',
@@ -568,7 +568,9 @@ function showHelp(target='',back=null){
 const changes986={}
 {
  let group
- for(let line of `8.11 crop Galleriasta valittu kansi avautuu kokonaisena|Gallery covers open uncropped
+ for(let line of `8.12 region Analytiikka edellyttää uutta suostumusta|Analytics requires renewed consent
+reports Koosteet jo yhdeltä osallistujalta|Reports from one participant
+8.11 crop Galleriasta valittu kansi avautuu kokonaisena|Gallery covers open uncropped
 description Lyhyet ja epävarmat tekstirivit säilyvät|Keep short and uncertain OCR lines
 covers Suomenkielisten kansien lisähaut ja painostarkistus|More Finnish cover searches and edition checks
 book Kirjailijan nimelle isot alkukirjaimet mobiililla|Mobile author name capitalisation
