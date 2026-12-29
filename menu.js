@@ -255,17 +255,16 @@ function reading988(a){
   query.oninput=()=>list.innerHTML=rows.filter(([b])=>coverNorm(b.title+' '+b.author).includes(coverNorm(query.value))).map(([b,text])=>btn('log'+b.id,esc(b.title)+' · '+esc(text),'wide')).join('')||t('Ei osumia','No results')
   query.oninput();return
  }
- const year=new Date().getFullYear(),years=[...new Set([year,...events.map(x=>Number(x.end.slice(0,4))).filter(Boolean)])].sort((a,b)=>b-a)
+ const year=new Date().getFullYear(),years=[...new Set([year,...years99(),...events.map(x=>Number(x.end.slice(0,4))).filter(Boolean)])].sort((a,b)=>b-a)
  modal(title,(a==='value988'?'':'<label>'+t('Vuosi','Year')+'<select id="year988">'+options(Object.fromEntries(years.map(y=>[y,y])),String(year))+'</select></label>')+'<div id="metric988"></div>')
  const select=$('#year988'),root=$('#metric988')
  function paint(){
   const y=+(select?.value||year),done=events.filter(x=>x.end.startsWith(y+'-'))
   if(a==='goal988'){
    root.innerHTML=goal989(done,+rooms[0].goals?.[y]||0)+'<button class="wide">'+(rooms[0].goals?.[y]?t('Muokkaa tavoitetta','Edit goal')+' · '+rooms[0].goals[y]:t('Aseta tavoite','Set goal'))+'</button>'
-   root.querySelector('button').onclick=()=>{
-    const n=prompt(t('Lukukertoja vuodessa (0 poistaa tavoitteen)','Annual completions (0 clears goal)'),rooms[0].goals?.[y]||'')
-    if(n!==null&&/^\d{1,4}$/.test(n))save(books,page,rooms.map((r,i)=>i?r:{...r,goals:{...r.goals,[y]:+n}}))
-   }
+   root.innerHTML+=overview99(y)
+   root.querySelector('button').onclick=()=>targets99(y)
+   root.querySelector('[data-a="calendar99"]').onclick=e=>{e.stopPropagation();calendar99(y)}
   }else root.innerHTML=annual985(done,a==='value988'?'value':'saving')
  }
  if(select)select.onchange=paint

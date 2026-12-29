@@ -1,7 +1,7 @@
 let pilotUser, pilotAdmin=false
 const pilotButton=(a,f,e)=>btn(a,t(f,e),'wide')
 const pilotPrivacy=()=>pilotButton('privacy','Tietosuojaseloste','Privacy notice')
-const pilotLabel='BETA · 0.9.8.12'
+const pilotLabel='BETA · 0.9.9'
 function pilotMenu(){
  return uid?pilotButton('myPhotos','Omat jaetut kuvat','My shared photos')+pilotButton('account','Oma tili','My account')+pilotButton('feedback','Palaute ja virheilmoitus','Feedback and bugs')+(pilotAdmin?pilotButton('manage','Pilotin hallinta','Pilot admin'):''):''
 }
@@ -121,7 +121,7 @@ function pilotAction(a){
 
 // Add the newest release first. Dates are local calendar dates in Finland.
 const releaseDays=[
- ['2026-12-29',[['0.9.8.12','Raportointi ensimmäisestä osallistujasta','Reports from the first participant'],['0.9.8.11','Kuvat, alueasetukset ja raportointi','Photos, regional settings and reporting']]],
+ ['2026-12-29',[['0.9.9','Lukukalenteri, lukutuokiot ja tavoitteet','Reading calendar, sessions and goals'],['0.9.8.12','Raportointi ensimmäisestä osallistujasta','Reports from the first participant'],['0.9.8.11','Kuvat, alueasetukset ja raportointi','Photos, regional settings and reporting']]],
  ['2026-12-28',[
   ['0.9.8.10','Kuvien rajaus ja nojaavat kirjat','Photo cropping and leaning books'],
   ['0.9.8.9','Lukuvuosi ja kirjojen arvo','Reading year and book values'],
@@ -338,8 +338,8 @@ owned|Kirja → Merkitse omaksi|Book → Mark owned|Kun hankit lukulistalla olev
 privacy|Lisää → Asetukset → Tietosuojaseloste|More → Settings → Privacy notice|Tarkista mitä pilotissa tallennetaan ja miten otat yhteyttä. Kirjahaku voi lähettää ISBN:n tai hakusanoja ulkoisiin palveluihin.|Check what is stored during the pilot and how to get in touch. Book searches may send ISBNs or search terms to external services.|account shared
 help|Lisää → Ohjeet ja palaute → Käyttöohjeet|More → Help and feedback → Help|Hae sanalla tai selaa aiheita. Napauta alaotsikkoa nähdäksesi valikkopolun ja työvaiheet. Alleviivatut linkit avaavat muita ohjeita.|Search or browse topics. Tap a heading to see the menu path and steps. Underlined links open related help.|start notes
 notes|Lisää → Ohjeet ja palaute → Muutoshistoria|More → Help and feedback → Release notes|Avaa muutos. Jos ohje on vaihtunut, näet uusimman versionumeron ja linkin nykyiseen ohjeeseen.|Expand a change to find the latest version and its current instructions.|help
-goal|Koti → Lukuvuosi → Aseta tavoite|Home → Reading year → Set goal|Valitse vuosi ja lukukertojen tavoite. Uudelleenluku kasvattaa lukukertojen määrää. Nolla poistaa tavoitteen.|Choose a year and target number of reads. Rereads count. Zero removes the goal.|stats
-stats|Lisää → Lukeminen ja tilastot → Lukutilastot|More → Reading and stats → Reading stats|Tarkastele lukemistasi. Tarkista puuttuvat lukupäivät lukupäiväkirjasta.|Review your reading. Check missing dates in the journal.|journal goal
+goal|Koti → Lukuvuosi → Aseta tavoite|Home → Reading year → Set goal|Valitse vuosi. Aseta kirja-, sivu- tai kuuntelutavoite ja halutessasi minuuttitavoite päivälle. Ennuste jatkaa vuoden keskitahtia. Uudelleenluku kasvattaa lukukertojen määrää. Nolla poistaa tavoitteen.|Choose year, books, pages, listening hours and daily minutes. Forecasts use your average pace this year. Rereads count. Zero removes the goal.|stats
+stats|Koti → Lukuvuosi → Avaa kalenteri ja vertailut|Home → Reading year → Calendar and comparisons|Valitse kuukausi ja värillinen päivä. Lukutuokio tai valmistumispäivä kasvattaa lukupäivien määrää. Nykyinen putki voi jatkua eilisestä. ~ Vertaa kuukautta ja vuotta edelliseen vuoteen. Kalenteri kohdistaa kirjaamatta jääneet sivut valmistumispäivälle. Luetut sivut -kortti laskee kokonaiset valmistuneet kirjat.|Choose a month and a coloured date. Logged sessions and completions count as active days. A current streak can continue from yesterday. ~ Compare with last year. Remaining pages count on completion. The Pages read card counts whole completed books.|journal goal
 authors|Lisää → Oma kirjasto → Kirjailijat|More → My library → Authors|Valitse kirjailija nähdäksesi hänen kirjansa.|Choose an author to see their books.|filter
 filter|Hyllyt → Suodata|Shelves → Filter|Rajaa kielen, tagin tai lukutilan mukaan. Suurennuslasilla haet nimeä, tekijää tai sarjaa.|Filter by language, tag or status. Search by title, author or series with the magnifier.|tags series
 view|Hyllyt → Kannet / Selkämykset|Shelves → Covers / Spines|Vaihda näkymää ja avaa kirja napauttamalla sitä.|Switch views and tap a book to open it.|book sort
@@ -360,7 +360,7 @@ format|Kirja → Muokkaa → Muoto / Omistus|Book → Edit → Format / Ownershi
 edition|Kirja → Muokkaa → Yhdistä saman teoksen painokseen|Book → Edit → Link to another edition|Valitse saman teoksen toinen painos. Painoksilla säilyvät omat tiedot.|Select another edition of the same work. Each retains its details.|duplicates
 size|Kirja → Muokkaa → Mitat|Book → Edit → Dimensions|Anna leveys, korkeus ja paksuus millimetreinä. Oma mittaus korvaa arvion.|Enter width, height and thickness in mm to replace estimates.|isbn
 tags|Kirja → Lisää tagi|Book → Add tag|Lisää tunniste. Napauta tagia nähdäksesi samalla tunnisteella merkityt kirjat.|Add a tag. Tap it to find other books with that tag.|filter import
-journal|Kirja → Lukupäiväkirja|Book → Reading journal|Valitse lukutila ja päivämäärät. ~ Kirjaa sivu, e-kirjan prosentit tai äänikirjan kuunnellut tunnit ja minuutit. ~ Lisää halutessasi sanallinen arvio ja muistiinpanot. Tallenna.|Choose status and dates. ~ Record a page, e-book percentage or hours and minutes listened. ~ Optionally add a review and notes. Save.|again stars stats
+journal|Kirja → Lukupäiväkirja|Book → Reading journal|Valitse lukutila ja päivämäärät. ~ Kirjaa sivu, e-kirjan prosentit tai äänikirjan kuunnellut tunnit ja minuutit. ~ Avaa Kirjaa lukutuokio. Syötä vain tämän kerran sivut ja minuutit tai kuunteluaika. Voit myös käynnistää ja pysäyttää ajastimen. Pidä päiväkirja auki. ~ Poista virheellinen tuokio tarvittaessa. Lisää arvio ja muistiinpanot. Tallenna.|Choose status and dates. ~ Record a page, e-book percentage or hours and minutes listened. ~ Open Log a session. Enter only this session’s pages and minutes or listening time. Optionally start and stop the timer. Keep the journal open. ~ Remove incorrect entries if needed. Add a review and notes. Save.|again stars stats
 stars|Kirja → Lukupäiväkirjan vieressä olevat tähdet|Book → Stars beside Reading journal|Liu’uta sormea tähtien päällä ja vapauta haluamasi arvon kohdalla. Tarkkuus on 0,25 tähteä.|Slide across the stars and release at the desired quarter star.|journal
 loans|Kirja → Lainaa / Palauta|Book → Lend / Return|Kirjaa laina ja merkitse palautus. Kaikki lainat löytyvät kohdasta Lisää → Oma kirjasto → Lainat.|Record a loan and mark its return. See all under More → My library → Loans.|format
 wish|Toiveet → Kirja → Siirrä hyllyyn|Wishlist → Book → Move to shelf|Kun saat toivomasi kirjan, siirrä se kokoelmaan. Uuden toiveen voit merkitä kirjaa lisätessä.|Move a wish to your collection when acquired. Mark a new wish while adding a book.|add series
@@ -393,7 +393,7 @@ feedback|Lisää → Ohjeet ja palaute → Anna palautetta / Ilmoita virheestä|
 admin|Lisää → Ylläpito → Pilotin hallinta ja kutsut|More → Administration → Pilot and invitations|Vain ylläpidolle. Salli tilin luonti 24 tunniksi. Lähetä kutsu erikseen Supabasen Users-näkymästä. Tarkista myös ehdotukset ja kuvailmoitukset.|Admins only. Allow account creation for 24 hours. Send the invitation separately from Supabase Users. Review proposals and photo reports.|catalog photos
 `.trim().split('\n').map(line=>line.split('|'))
 const paths98={
- '8.12':'region reports','8.11':'region reports crop description covers book','8.10':'crop lean','8.9':'goal dashboard breakdown bulkvalue prices','8.8':'moremenu pins tagsmanage voteslist locationslist dimensionslist','8.7':'prices dashboard notes','8.6':'ratings pick notes',
+ '9':'stats journal goal','8.12':'region reports','8.11':'region reports crop description covers book','8.10':'crop lean','8.9':'goal dashboard breakdown bulkvalue prices','8.8':'moremenu pins tagsmanage voteslist locationslist dimensionslist','8.7':'prices dashboard notes','8.6':'ratings pick notes',
  '8.5':'pick dashboard prices nav description covers catalog','8.4':'help','8.3':'description','8.2':'start help','8.1':'help notes','8':'inventory photo location report','7.2':'series','7.1':'isbn size','7':'add isbn size updates clear',
  '6':'format edition journal','5.3':'covers','5.2':'tags','5.1':'import tags','5':'photos tags','4':'photos shared',
  '3.13':'notes','3.12':'journal stars','3.11':'stars','3.10':'stars book','3.9':'import book','3.8':'shelf rooms layout',
@@ -478,6 +478,7 @@ const sections982=[
  ['Tili ja tuki','Account and support','account password privacy language region feedback admin reports']
 ]
 const pictures982={
+ stats:['Lukukalenteri','Reading calendar'],goal:['Lukutavoitteet','Reading goals'],journal:['Kirjaa lukutuokio','Log a session'],
  region:['Alue ja analytiikka','Region and analytics'],reports:['Raportti · esimerkkitiedot','Report · example data'],
  lean:['Nojaava kirja','Leaning book'],
  bulkvalue:['Määritä arvo','Set values'],breakdown:['Avaa genren kirjat','Open genre books'],
@@ -568,7 +569,11 @@ function showHelp(target='',back=null){
 const changes986={}
 {
  let group
- for(let line of `8.12 region Analytiikka edellyttää uutta suostumusta|Analytics requires renewed consent
+ for(let line of `9 stats Lukukalenteri, lukupäivät ja vertailut|Reading calendar, streaks and comparisons
+journal Lukutuokiot ja ajastin|Sessions and timer
+stats Lukunopeus ja kuunteluaika|Reading speed and listening time
+goal Sivu-, tunti- ja päivätavoitteet sekä ennusteet|Page, audio and daily goals with projections
+8.12 region Analytiikka edellyttää uutta suostumusta|Analytics requires renewed consent
 reports Koosteet jo yhdeltä osallistujalta|Reports from one participant
 8.11 crop Galleriasta valittu kansi avautuu kokonaisena|Gallery covers open uncropped
 description Lyhyet ja epävarmat tekstirivit säilyvät|Keep short and uncertain OCR lines

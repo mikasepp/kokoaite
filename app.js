@@ -1414,12 +1414,8 @@ document.addEventListener('click',e=>{
  if(a==='journal'||a==='again')return journal(active,a==='again')
  if(/^log[0-9]+$/.test(a))return journal(books.find(b=>b.id===+a.slice(3)))
  if(/^fill[0-9]+$/.test(a))return edit(books.find(b=>b.id===+a.slice(4)),true)
- if(a==='setGoal'){
-  const y=$('#readingYear').value
-  const n=prompt(t('Lukukertoja vuodessa (0 poistaa tavoitteen)','Annual completions (0 clears goal)')+' · '+y,rooms[0].goals?.[y]??12)
-  if(n!==null&&/^[0-9]{1,4}$/.test(n))return save(books,page,rooms.map((r,i)=>i?r:{...r,goals:{...r.goals,[y]:Number(n)}})).then(ok=>{if(ok)$('#tracking').outerHTML=journalStats(books.filter(b=>!b.nook&&!b.wish),+y)})
-  return
- }
+ if(a==='setGoal')return targets99(+$('#readingYear').value)
+ if(a==='calendar99')return calendar99(+$('#readingYear').value)
  if(/^saga[0-9]+$/.test(a))return seriesShelf(books.find(b=>b.id===+a.slice(4)))
  if(/^volumes[0-9]+$/.test(a))return findVolumes(e.target.closest('button'),books.find(b=>b.id===+a.slice(7)))
  const gap=a.match(/^gap([0-9]+)-([0-9]+)$/)
@@ -1569,7 +1565,7 @@ init().catch(err=>{
  stage==='SDK'?t('Supabase-kirjasto ei latautunut.','Supabase library failed to load.'):
  stage==='AUTH'?t('Istunnon tarkistus epäonnistui.','Session check failed.'):
  t('Hyllyn avaaminen epäonnistui. Jos virhe toistuu, ilmoita alla oleva koodi.','Could not open shelf. If this persists, report the code below.')
- main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.9.8.12 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
+ main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.9.9 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
  $('#retry').onclick=()=>location.reload()
 })
 async function exportShelf(){
@@ -1742,14 +1738,14 @@ function journal(b,restart=false){
  field('minutes',t('Minuuttia','Minutes'),restart?0:(b.listened||0)%60,'number','min="0" max="59" required')+'</div>':
  b.format==='ebook'?field('percent',t('Luettu (%)','Read (%)'),restart?0:b.percent??(+b.pages?Math.min(100,Math.round((b.position||0)*100/b.pages)):0),'number','min="0" max="100" step="any" required'):
  field('position',t('Sivu','Page')+(+b.pages>0?' / '+Number(b.pages):''),restart?0:b.position||0,'number','min="0" '+max))+'</div>'+
- '<label>'+t('Sanallinen arvio','Written review')+'<textarea name="review">'+esc(b.review)+'</textarea></label>'+
+ logPanel99(b)+'<label>'+t('Sanallinen arvio','Written review')+'<textarea name="review">'+esc(b.review)+'</textarea></label>'+
  '<label>'+t('Muistiinpanot','Notes')+'<textarea name="notes">'+esc(b.notes)+'</textarea></label>'+
  btn('saveLog',t('Tallenna','Save'),'wide primary')+'</form>'+
  (current?btn('again',t('Aloita uudelleenluku','Start rereading'),'wide'):'')+
  '<button id="manageReads" class="wide">'+t('Hallitse lukukertoja','Manage completed reads')+'</button>'+
  (history.length?'<h3>'+t('Lukukerrat','Completed reads')+'</h3>'+history.map(x=>'<p>'+esc(dateText(x.start)||'–')+' → '+esc(dateText(x.end)||t('Päivä tuntematon','Date unknown'))+'</p>').join(''):''))
  $('#manageReads').onclick=()=>manageReads(b)
- const f=$('#journal'),{status:s,started,ended,position}=f.elements
+ const f=$('#journal'),collect99=bind99(b,f),{status:s,started,ended,position}=f.elements
  function sync(){
   const done=s.value==='read'
   ended.parentElement.hidden=ended.disabled=!done
@@ -1769,7 +1765,8 @@ function journal(b,restart=false){
   const read=s.value==='read',sessions=current?history.slice(0,-1):history.slice()
   if(current&&!read&&!confirm(t('Poistetaanko viimeisin lukukerta? Uudelleenluku säilyttää sen.','Remove the last completion? Rereading preserves it.')))return
   if(read)sessions.push({start:started.value,end:ended.value})
-  if(await change({status:s.value,read,sessions,started:s.value==='unread'?'':started.value,position:read||s.value==='unread'?0:position?+position.value:b.position||0,
+  const activity99=collect99();if(!activity99)return
+  if(await change({activity99,status:s.value,read,sessions,started:s.value==='unread'?'':started.value,position:read||s.value==='unread'?0:position?+position.value:b.position||0,
    listened:read||s.value==='unread'?null:b.format==='audio'?60*Number(f.elements.hours.value)+Number(f.elements.minutes.value):b.listened,
    percent:read||s.value==='unread'?null:b.format==='ebook'?Number(f.elements.percent.value):b.percent,notes:f.elements.notes.value,review:f.elements.review.value})&&!dialog.open)show(books.find(x=>x.id===b.id))
  }
@@ -1780,10 +1777,10 @@ function journalStats(all,year=year989||new Date().getFullYear()){
  const events=books.filter(b=>!b.nook).flatMap(b=>logs(b).map(x=>({...x,b}))).sort((a,b)=>b.end.localeCompare(a.end))
  const done=events.filter(x=>x.end.startsWith(year+'-'))
  const months=Array.from({length:12},(_,i)=>done.filter(x=>Number(x.end.slice(5,7))===i+1).length)
- const years=[...new Set([new Date().getFullYear(),...events.map(x=>Number(x.end.slice(0,4))).filter(Boolean)])].sort((a,b)=>b-a)
+ const years=[...new Set([new Date().getFullYear(),...years99(),...events.map(x=>Number(x.end.slice(0,4))).filter(Boolean)])].sort((a,b)=>b-a)
  return '<section id="tracking"><div class="row"><h2>'+t('Lukuvuosi','Reading year')+'</h2><select style="width:auto" id="readingYear">'+options(Object.fromEntries(years.map(y=>[y,y])),String(year))+'</select></div>'+
- goal989(done,goal)+btn('setGoal',(goal?t('Muokkaa tavoitetta','Edit goal')+' · '+goal:t('Aseta tavoite','Set goal'))+' ✎','wide')+
- (goal?'<progress style="width:100%" value="'+done.length+'" max="'+goal+'"></progress>':'')+
+ goal989(done,goal)+btn('setGoal',(goal?t('Muokkaa tavoitetta','Edit goal')+' · '+goal:Object.values(rooms[0].targets99?.[year]||{}).some(Boolean)?t('Muokkaa tavoitteita','Edit goals'):t('Aseta tavoite','Set goal'))+' ✎','wide')+
+ overview99(+year)+
  '<div style="display:flex;gap:3px;margin:18px 0;align-items:end">'+months.map((n,i)=>'<small style="flex:1;text-align:center">'+n+'<div style="background:#20634f;border-radius:4px;height:'+(2+64*n/Math.max(1,...months))+'px"></div>'+(i+1)+'</small>').join('')+'</div>'+
  '<small>'+t('Päivätyt lukukerrat kuukausittain, myös uudelleenluvut.','Dated completions by month, including rereads.')+'</small>'+
  annual985(done)+'<h2>'+t('Kesken','Reading')+'</h2>'+all.filter(b=>stateOf(b)==='reading').map(b=>btn('log'+b.id,esc(b.title)+' · '+progressOf(b),'result')).join('')+
