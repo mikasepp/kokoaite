@@ -35,7 +35,7 @@ function region11(){
   if(key!==regionKey11())return
   localStorage[key]=JSON.stringify(next)
   dialog.close();draw();if(next.analytics)visit11()
-  if(failed)alert(t('Kurssihaku epäonnistui. Käytetään viimeksi saatavilla olleita kursseja.','Rate lookup failed. Using cached rates where available.'))
+  if(failed)notice101(t('Kurssihaku epäonnistui. Käytetään viimeksi saatavilla olleita kursseja.','Rate lookup failed. Using cached rates where available.'))
  }
 }
 function units11(form,b){

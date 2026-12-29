@@ -85,9 +85,9 @@ async function social10(view){
   }
   if(me){
    const links=document.createElement('div');body.append(links)
-   for(const [key,name] of [['friends',friends],['search',search]])button(links,name,()=>{if(safe985())social10(key)})
-   button(body,t('Poista yhteisöprofiili','Delete community profile'),()=>{
-    if(confirm(t('Poistetaanko profiili, kaverisuhteet, pyynnöt ja estot? Tili ja kirjat säilyvät.','Delete profile, friends, requests and blocks? Your account and books remain.')))run(async()=>{
+   for(const [key,name] of [['friends',friends],['search',search]])button(links,name,async ()=>{if((await safe985()))social10(key)})
+   button(body,t('Poista yhteisöprofiili','Delete community profile'),async ()=>{
+    if((await confirm101(t('Poistetaanko profiili, kaverisuhteet, pyynnöt ja estot? Tili ja kirjat säilyvät.','Delete profile, friends, requests and blocks? Your account and books remain.'))))run(async()=>{
      await rpc('delete');if(!live())return
      me=null;dirty985=false;settings();toast993(t('Profiili poistettu','Profile deleted'))
     })
@@ -112,8 +112,9 @@ async function social10(view){
     head.style.cssText='display:flex;align-items:center;gap:12px;font-weight:bold'
     avatar(head,p);head.append(document.createTextNode(p.handle));row.append(head)
     const bio=document.createElement('p');bio.textContent=p.bio||'';row.append(bio)
+    if(['friend','available','closed'].includes(state))control101(row,t('Katso profiilia','View profile'),()=>view101(p.pid))
     function action(op,label,primary=false,warning=''){
-     button(row,label,()=>{if(!warning||confirm(warning))run(async()=>{await rpc(op,{pid:p.pid});await list(q)})},primary)
+     button(row,label,async ()=>{if(!warning||(await confirm101(warning)))run(async()=>{await rpc(op,{pid:p.pid});await list(q)})},primary)
     }
     if(state==='available')action('request',t('Lähetä kaveripyyntö','Send friend request'),true)
     if(state==='received'){action('accept',t('Hyväksy','Accept'),true);action('remove',t('Hylkää','Decline'))}

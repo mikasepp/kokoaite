@@ -8,7 +8,7 @@ function invDraft(){
 }
 function invStore(d){
  try{localStorage.setItem(invKey(),JSON.stringify(d));return true}
- catch{alert(t('Luonnosta ei voitu tallentaa tähän selaimeen.','Unable to store this draft in your browser.'));return false}
+ catch{notice101(t('Luonnosta ei voitu tallentaa tähän selaimeen.','Unable to store this draft in your browser.'));return false}
 }
 function inventory(){
  const draft=invDraft(),reports=rooms[0].inventories||[]
@@ -19,7 +19,7 @@ function inventory(){
  '<h3>'+t('Inventointihistoria','Inventory history')+'</h3><section id="iHistory"></section>')
  if(draft){
   $('#iResume').onclick=()=>invRun(draft)
-  $('#iDiscard').onclick=()=>{if(confirm(t('Hylätäänkö keskeneräinen tarkistus?','Discard unfinished check?'))){localStorage.removeItem(invKey());inventory()}}
+  $('#iDiscard').onclick=async ()=>{if((await confirm101(t('Hylätäänkö keskeneräinen tarkistus?','Discard unfinished check?')))){localStorage.removeItem(invKey());inventory()}}
  }else{
   const scope=$('#iScope'),start=$('#iStart')
   scope.value=choices.some(([id])=>id===room)?room:''
@@ -156,7 +156,7 @@ function invReport(d,review=false){
   $('#iNew').append(el)
  }
  if(review)$('#iFinish').onclick=async e=>{
-  if(JSON.stringify(invDraft())!==JSON.stringify(d))return alert(t('Luonnos muuttui. Avaa inventointi uudelleen.','Draft changed. Reopen inventory.'))
+  if(JSON.stringify(invDraft())!==JSON.stringify(d))return notice101(t('Luonnos muuttui. Avaa inventointi uudelleen.','Draft changed. Reopen inventory.'))
   const update=$('#iLocations')?.checked
   const patches=new Map(places.map(r=>[r.id,r]))
   const next=update?books.map(b=>{

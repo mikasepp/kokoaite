@@ -124,7 +124,7 @@ function grImport(){
     const button=$('#grSave')
     button.disabled=!add.length
     button.onclick=async()=>{
-     if(uid!==owner||original!==books||!dialog.open)return alert(t('Avaa tuonti uudelleen.','Reopen import.'))
+     if(uid!==owner||original!==books||!dialog.open)return notice101(t('Avaa tuonti uudelleen.','Reopen import.'))
      const set=rooms.slice()
      let id=books.reduce((n,b)=>Math.max(n,b.id+1),Date.now())
      const items=add.map((b,i)=>{
@@ -137,7 +137,7 @@ function grImport(){
       return grStars(grNormalize(grAssign({...b,...reading,grTagsEnabled:$('#grTags').checked,id:id++,room:tag,goodreads:g,notes:privateNote,color:colors[i%colors.length]},set,$('#grCreate').checked)))
      })
      button.disabled=$('#grTags').disabled=$('#grKeep').disabled=$('#grCreate').disabled=file.disabled=scope.disabled=notes.disabled=true
-     if(await save([...books,...items],'stats',set))alert(t('Tuotu kirjoja: ','Imported books: ')+items.length)
+     if(await save([...books,...items],'stats',set))notice101(t('Tuotu kirjoja: ','Imported books: ')+items.length)
      else button.disabled=$('#grTags').disabled=$('#grKeep').disabled=$('#grCreate').disabled=file.disabled=scope.disabled=notes.disabled=false
     }
    }

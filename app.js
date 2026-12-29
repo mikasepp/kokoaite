@@ -102,20 +102,20 @@ function layouts(){
  modal(t('Järjestykset','Layouts'),'<b>'+esc(title)+'</b><p>'+t('Järjestä kohteet Siirrä-painikkeella. Tallennus sisältää koko hyllyn oman järjestyksen koristeineen.','Use Arrange first. Saving includes the entire manual order and decorations.')+'</p>'+
  '<button class="wide primary" id="newOrder">'+t('Tallenna nimellä','Save as')+'</button>'+
  saved.map(o=>'<section style="margin-top:16px;overflow-wrap:anywhere"><strong>'+esc(o.name)+'</strong><div style="display:flex;flex-wrap:wrap;gap:5px">'+[t('Käytä','Apply'),t('Päivitä','Update'),t('Nimeä','Rename'),t('Poista','Delete')].map(label=>'<button>'+label+'</button>').join('')+'</div></section>').join(''))
- const ask=o=>{
-  const name=prompt(t('Järjestyksen nimi','Layout name'),o?.name||'')?.trim().slice(0,60)
-  if(name&&saved.some(x=>x!==o&&x.name===name))return alert(t('Nimi on jo käytössä','Name already in use'))
+ const ask=async o=>{
+  const name=(await input101(t('Järjestyksen nimi','Layout name'),o?.name||''))?.trim().slice(0,60)
+  if(name&&saved.some(x=>x!==o&&x.name===name))return notice101(t('Nimi on jo käytössä','Name already in use'))
   return name
  }
  const snapshot=()=>shelfItems().map(b=>b.id)
- $('#newOrder').onclick=()=>{const name=ask();if(name)persistOrders([...orders(),{name,scope:room,ids:snapshot()}])}
+ $('#newOrder').onclick=async ()=>{const name=(await ask());if(name)persistOrders([...orders(),{name,scope:room,ids:snapshot()}])}
  dialog.querySelectorAll('section').forEach((section,i)=>{
   const o=saved[i], [use,update,rename,remove]=section.querySelectorAll('button')
   const change=values=>persistOrders(orders().map(x=>x===o?{...o,...values}:x))
   use.onclick=()=>{arranging=false;applyOrder(o.ids)}
-  update.onclick=()=>{if(confirm(t('Korvataanko järjestys?','Replace layout?')))change({ids:snapshot()})}
-  rename.onclick=()=>{const name=ask(o);if(name)change({name})}
-  remove.onclick=()=>{if(confirm(t('Poistetaanko järjestys?','Delete layout?')))persistOrders(orders().filter(x=>x!==o))}
+  update.onclick=async ()=>{if((await confirm101(t('Korvataanko järjestys?','Replace layout?'))))change({ids:snapshot()})}
+  rename.onclick=async ()=>{const name=(await ask(o));if(name)change({name})}
+  remove.onclick=async ()=>{if((await confirm101(t('Poistetaanko järjestys?','Delete layout?'))))persistOrders(orders().filter(x=>x!==o))}
  })
 }
 function restoreLayouts(data,items,ids){
@@ -156,13 +156,13 @@ function manage(id=room||'base'){
   if(await save(books,'home',set))selectRoom(id)
  }
  $('[data-a=newRoom]').onclick=async()=>{
-  const name=prompt(t('Uuden hyllyn nimi','New shelf name'))?.trim().slice(0,45)
+  const name=(await input101(t('Uuden hyllyn nimi','New shelf name')))?.trim().slice(0,45)
   if(!name)return
   const key=crypto.randomUUID()
   if(await save(books,'home',[...rooms,{id:key,name}])){selectRoom(key);if(books.some(b=>!b.nook&&!b.wish))picker985()}
  }
  if(id!=='base')$('[data-a=dropRoom]').onclick=async()=>{
-  if(confirm(t('Siirretäänkö sisältö ensimmäiseen hyllyyn ja poistetaan tämä hylly?','Move contents to first shelf and delete this shelf?'))&&await save(books.map(b=>({...b,room:b.room===id?'base':roomOf(b),shelfIds:(b.shelfIds||[]).filter(x=>x!==id)})),'home',rooms.filter(x=>x!==r)))selectRoom('base')
+  if((await confirm101(t('Siirretäänkö sisältö ensimmäiseen hyllyyn ja poistetaan tämä hylly?','Move contents to first shelf and delete this shelf?')))&&await save(books.map(b=>({...b,room:b.room===id?'base':roomOf(b),shelfIds:(b.shelfIds||[]).filter(x=>x!==id)})),'home',rooms.filter(x=>x!==r)))selectRoom('base')
  }
 }
 function bindDrag(){
@@ -205,7 +205,7 @@ function nookPicker(){
  modal('Book Nook','<div class="nooks">'+nookNames().map((n,i)=>btn('place'+i,'<i style="background-image:url('+nookSheet+');background-position:'+i*50+'% 0"></i>'+n)).join('')+'</div>')
 }
 function backup(){
- if(imageStats(books).missing)return alert(t('Lataa puuttuvat kuvat ensin uudelleen.','Retry missing images first.'))
+ if(imageStats(books).missing)return notice101(t('Lataa puuttuvat kuvat ensin uudelleen.','Retry missing images first.'))
  const blob=new Blob([JSON.stringify({kokoaite:6,rooms,items:books.map(({coverPath,backPath,...b})=>b)})],{type:'application/json'})
  const a=document.createElement('a');a.download='Kokoaite-'+new Date().toISOString().slice(0,10)+'.json';a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
@@ -275,7 +275,7 @@ function restoreDialog(){
     items.push(grTags(grStars(grNormalize(out))))
    }
    if(!info.isConnected||!dialog.open)return
-   if(confirm(t('Lisätäänkö kohteita ','Add items ')+items.length+t(' ja hyllyjä ',' and shelves ')+set.length+'?')){
+   if((await confirm101(t('Lisätäänkö kohteita ','Add items ')+items.length+t(' ja hyllyjä ',' and shelves ')+set.length+'?'))){
     info.textContent=t('Tallennetaan…','Saving…')
     if(await save([...books,...items],'home',[...rooms.map((r,i)=>i?r:{...r,orders:restoreLayouts(data,items,ids),hiddenShelves:[...hiddenShelves(),...(data.rooms[0].hiddenShelves||[]).map(id=>ids.get(id)).filter(Boolean)],budgets992:{...data.rooms[0]?.budgets992,...r.budgets992},goals:{...data.rooms[0]?.goals,...r.goals}}),...set]))selectRoom(set[0].id)
    }
@@ -549,7 +549,7 @@ function show(b,details=false){
  (needsCover(b)?btn('cvSingle',t('Hae kansi käsin','Search for a cover'),'wide'):'')+'</div>')+
  (rooms.length>1?btn('transfer',t('Hylly · ','Shelf · ')+esc(roomName(rooms.find(r=>r.id===roomOf(b))||rooms[0])),'wide'):'')+
  '<small>'+t('Oma järjestys','Custom order')+'</small><div class="row">'+btn('left','← '+t('Siirrä','Move'))+btn('right',t('Siirrä','Move')+' →')+btn('remove',t('Poista','Delete'),'danger')+'</div>')
- if(!b.nook){bindStars(rating);bindTagEntry(b);bindRating986(b)}
+ if(!b.nook){bookVisibility101(b);bindStars(rating);bindTagEntry(b);bindRating986(b)}
  for(const el of dialog.querySelectorAll('[data-tag-index]'))el.onclick=()=>{
   const tag=b.tags[+el.dataset.tagIndex]
   const matches=books.filter(x=>!x.nook&&x.tags?.some(v=>v.toLowerCase()===tag.toLowerCase()))
@@ -832,7 +832,7 @@ function previewImages(form,b,restore){
      try{orig.src=url;await orig.decode();meta[k]={origin,ratio:pic.width/pic.height,original:orig.width/orig.height}}finally{if(typeof file!=='string')URL.revokeObjectURL(url)}
      source=file;pending[k]=result;removed.delete(k);input.dataset.cropped='yes';redraw();dirty985=true;form.keep993()
     }
-   }catch{alert(t('Kuvan avaaminen epäonnistui. Kokeile JPEG- tai PNG-kuvaa.','Cannot open image. Try JPEG or PNG.'))}
+   }catch{notice101(t('Kuvan avaaminen epäonnistui. Kokeile JPEG- tai PNG-kuvaa.','Cannot open image. Try JPEG or PNG.'))}
    finally{submit.disabled=false}
   }
   function redraw(){
@@ -929,10 +929,10 @@ function edit(b,searchNow=false,restore=null){
  data.tags=parseTags(data.tags)
  data.copies=Number(data.copies)
  data.shelfIds=selectedShelves(data.room);delete data.extraShelf
- if(data.wish==='yes'&&data.copies>0)return alert(t('Valitse kirjahylly omistetulle kirjalle.','Select Bookshelf for owned copies.'))
- if(b.loan&&!data.copies)return alert(t('Palauta laina ensin.','Return the loan first.'))
+ if(data.wish==='yes'&&data.copies>0)return notice101(t('Valitse kirjahylly omistetulle kirjalle.','Select Bookshelf for owned copies.'))
+ if(b.loan&&!data.copies)return notice101(t('Palauta laina ensin.','Return the loan first.'))
  const warning=ownership({...data,id:b.id})
- if(warning&&(!books.some(x=>x.id===b.id)||isbnKey(b.isbn)!==isbnKey(data.isbn))&&!confirm(warning+t('. Lisää silti?','. Add anyway?')))return
+ if(warning&&(!books.some(x=>x.id===b.id)||isbnKey(b.isbn)!==isbnKey(data.isbn))&&!(await confirm101(warning+t('. Lisää silti?','. Add anyway?'))))return
  const submit=e.target.querySelector(':scope > button.primary');form.busy993=true;submit.disabled=true;submit.textContent=t('Tallennetaan…','Saving…')
  next.undo993={...b.undo993};next.photo993={...b.photo993};next.imageRatio993={...b.imageRatio993}
  for(const k of ['cover','back']){
@@ -962,7 +962,7 @@ function edit(b,searchNow=false,restore=null){
  Object.assign(next,data,{wish:data.wish==='yes'});if(next.wish)next.loan=''
  const ok=await save(books.some(x=>x.id===b.id)?books.map(x=>x.id===b.id?next:x):[...books,next],next.wish?'wish':'home')
  if(ok){for(const k of ['title','author'])if(b.sources?.[k]&&b[k]!==next[k]&&!next.sources?.[k])track11(source11(b.sources[k]),'edited');form.drop993();toast993(t('Kirja tallennettu','Book saved'))}
- }catch(err){alert(err.message)}finally{form.busy993=false;submit.disabled=false;submit.textContent=t('Tallenna','Save')}
+ }catch(err){notice101(err.message)}finally{form.busy993=false;submit.disabled=false;submit.textContent=t('Tallenna','Save')}
  }
 }
 const limits={cover:[720,1080,180*1024],back:[240,1080,70*1024]}
@@ -1058,13 +1058,13 @@ async function archive(trash,before=null){
    for(const obj of entries){
     const label=(obj?obj.title:'#'+row.rev+' · '+row.total+t(' kohdetta',' items'))+' · '+when
     action(label,async()=>{
-     if(saving||!confirm(obj?t('Palautetaanko kohde? ','Restore item? ')+label:t('Korvataanko koko hylly tällä versiolla? Nykytila jää historiaan. ','Replace the full library? The current state stays in history. ')+label))return
+     if(saving||!(await confirm101(obj?t('Palautetaanko kohde? ','Restore item? ')+label:t('Korvataanko koko hylly tällä versiolla? Nykytila jää historiaan. ','Replace the full library? The current state stays in history. ')+label)))return
      saving=true
      try{
       const {error}=await db.rpc('ko_restore',{p_rev:version,p_old:row.rev,p_id:obj?String(obj.id):null})
       if(error)throw error
       location.reload()
-     }catch{saving=false;alert(t('Tarkista hyllyn tila lataamalla sivu uudelleen. Versio voi olla vanhentunut.','Reload to check the library. The revision may have expired.'))}
+     }catch{saving=false;notice101(t('Tarkista hyllyn tila lataamalla sivu uudelleen. Versio voi olla vanhentunut.','Reload to check the library. The revision may have expired.'))}
     })
    }
   }
@@ -1306,7 +1306,7 @@ function multiScan(shop=false){
    const selected=batch.filter(x=>x.selected)
    if(!selected.length||busy)return
    const items=selected.map((x,i)=>({...fresh(),...x.hits[x.pick],id:Date.now()+i,wish:false}))
-   if(items.some(b=>ownership(b))&&!confirm(t('Mukana on hyllyssä tai toivelistalla olevia kirjoja. Lisää erillisinä kappaleina?','Some books already exist. Add separate copies?')))return
+   if(items.some(b=>ownership(b))&&!(await confirm101(t('Mukana on hyllyssä tai toivelistalla olevia kirjoja. Lisää erillisinä kappaleina?','Some books already exist. Add separate copies?'))))return
    busy=true;stop()
    if(await save([...books,...items],'home')){batch=batch.filter(x=>!selected.includes(x));saveQueue()}
    busy=false
@@ -1410,7 +1410,7 @@ async function save(next,target=page,set=rooms,deleteId=null,orderOnly=false){
  const ids=new Set(next.map(b=>b.id))
  const lost=books.filter(b=>!ids.has(b.id))
  if(uid&&(!compatible(pack(next,set))||lost.length>1||(lost.length===1&&lost[0].id!==deleteId))){
-  saving=false;alert(t('Tallennus estetty. Tarkista tiedot ennen jatkamista.','Unsafe save blocked. Check the data.'));return false
+  saving=false;notice101(t('Tallennus estetty. Tarkista tiedot ennen jatkamista.','Unsafe save blocked. Check the data.'));return false
  }
  try{
  if(uid){
@@ -1446,7 +1446,7 @@ async function save(next,target=page,set=rooms,deleteId=null,orderOnly=false){
  if(keep){scrollTo(0,y);remember985()}
  if(changed&&!changed.nook)show(changed)
  return true
-  }catch(e){track11('saved','error');if(e?.message==='KO_CONFLICT'){alert(t('Hylly muuttui toisessa istunnossa. Lataa sivu uudelleen.','Library changed in another session. Reload the page.'));return false}alert(t('Tallennus epäonnistui. Tarkista tallennustila ja yhteys tai lataa muutokset uudelleen.','Save failed. Check storage and connection or refresh to see changes.'))}finally{saving=false}
+  }catch(e){track11('saved','error');if(e?.message==='KO_CONFLICT'){notice101(t('Hylly muuttui toisessa istunnossa. Lataa sivu uudelleen.','Library changed in another session. Reload the page.'));return false}notice101(t('Tallennus epäonnistui. Tarkista tallennustila ja yhteys tai lataa muutokset uudelleen.','Save failed. Check storage and connection or refresh to see changes.'))}finally{saving=false}
 }
 function change(values){return save(books.map(b=>b===active?{...b,...values}:b))}
 function move(by){
@@ -1468,7 +1468,7 @@ function csv(){
 }
 $('#lang').onclick=()=>{en=!en;localStorage.koLang=en?'en':'fi';if(config.url&&!uid)login();else draw()}
 $('#menu').onclick=()=>menu988()
-document.addEventListener('click',e=>{
+document.addEventListener('click',async e=>{
  let a=e.target.closest('[data-a]')?.dataset.a;if(!a)return
  if(menuAction988(a))return
  if(a==='pick985')return picker985()
@@ -1560,11 +1560,11 @@ document.addEventListener('click',e=>{
  return change({read:true,status:'read',position:0,sessions:[...logs(active),{start:active.started||'',end:today()}]})
  case 'left':move(-1);break
  case 'right':move(1);break
- case 'remove':if(confirm(protectedShelf?t('Siirretäänkö roskakoriin 30 päiväksi?','Move to trash for 30 days?'):t('Poistetaanko pysyvästi? Roskakori ei ole käytössä.','Permanently delete? Trash is unavailable.')))save(books.filter(b=>b!==active),page,rooms,active.id);break
+ case 'remove':if((await confirm101(protectedShelf?t('Siirretäänkö roskakoriin 30 päiväksi?','Move to trash for 30 days?'):t('Poistetaanko pysyvästi? Roskakori ei ole käytössä.','Permanently delete? Trash is unavailable.'))))save(books.filter(b=>b!==active),page,rooms,active.id);break
  case 'enrich':edit(active,true);break
  case 'edit':edit(active);break
  case 'own':change({wish:false,copies:Math.max(1,copiesOf(active))});break
- case 'loan':{let loan=active.loan?'':prompt(t('Lainaajan nimi','Borrower name'));if(loan!==null)change({loan:loan.trim()});break}
+ case 'loan':{let loan=active.loan?'':(await input101(t('Lainaajan nimi','Borrower name')));if(loan!==null)change({loan:loan.trim()});break}
  case 'add':add();break
  case 'series':seriesView();break
  case 'batch':multiScan();break
@@ -1572,13 +1572,13 @@ document.addEventListener('click',e=>{
  case 'history':archive(false);break
  case 'trash':archive(true);break
  case 'retryImages':location.reload();break
- case 'migrate':if(confirm(t('Pakkaa ja siirrä nykyiset kuvat yksityiseen Storageen?','Compress and move existing images to private Storage?')))save(books);break
+ case 'migrate':if((await confirm101(t('Pakkaa ja siirrä nykyiset kuvat yksityiseen Storageen?','Compress and move existing images to private Storage?'))))save(books);break
  case 'scan':scan();break
  case 'manual':{let q=$('#lookup input').value;edit({...fresh(),...(/^\d/.test(q)?{isbn:q}:{title:q})});break}
  case 'nook':nookPicker();break
  case 'html':exportShelf();break;case 'csv':csv();break
  case 'logout':batch=[];saveQueue();db.auth.signOut({scope:'local'}).then(()=>location.reload());break
- case 'clear':case 'reset':if(confirm(t('Korvataanko kaikki demotiedot?','Replace all demo data?')))save(a==='clear'?[]:seed(),'home')
+ case 'clear':case 'reset':if((await confirm101(t('Korvataanko kaikki demotiedot?','Replace all demo data?'))))save(a==='clear'?[]:seed(),'home')
  }
 })
 function login(){
@@ -1644,11 +1644,11 @@ init().catch(err=>{
  stage==='SDK'?t('Supabase-kirjasto ei latautunut.','Supabase library failed to load.'):
  stage==='AUTH'?t('Istunnon tarkistus epäonnistui.','Session check failed.'):
  t('Hyllyn avaaminen epäonnistui. Jos virhe toistuu, ilmoita alla oleva koodi.','Could not open shelf. If this persists, report the code below.')
- main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.10.0.1 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
+ main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.10.1 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
  $('#retry').onclick=()=>location.reload()
 })
 async function exportShelf(){
- if(imageStats(books.filter(b=>!b.wish)).missing&&!confirm(t('Osa kuvista ei latautunut. Vie HTML ilman niitä?','Some images could not load. Export HTML without them?')))return
+ if(imageStats(books.filter(b=>!b.wish)).missing&&!(await confirm101(t('Osa kuvista ei latautunut. Vie HTML ilman niitä?','Some images could not load. Export HTML without them?'))))return
  try{
  const art=await (await fetch('art.webp')).blob()
  const data=await new Promise((ok,no)=>{let r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(art)})
@@ -1656,7 +1656,7 @@ async function exportShelf(){
  let clean=manualList(books,'').filter(b=>!b.wish).map(({paidCurrency,manualCurrency,acquisition,paid,manualPrice,estimate,priceSource,priceDate,tags,grTagsChecked,goodreads,grId,grStarsChecked,shelfPositions,entries992,activity99,spoiler,review,notes,work,shelfIds,loan,acquired,placeRoom,placeCase,placeLevel,coverUrl,coverPath,backPath,...b})=>b)
  let html='<!doctype html><html lang="'+document.documentElement.lang+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kokoaite</title><style>'+css+skin.textContent+'.book{cursor:default}</style><body class="library"><main><div class="pad"><div class="mast"><h1>Kokoaite</h1></div><input type="search" id="search" placeholder="'+t('Hae','Search')+'"><button class="wide" id="toggle">'+t('Kannet / Selkämykset','Covers / Spines')+'</button></div><div id="rack"></div></main><script>const books='+JSON.stringify(clean).replaceAll('<','\\u003c')+',en='+en+',page="home",room="",nookSheet="'+nookSheet+'",btn=()=>"",sort='+JSON.stringify(sort).replaceAll('<','\\u003c')+',art='+JSON.stringify(data)+',esc='+esc.toString()+',t='+t.toString()+', $=q=>document.querySelector(q);let spine='+spine+',term="";'+book.toString().replace('url(art.webp)',"url('+art+')")+';'+[authorParts,byline,authorTerms,compareAuthors,leanAngle,supportRow,racks].map(f=>f.toString()).join(';')+';document.getElementById("search").oninput=e=>{term=e.target.value;racks()};document.getElementById("toggle").onclick=()=>{spine=!spine;racks()};window.onresize=racks;racks()</script></html>'
  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download='Kokoaite.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
- }catch{alert(t('Vienti epäonnistui','Export failed'))}
+ }catch{notice101(t('Vienti epäonnistui','Export failed'))}
 }
 
 function completeFields(form,b){
@@ -1843,7 +1843,7 @@ function journal(b,restart=false){
  f.onsubmit=async e=>{
   e.preventDefault()
   const read=s.value==='read',sessions=current?history.slice(0,-1):history.slice()
-  if(current&&!read&&!confirm(t('Poistetaanko viimeisin lukukerta? Uudelleenluku säilyttää sen.','Remove the last completion? Rereading preserves it.')))return
+  if(current&&!read&&!(await confirm101(t('Poistetaanko viimeisin lukukerta? Uudelleenluku säilyttää sen.','Remove the last completion? Rereading preserves it.'))))return
   if(read)sessions.push({start:started.value,end:ended.value})
   const activity99=collect99();if(!activity99)return
   if(await change({entries992:collect992(),spoiler:f.elements.spoiler992.checked,activity99,status:s.value,read,sessions,started:s.value==='unread'?'':started.value,position:read||s.value==='unread'?0:position?+position.value:b.position||0,
@@ -1999,10 +1999,10 @@ async function proposals(queue=false){
     const button=document.createElement('button')
     button.textContent=label
     button.onclick=async()=>{
-     if(!confirm(label+' · '+r.isbn+'?'))return
+     if(!(await confirm101(label+' · '+r.isbn+'?')))return
      button.disabled=true
      try{await proposalCall({action,proposal_id:r.id});if(root.isConnected&&dialog.open)proposals(queue)}
-     catch(e){alert(proposalError(e));button.disabled=false}
+     catch(e){notice101(proposalError(e));button.disabled=false}
     }
     el.append(button)
    }

@@ -101,7 +101,7 @@ function offerDraft993(){
   load.textContent=t('Jatka luonnosta · ','Resume draft · ')+(d.values.find(x=>x[0]==='title')?.[1]||'…')
   load.onclick=()=>edit(item||d.base,false,d)
   remove.textContent=t('Hylkää','Discard')
-  remove.onclick=()=>{if(confirm(t('Poistetaanko luonnos?','Delete draft?'))){localStorage.removeItem(k);row.remove()}}
+  remove.onclick=async ()=>{if((await confirm101(t('Poistetaanko luonnos?','Delete draft?')))){localStorage.removeItem(k);row.remove()}}
   row.append(load,remove);root.after(row)
  }
 }
@@ -190,8 +190,8 @@ function audit993(ratio=false){
     }
     input.oninput=refresh;refresh()
     ok.textContent=t('Käytä arviota','Apply estimate')
-    ok.onclick=()=>{
-     if(origin!=='camera'&&!confirm(t('Vahvistatko, että otit kuvan itse kameralla?','Did you take this photo yourself?')))return
+    ok.onclick=async ()=>{
+     if(origin!=='camera'&&!(await confirm101(t('Vahvistatko, että otit kuvan itse kameralla?','Did you take this photo yourself?'))))return
      const r=Number(input.value)
      apply({undo993:{...b.undo993,[k]:old||{photo:b.photo993?.[k],ratio:b.imageRatio993?.[k]}},photo993:{...b.photo993,[k]:{origin:'camera',ratio:r}},imageRatio993:{...b.imageRatio993,[k]:r}})
     }

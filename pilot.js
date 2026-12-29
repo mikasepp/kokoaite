@@ -1,7 +1,7 @@
 let pilotUser, pilotAdmin=false
 const pilotButton=(a,f,e)=>btn(a,t(f,e),'wide')
 const pilotPrivacy=()=>pilotButton('privacy','Tietosuojaseloste','Privacy notice')
-const pilotLabel='BETA · 0.10.0.1'
+const pilotLabel='BETA · 0.10.1'
 function pilotMenu(){
  return uid?pilotButton('myPhotos','Omat jaetut kuvat','My shared photos')+pilotButton('account','Oma tili','My account')+pilotButton('feedback','Palaute ja virheilmoitus','Feedback and bugs')+(pilotAdmin?pilotButton('manage','Pilotin hallinta','Pilot admin'):''):''
 }
@@ -18,7 +18,8 @@ async function privacy(){
  modal(t('Pilotin tietosuoja','Pilot privacy'),'<p id="contact"></p>'+[
  t('Käsittelemme sähköpostia, tunnistetta, kirjahyllyä, kuvia ja lukutietoja palvelun tarjoamiseksi pilottisopimuksen perusteella. Ilman tiliä palvelua ei voi käyttää.','We use email, account ID, shelves, photos and reading data to provide the pilot under our agreement. An account is required.'),
  t('Supabase tallentaa tiedot. Selain säilyttää istunnon ja asetukset. GitHub Pages ja käytetyt jakeluverkot saavat teknisiä yhteystietoja. Kirjahaku voi välittää ISBN:n, nimen ja tekijän Finnalle, Open Librarylle ja Google Booksille. Kansihaku voi lähettää nimen ja tekijän myös Apple Booksille. Kansien käsihaku lähettää nimen Gutendexiin ja hintahaku ISBN:n Googlelle ja Applelle. Jaettu arvosana tallennetaan erikseen ISBN:n ja tilin yhteyteen. Verkkokannet latautuvat lähdepalveluista.','Supabase stores data. Your browser keeps session and settings. GitHub Pages and CDNs receive connection data. Searches may send ISBN, title and author to Finna, Open Library and Google Books. Cover searches may also send the title and author to Apple Books. Manual cover searches send titles to Gutendex and price lookups send ISBNs to Google and Apple. Shared ratings are stored separately by ISBN and account. Online covers load from their providers.'),
- t('Muut testaajat eivät saa pääsyä omaan hyllyysi. Ylläpito käsittelee vapaaehtoiset palautteet kehittämistä varten oikeutetun edun perusteella. Hyväksytyt luetteloehdotukset näkyvät muille. Älä lisää arkaluonteisia tietoja.','Shelves are private. Admins use optional feedback to improve the app based on legitimate interest. Approved catalog suggestions are shared. Avoid sensitive data.'),
+ t('Hyllyt ovat yksityisiä, ellet jaa niitä. Ylläpito käsittelee vapaaehtoiset palautteet kehittämistä varten oikeutetun edun perusteella. Hyväksytyt luetteloehdotukset näkyvät muille. Älä lisää arkaluonteisia tietoja.','Shelves are private unless shared. Admins use optional feedback to improve the app based on legitimate interest. Approved catalog suggestions are shared. Avoid sensitive data.'),
+ t('Jako näyttää käyttäjänimen, hyllyn nimen, näkyvien kirjojen nimen, tekijän, ISBN:n, vuoden, tuetun verkkokannen ja erikseen valitut suosikki- ja lukumerkinnät. Kaverilista on yksityinen. Voit perua jaon. Aiemmin kopioidut kirjatiedot eivät poistu muilta.','Sharing shows your handle, shelf name, visible titles, authors, ISBNs, years, supported online covers and optional favourite and reading labels. Friend lists are private. Revoking sharing cannot remove previously copied data.'),
  t('Yhteisöprofiili on vapaaehtoinen. Käyttäjänimi näkyy kavereille sekä pyyntöjen osapuolille. Kaverit näkevät kuvasi ja esittelysi. Voit sallia hakunäkyvyyden kirjautuneille profiilin luoneille käyttäjille. Profiilin poistaminen poistaa myös kaverisuhteet, pyynnöt ja estot.','Community profiles are optional. Friends and request participants see your username. Friends see your photo and bio. You may allow signed-in profile holders to find you. Deleting your profile removes friendships, requests and blocks.'),
  t('Äänet ja kuvailmoitukset tallennetaan tilikohtaisesti. Muut käyttäjät näkevät äänten määrät. Tunnisteet kuuluvat omaan kokoelmaan.','Votes and reports are linked to your account. Other users see vote totals. Tags belong to your personal collection.'),
  t('Kun annat luvan, muut kirjautuneet käyttäjät voivat kopioida jakamasi kansi- tai selkämyskuvan ISBN:n perusteella. Voit perua luvan kohdasta Lisää → Yhteisö → Omat jaetut kuvat. Jo tallennetut kopiot säilyvät.','With your consent, signed-in users can copy shared cover or spine images by ISBN. Withdraw via More → Community → My shared photos. Existing copies remain.'),
@@ -122,7 +123,7 @@ function pilotAction(a){
 
 // Add the newest release first. Dates are local calendar dates in Finland.
 const releaseDays=[
- ['2026-12-29',[['0.10.0.1','Profiilikuvan valinnan peruminen','Cancelling profile photo selection'],['0.10.0','Oma profiili ja kaverit','Profiles and friends'],['0.9.9.4','Hyllyn selauskohta säilyy','Shelf scroll position retained'],['0.9.9.3','Kirjatietojen tarkistus, kuvat ja luonnokset','Book checks, photos and drafts'],['0.9.9.2','Lukumuistot, kirjailijatilastot, arvonta ja budjetti','Reading notes, author stats, random picks and budget'],['0.9.9.1','Kirjailijat sukunimen mukaan','Sort authors by surname'],['0.9.9','Lukukalenteri, lukutuokiot ja tavoitteet','Reading calendar, sessions and goals'],['0.9.8.12','Raportointi ensimmäisestä osallistujasta','Reports from the first participant'],['0.9.8.11','Kuvat, alueasetukset ja raportointi','Photos, regional settings and reporting']]],
+ ['2026-12-29',[['0.10.1','Hyllyjen jakaminen ja profiilit','Shelf sharing and profiles'],['0.10.0.1','Profiilikuvan valinnan peruminen','Cancelling profile photo selection'],['0.10.0','Oma profiili ja kaverit','Profiles and friends'],['0.9.9.4','Hyllyn selauskohta säilyy','Shelf scroll position retained'],['0.9.9.3','Kirjatietojen tarkistus, kuvat ja luonnokset','Book checks, photos and drafts'],['0.9.9.2','Lukumuistot, kirjailijatilastot, arvonta ja budjetti','Reading notes, author stats, random picks and budget'],['0.9.9.1','Kirjailijat sukunimen mukaan','Sort authors by surname'],['0.9.9','Lukukalenteri, lukutuokiot ja tavoitteet','Reading calendar, sessions and goals'],['0.9.8.12','Raportointi ensimmäisestä osallistujasta','Reports from the first participant'],['0.9.8.11','Kuvat, alueasetukset ja raportointi','Photos, regional settings and reporting']]],
  ['2026-12-28',[
   ['0.9.8.10','Kuvien rajaus ja nojaavat kirjat','Photo cropping and leaning books'],
   ['0.9.8.9','Lukuvuosi ja kirjojen arvo','Reading year and book values'],
@@ -185,7 +186,7 @@ async function communityPhotos(book=null,side='cover',offset=0){
   button.onclick=async()=>{
    if(!live()||button.disabled)return
    button.disabled=true
-   try{await fn()}catch{if(live())alert(t('Toiminto epäonnistui. Tarkista yhteys ja yritä uudelleen.','Action failed. Check your connection and try again.'))}
+   try{await fn()}catch{if(live())notice101(t('Toiminto epäonnistui. Tarkista yhteys ja yritä uudelleen.','Action failed. Check your connection and try again.'))}
    finally{button.disabled=false}
   }
   return button
@@ -281,11 +282,11 @@ async function communityPhotos(book=null,side='cover',offset=0){
     if(row.flags)action(t('Kuittaa ilmoitukset','Dismiss reports'),()=>update('dismiss'))
    }else if(!row.mine){
     if(row.reported)add('small',t('Ilmoitettu ylläpidolle','Reported to admin'))
-    else action(t('Ilmoita ylläpidolle','Report photo'),()=>confirm(t('Ilmoitetaanko väärä tai asiaton kuva ylläpidolle?','Report an incorrect or inappropriate image?'))&&update('report'))
+    else action(t('Ilmoita ylläpidolle','Report photo'),async ()=>(await confirm101(t('Ilmoitetaanko väärä tai asiaton kuva ylläpidolle?','Report an incorrect or inappropriate image?')))&&update('report'))
    }
   }
   if(book)action(t('Käytä omassa hyllyssä','Use on my shelf'),async()=>{
-   if(!confirm(t('Tallennetaanko kuva omaan hyllyyn? Se korvaa nykyisen kuvan.','Save to your shelf and replace the current image?')))return
+   if(!(await confirm101(t('Tallennetaanko kuva omaan hyllyyn? Se korvaa nykyisen kuvan.','Save to your shelf and replace the current image?'))))return
    const jpeg=await resizeImage(img.src,side)
    const next={...book,...replace993(book,side,'community'),[side]:jpeg,[side+'Fmt']:1,sources:{...book.sources,[side]:{source:'Kokoaite',match:'ISBN'}}}
    delete next[side+'Path']
@@ -297,7 +298,7 @@ async function communityPhotos(book=null,side='cover',offset=0){
    if(await save(books.map(b=>b===book?next:b)))show(books.find(b=>b.id===book.id))
   },true)
   if(row.mine)action(t('Lopeta jakaminen','Stop sharing'),async()=>{
-   if(!confirm(t('Poistetaanko kuva ehdotuksista? Hyllyihin tallennetut kopiot säilyvät.','Remove this suggestion? Saved copies remain.')))return
+   if(!(await confirm101(t('Poistetaanko kuva ehdotuksista? Hyllyihin tallennetut kopiot säilyvät.','Remove this suggestion? Saved copies remain.'))))return
    await rpc({p_op:'remove',p_id:row.id})
    if(live())await refresh()
   })
@@ -309,9 +310,13 @@ async function communityPhotos(book=null,side='cover',offset=0){
 
 // Topic key, paths, short instructions and related topic keys.
 const guide98 = `
+share101|Lisää → Yhteisö → Hyllyjen jakaminen|More → Community → Shelf sharing|Avaa oma hylly. Valitse yksityinen, kaverit, valitut kaverit tai kaikki kirjautuneet. Tallenna jako. Myös myöhemmin lisätyt kirjat tulevat näkyviin. ~ Valitse alta katsoja ja esikatsele tallennettua jakoa. Peru jako tallentamalla Yksityinen. Aiemmat kopiot säilyvät.|Open a shelf, choose private, friends, selected friends or all signed-in users and save. New books are included. ~ Select a viewer below and preview. Save Private to stop sharing. Earlier copies remain.|hidden101 visit101
+hidden101|Kirja → Näkyvyys jaetuilla hyllyillä|Book → Shared shelf visibility|Valitse Piilota muilta ja tallenna ennen jakoa. Piilotus koskee tätä kirjaa kaikilla hyllyillä. ~ Voit merkitä näkyvän kirjan erikseen suosikiksi tai parhaillaan luettavaksi. Lukupäiväkirjaa ei jaeta.|Hide and save before sharing. This hides the entry on every shelf. ~ Optionally label a visible book as favourite or currently reading. Your journal stays private.|share101
+visit101|Lisää → Yhteisö → Julkiset hyllyt tai Kaverit → Katso profiilia|More → Community → Public shelves or Friends → View profile|Valitse hylly ja vaihda kansien ja selkämysten välillä. Omat valokuvat pysyvät yksityisinä. ~ ✓ osoittaa yhteiset kirjat ISBN:n tai nimen ja tekijän mukaan. Prosentti kertoo yhteisten osuuden oman kirjaston ja näkyvien kirjojen yhdistelmästä. ~ Avaa kirja, lisää lukulistalle ja tallenna.|Select a shelf and switch covers or spines. Personal photos remain private. ~ ✓ marks matches by ISBN or title and author. The percentage is the intersection divided by the union of your library and visible titles. ~ Open a book, add to reading list and save.|friends10 share101
+dialogs101|Muokkaus → Takaisin|Edit → Back|Valitse Jatka muokkaamista säilyttääksesi muutokset tai Hylkää muutokset poistuaksesi tallentamatta.|Keep editing to preserve changes or discard to exit without saving.|book
 profile10|Lisää → Yhteisö → Oma profiili|More → Community → My profile|Valitse käyttäjänimi. Lisää halutessasi esittely ja kuva. Kuvasta tallennetaan pieni neliö keskeltä. Kuvavalinnan voi perua menettämättä muutoksia. ~ Jos haluat vastaanottaa pyyntöjä, salli sekä hakunäkyvyys että kaveripyynnöt. Kuva ja esittely näkyvät kavereille sekä halutessasi haussa. Paina Tallenna profiili. ~ Poista yhteisöprofiili poistaa myös pyynnöt, kaveruudet ja estot. Kirjat ja tili säilyvät.|Choose a username. Optionally add a bio and photo. A small centre square is saved. Cancelling photo selection keeps your edits. ~ Enable both search visibility and requests to receive invitations. Friends see your photo and bio. You can also show them in search. Save your profile. ~ Deleting the profile removes friendships, requests and blocks. Your account and books stay.|search10 friends10 privacy
 search10|Lisää → Yhteisö → Etsi kavereita|More → Community → Find friends|Kirjoita vähintään kolme merkkiä käyttäjänimen alusta ja paina Hae. Näet enintään 20 osumaa. ~ Lähetä kaveripyyntö. Vastaanottaja näkee käyttäjänimesi, vaikka et itse näkyisi haussa.|Enter at least three initial characters and search. Up to 20 results appear. ~ Send a friend request. The recipient sees your username even if hidden from search.|friends10 profile10
-friends10|Lisää → Yhteisö → Kaverit|More → Community → Friends|Päivitä lista. Hyväksy tai hylkää saapunut pyyntö tai peru lähettämäsi pyyntö. Kaveruus ei jaa kirjahyllyä. ~ Estä poistaa kaveruuden ja pyynnöt sekä piilottaa teidät toisiltanne haussa. Eston poisto ei palauta kaveruutta.|Refresh the list. Accept or decline incoming requests or cancel yours. Friends cannot see your shelves. ~ Blocking removes requests and friendships and hides both profiles from each other in search. Unblocking does not restore friendship.|profile10 search10
+friends10|Lisää → Yhteisö → Kaverit|More → Community → Friends|Päivitä lista. Hyväksy tai hylkää saapunut pyyntö tai peru lähettämäsi pyyntö. Kaverilista näkyy vain sinulle. Katso profiilia avaa sinulle jaetut hyllyt. ~ Estä poistaa kaveruuden ja pyynnöt sekä piilottaa teidät toisiltanne haussa. Eston poisto ei palauta kaveruutta.|Refresh the list. Accept or decline incoming requests or cancel yours. Only you see your friend list. View profile opens shelves shared with you. ~ Blocking removes requests and friendships and hides both profiles from each other in search. Unblocking does not restore friendship.|profile10 search10
 quality993|Lisää → Täydennä kokoelmaa → Tarkista kirjatiedot|More → Complete details → Check book details|Valitse hylly. Tarkista huomautukset ja avaa kirja. Vertaa tietoja lähteisiin tai korjaa nimi ja tekijä itse. Tallenna muutokset.|Choose a shelf. Review the warnings and open a book. Compare sources or correct the title and author yourself. Save changes.|compare book
 ratio993|Lisää → Täydennä kokoelmaa → Tarkista mittasuhteet|More → Complete details → Check proportions|Valitse hylly. Käsittele vain itse kuvattuja kuvia. Jaa alkuperäisen kannen leveys tai selkämyksen paksuus korkeudella. Syötä suhde ja vertaa kuvia. Valitse Käytä arviota. Voit kumota samasta kohdasta.|Choose a shelf. Only adjust your own photos. Divide the original width or spine thickness by height, enter the ratio and compare. Apply the estimate or undo it here.|crop book
 memory992|Kirja → Lukupäiväkirja → Lainaukset, muistiinpanot ja tunnelmat|Book → Reading journal → Quotes, notes and moods|Valitse Lisää merkintä. Kirjaa lainaus tai ajatus, sen sijainti ja tunnelma. Avaa vanha merkintä muokataksesi sitä. ~ Merkitse tarvittaessa juonipaljastus merkinnälle tai arviolle. Tallenna päiväkirja. Kirjakortilla piilotettu teksti avautuu napauttamalla.|Add an entry, location and mood. Expand an entry to edit it. ~ Mark spoilers separately for each entry or review. Save the journal. Tap to reveal spoilers on the book card.|journal
@@ -403,14 +408,14 @@ feedback|Lisää → Ohjeet ja palaute → Anna palautetta / Ilmoita virheestä|
 admin|Lisää → Ylläpito → Pilotin hallinta ja kutsut|More → Administration → Pilot and invitations|Vain ylläpidolle. Salli tilin luonti 24 tunniksi. Lähetä kutsu erikseen Supabasen Users-näkymästä. Tarkista myös ehdotukset ja kuvailmoitukset.|Admins only. Allow account creation for 24 hours. Send the invitation separately from Supabase Users. Review proposals and photo reports.|catalog photos
 `.trim().split('\n').map(line=>line.split('|'))
 const paths98={
- '10.0.1':'profile10','10.0':'profile10 friends10 search10','9.4':'layout book','9.3':'quality993 ratio993 book description crop compare sort','9.2':'memory992 writers992 lucky992 spending992 reports','9.1':'sort authors book','9':'stats journal goal','8.12':'region reports','8.11':'region reports crop description covers book','8.10':'crop lean','8.9':'goal dashboard breakdown bulkvalue prices','8.8':'moremenu pins tagsmanage voteslist locationslist dimensionslist','8.7':'prices dashboard notes','8.6':'ratings pick notes',
+ '10.1':'share101 hidden101 visit101 dialogs101 friends10','10.0.1':'profile10','10.0':'profile10 friends10 search10','9.4':'layout book','9.3':'quality993 ratio993 book description crop compare sort','9.2':'memory992 writers992 lucky992 spending992 reports','9.1':'sort authors book','9':'stats journal goal','8.12':'region reports','8.11':'region reports crop description covers book','8.10':'crop lean','8.9':'goal dashboard breakdown bulkvalue prices','8.8':'moremenu pins tagsmanage voteslist locationslist dimensionslist','8.7':'prices dashboard notes','8.6':'ratings pick notes',
  '8.5':'pick dashboard prices nav description covers catalog','8.4':'help','8.3':'description','8.2':'start help','8.1':'help notes','8':'inventory photo location report','7.2':'series','7.1':'isbn size','7':'add isbn size updates clear',
  '6':'format edition journal','5.3':'covers','5.2':'tags','5.1':'import tags','5':'photos tags','4':'photos shared',
  '3.13':'notes','3.12':'journal stars','3.11':'stars','3.10':'stars book','3.9':'import book','3.8':'shelf rooms layout',
  '3.7':'sort','3.6':'cover covers','3.5':'covers filter','3.3':'format shelf book','3.2':'import',
  '3.1':'account password feedback admin','3':'catalog','2':'add','1':'finna','0':'journal goal stats missing duplicates'
 }
-const guideTitles={profile10:['Oma profiili ja yksityisyys','Profile and privacy'],friends10:['Kaveripyynnöt ja estot','Requests and blocks'],search10:['Kaverihaku','Finding friends'],quality993:['Kirjatietojen tarkistus','Check book details'],ratio993:['Kuvien mittasuhteet','Photo proportions'],memory992:["Lainaukset ja tunnelmat","Quotes and moods"],writers992:["Kirjailijatilastot","Author statistics"],lucky992:["Arvo seuraava kirja","Pick my next book"],spending992:["Kirjabudjetti","Book budget"],region:["Valuutta, mitat ja analytiikka","Currency, units and analytics"],reports:["Ylläpidon raportointi","Admin reports"],lean:["Kirjan kallistaminen","Leaning a book"],bulkvalue:['Kirjojen arvon määrittäminen','Set book values'],breakdown:['Genre- ja kielitilastot','Genre and language statistics'],moremenu:['Lisää-valikko ja haku','More and search'],pins:['Pikavalinnat','Shortcuts'],tagsmanage:['Tunnisteiden hallinta','Manage tags'],voteslist:['Jaetut arvosanat','Shared ratings'],locationslist:['Sijaintiluettelo','Location list'],dimensionslist:['Pelkkien mittojen haku','Dimensions only'],readingmenu:['Lukemisen työkalut','Reading tools'],catalogmenu:['Luettelohaku','Catalog search'],ratings:["Arvosanojen vertailu ja jakaminen","Comparing and sharing ratings"],pick:['Omasta kirjastosta','From your library'],dashboard:['Kotisivun vuositilastot','Annual Home stats'],prices:['Hankintatapa ja hinnat','Acquisition and prices'],nav:['Edelliseen näkymään','Going back'],"start": ["Näin pääset alkuun", "Getting started"],
+const guideTitles={share101:['Jako ja esikatselu','Sharing and preview'],hidden101:['Kirjan näkyvyys','Book visibility'],visit101:['Profiilit ja jaetut hyllyt','Profiles and shared shelves'],dialogs101:['Muutosten vahvistus','Confirm changes'],profile10:['Oma profiili ja yksityisyys','Profile and privacy'],friends10:['Kaveripyynnöt ja estot','Requests and blocks'],search10:['Kaverihaku','Finding friends'],quality993:['Kirjatietojen tarkistus','Check book details'],ratio993:['Kuvien mittasuhteet','Photo proportions'],memory992:["Lainaukset ja tunnelmat","Quotes and moods"],writers992:["Kirjailijatilastot","Author statistics"],lucky992:["Arvo seuraava kirja","Pick my next book"],spending992:["Kirjabudjetti","Book budget"],region:["Valuutta, mitat ja analytiikka","Currency, units and analytics"],reports:["Ylläpidon raportointi","Admin reports"],lean:["Kirjan kallistaminen","Leaning a book"],bulkvalue:['Kirjojen arvon määrittäminen','Set book values'],breakdown:['Genre- ja kielitilastot','Genre and language statistics'],moremenu:['Lisää-valikko ja haku','More and search'],pins:['Pikavalinnat','Shortcuts'],tagsmanage:['Tunnisteiden hallinta','Manage tags'],voteslist:['Jaetut arvosanat','Shared ratings'],locationslist:['Sijaintiluettelo','Location list'],dimensionslist:['Pelkkien mittojen haku','Dimensions only'],readingmenu:['Lukemisen työkalut','Reading tools'],catalogmenu:['Luettelohaku','Catalog search'],ratings:["Arvosanojen vertailu ja jakaminen","Comparing and sharing ratings"],pick:['Omasta kirjastosta','From your library'],dashboard:['Kotisivun vuositilastot','Annual Home stats'],prices:['Hankintatapa ja hinnat','Acquisition and prices'],nav:['Edelliseen näkymään','Going back'],"start": ["Näin pääset alkuun", "Getting started"],
 "help": ["Ohjeiden käyttö", "Using help"],
 "notes": ["Muutoshistoria", "Release notes"],
 "scan": ["Viivakoodilla", "By barcode"],
@@ -485,10 +490,11 @@ const sections982=[
  ['Kuvat','Images','covers cover crop photos shared storage'],
  ['Inventointi','Inventory','inventory photo extra report'],
  ['Varmuuskopiot ja palautus','Backup and recovery','backup export trash history clear'],
- ['Yhteisö','Community','profile10 search10 friends10'],
+ ['Yhteisö','Community','profile10 search10 friends10 share101 hidden101 visit101 dialogs101'],
  ['Tili ja tuki','Account and support','account password privacy language region feedback admin reports']
 ]
 const pictures982={
+ share101:['Jakovalinnat','Sharing options'],visit101:['Jaetun hyllyn esimerkki','Sample shared shelf'],
  profile10:['Profiilin näkyvyys','Profile visibility'],friends10:['Kaveripyynnöt','Friend requests'],
  memory992:['Omat merkinnät','My entries'],spending992:['Esimerkkibudjetti','Example budget'],writers992:['Kirjailijatilastot','Author statistics'],lucky992:['Kirjaehdotus','Suggested book'],
  stats:['Lukukalenteri','Reading calendar'],goal:['Lukutavoitteet','Reading goals'],journal:['Kirjaa lukutuokio','Log a session'],
@@ -582,7 +588,12 @@ function showHelp(target='',back=null){
 const changes986={}
 {
  let group
- for(let line of `10.0.1 profile10 Kameran tai kuvavalinnan peruminen säilyttää profiilin muutokset|Cancelling the camera or photo picker keeps profile edits
+ for(let line of `10.1 share101 Jaa hylly ja tarkista näkyvyys eri katsojille|Share shelves and preview access
+hidden101 Piilota kirja kaikilta hyllyiltä tai merkitse suosikiksi tai luettavaksi|Hide across shelves or label favourites and current reads
+friends10 Avaa kaverin profiili. Kaverilista jää yksityiseksi|Open a friend’s profile. Friend lists remain private
+visit101 Selaa kansia ja selkämyksiä, vertaa kokoelmia ja lisää lukulistalle|Browse covers and spines, compare and add to your reading list
+dialogs101 Käytä sovelluksen omia vahvistuksia|Use in-app confirmations
+10.0.1 profile10 Kameran tai kuvavalinnan peruminen säilyttää profiilin muutokset|Cancelling the camera or photo picker keeps profile edits
 10.0 profile10 Luo profiili, lisää kuva ja esittely|Create a profile with a photo and bio
 profile10 Valitse hakunäkyvyys ja salli kaveripyynnöt|Choose visibility and allow requests
 search10 Etsi käyttäjänimellä ja lähetä kaveripyyntö|Search by username and send requests

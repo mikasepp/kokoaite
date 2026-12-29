@@ -81,7 +81,7 @@ function bind99(b,f){
  return ()=>{
   if(start){clock.click();if(!f.reportValidity())return}
   const pages=+e.p99?.value||0,n=+e.m99.value+(audio?60*e.h99.value:0)
-  if(n>1440){alert(t('Enintään 24 tuntia.','Maximum 24 hours.'));return}
+  if(n>1440){notice101(t('Enintään 24 tuntia.','Maximum 24 hours.'));return}
   const day=e.day99.value
   return pages||n?[...list,{day,pages,minutes:audio?0:n,audio:audio?n:0}]:list
  }

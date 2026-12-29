@@ -57,6 +57,8 @@ function groups988(){
  section('community','Yhteisö','Community','M15 8a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M6 20v-2a6 5 0 0 1 12 0v2 M18 5a3 3 0 0 1 0 6 M19 13q3 1 3 5 M6 5a3 3 0 0 0 0 6 M5 13q-3 1-3 5')
  if(uid){
   item('profile10','Oma profiili','My profile','käyttäjänimi kuva yksityisyys username privacy')
+  item('sharing101','Hyllyjen jakaminen','Shelf sharing','esikatselu yksityisyys preview privacy')
+  item('directory101','Julkiset hyllyt','Public shelves')
   item('friends10','Kaverit','Friends','pyynnöt estot requests blocks')
   item('search10','Etsi kavereita','Find friends')
   item('myPhotos','Omat jaetut kuvat','My shared photos','kansi kannet selkämykset covers spines')
@@ -235,13 +237,13 @@ function tags988(){
   el.innerHTML='<summary style="cursor:pointer;padding:14px 0;overflow-wrap:anywhere">#'+esc(tag)+' · '+items.length+'</summary><button>'+t('Nimeä tai yhdistä','Rename or merge')+'</button> <button>'+t('Poista tagi','Delete tag')+'</button>'+items.map(b=>btn('show'+b.id,esc(b.title),'wide')).join('')
   $('#tags988').append(el)
   async function changeTag(remove){
-   const raw=remove?'':prompt(t('Uusi tai olemassa oleva tagi','New or existing tag'),tag)
+   const raw=remove?'':(await input101(t('Uusi tai olemassa oleva tagi','New or existing tag'),tag))
    if(raw===null||raw===tag)return
    const names=parseTags(raw)
-   if(!remove&&names.length!==1)return alert(t('Anna yksi tunniste.','Enter one tag.'))
+   if(!remove&&names.length!==1)return notice101(t('Anna yksi tunniste.','Enter one tag.'))
    const target=all.get(names[0]?.toLowerCase())
    const name=target&&target.tag!==tag?target.tag:names[0]
-   if(!confirm((remove?t('Poista tunniste','Remove tag'):t('Muuta tunnistetta','Change tag'))+' #'+tag+(remove?'':' → #'+name)+' ('+items.length+')?'))return
+   if(!(await confirm101((remove?t('Poista tunniste','Remove tag'):t('Muuta tunnistetta','Change tag'))+' #'+tag+(remove?'':' → #'+name)+' ('+items.length+')?')))return
    if(await save(books.map(b=>!b.tags?.length?b:{...b,tags:parseTags(b.tags.map(x=>x.toLowerCase()===tag.toLowerCase()?name:x).filter(Boolean).join(','))}))){
     if(tagFilter?.toLowerCase()===tag.toLowerCase()){tagFilter=name?.toLowerCase()||'';draw()}
     tags988()
@@ -280,6 +282,8 @@ function reading988(a){
 }
 function menuAction988(a){
  switch(a){
+ case 'sharing101':sharing101();break
+ case 'directory101':directory101();break
  case 'profile10':case 'friends10':case 'search10':social10(a.slice(0,-2));break
  case 'quality993':audit993();break
  case 'ratio993':audit993(true);break

@@ -268,7 +268,7 @@ function priceBulk989(items){
  }
  all.onchange=()=>{for(const b of visible())all.checked?selected.add(b):selected.delete(b);render()}
  scope.onchange=render;unit.oninput=update
- el('lookup').onclick=()=>{if((unit.value.trim()||[...overrides.values()].some(v=>v.trim()))&&!confirm(t('Syötetyt hinnat jäävät tallentamatta. Jatketaanko hakuun?','Discard unsaved prices and continue to lookup?')))return;picker985(true,null,selected.size?[...selected]:visible())}
+ el('lookup').onclick=async ()=>{if((unit.value.trim()||[...overrides.values()].some(v=>v.trim()))&&!(await confirm101(t('Syötetyt hinnat jäävät tallentamatta. Jatketaanko hakuun?','Discard unsaved prices and continue to lookup?'))))return;picker985(true,null,selected.size?[...selected]:visible())}
  submit.onclick=async()=>{
   if(books!==base||uid!==owner||submit.disabled)return
   submit.disabled=true
@@ -294,7 +294,7 @@ document.addEventListener('click',e=>{
   boxes.forEach(x=>x.onchange=()=>{every.checked=boxes.every(y=>y.checked);every.indeterminate=!every.checked&&boxes.some(y=>y.checked)})
   $('#apply989').onclick=()=>{
    const value=$('#meta989').value.trim(),picked=new Set(gaps.filter((b,i)=>boxes[i].checked))
-   if(!value||!picked.size||kind==='language'&&!/^[a-z]{2,3}$/i.test(value))return alert(t('Anna tieto ja valitse kirjat.','Enter a value and select books.'))
+   if(!value||!picked.size||kind==='language'&&!/^[a-z]{2,3}$/i.test(value))return notice101(t('Anna tieto ja valitse kirjat.','Enter a value and select books.'))
    if(books===base)save(books.map(b=>picked.has(b)&&!String(b[kind]||'').trim()?{...b,[kind]:kind==='language'?langCode(value):value}:b))
   }
  }
@@ -326,10 +326,10 @@ function remember985(){
  if(!r.dialog)Object.assign(r,state985())
  else if(dialog.open){r.top=dialog.scrollTop;r.nodes=Array.from(dialog.childNodes);r.results=results;r.dirty=dirty985}
 }
-function safe985(){if(saving)return false;if(!dirty985)return true;if(!confirm(t('Hylätäänkö tallentamattomat muutokset?','Discard unsaved changes?')))return false;dirty985=false;$('#edit')?.drop993?.();return true}
-function close985(){
+async function safe985(){if(saving)return false;if(!dirty985)return true;if(!(await confirm101(t('Hylätäänkö tallentamattomat muutokset?','Discard unsaved changes?'))))return false;dirty985=false;$('#edit')?.drop993?.();return true}
+async function close985(){
  picker993=null
- if(!safe985())return
+ if(!(await safe985()))return
  let i=pos985
  while(i>0&&routes985[i]?.dialog)i--
  if(i!==pos985)history.go(i-pos985)
@@ -356,16 +356,18 @@ document.addEventListener('input',e=>{
  if(e.target.id==='search')queueMicrotask(remember985)
 })
 window.addEventListener('beforeunload',e=>{if(dirty985&&!picker993){e.preventDefault();e.returnValue=''}})
-window.addEventListener('popstate',e=>{
+window.addEventListener('popstate',async e=>{
  const dest=e.state?.ko===session985?e.state.i:-1
  if(dest===pos985)return
+ const question=document.querySelector('dialog.message101[open]')
+ if(question){question.close();if(dest>=0)history.go(pos985-dest);return}
  if(picker993&&dialog.open&&$('#edit,#communityProfile')&&dest<pos985){
   picker993=null
   if(dest>=0)history.go(pos985-dest)
   else history.pushState({ko:session985,i:pos985},'')
   return
  }
- if(!safe985()&&dest>=0){history.go(pos985-dest);return}
+ if(!(await safe985())&&dest>=0){history.go(pos985-dest);return}
  remember985()
  const r=routes985[dest]
  restoring985=true
