@@ -81,3 +81,29 @@ dialog:has(#s104){height:min(91dvh,850px);margin:auto}
 #s104 .meta104{flex-wrap:wrap}
 #s104 [hidden]{display:none!important}
 #s104 .refine104 button.plain{grid-column:1}#s104 .refine104 button.primary{grid-column:2}#s104 .refine104 button{min-height:44px}
+#shop42{overflow-wrap:anywhere;color:#163f32}
+#shop42 [hidden]{display:none!important}
+#shop42 video{width:100%;height:clamp(115px,21dvh,235px);object-fit:cover;border-radius:16px;background:#1f372f}
+#shop42 .view42 button,#shop42 .view42 select{font-size:14px;padding:8px;max-width:100%}
+#shop42 .tools42,#shop42 form{display:flex;gap:7px;margin:9px 0;align-items:stretch}
+#shop42 button{min-height:44px;font-size:14px;padding:8px 7px;line-height:1.25}
+#shop42 .tools42 button{flex:1;min-width:0}
+#shop42 button svg{margin-right:5px;width:18px}
+#shop42 input{min-width:0;flex:1;margin:0;font-size:16px}
+#shop42 form button{min-width:74px}
+#shop42 .book42:not(:empty){border-radius:16px;background:#f3eee1;padding:13px;margin:9px 0}
+#shop42 .book42 p{font-size:14px;margin:7px 0}
+#shop42 .head42{display:flex;gap:12px;align-items:center;margin-bottom:10px}
+#shop42 .head42 strong{font:600 19px/1.12 Georgia,serif}
+#shop42 small{display:block;margin-top:4px}
+#shop42 .state42{font-weight:600;font-size:15px;margin-top:5px}
+#shop42 .summary42 button{display:block;text-align:left;width:100%;margin:5px 0}
+#shop42 .book42 .tools42{flex-wrap:wrap;margin-bottom:0}
+#shop42 .book42 button{min-width:105px}
+#shop42 .book42 .tools42:empty{display:none}
+#shop42 .view42 details{margin:4px 0;padding:0;background:transparent;border:0}
+#shop42 .view42 summary{font-size:14px;padding:7px 0;color:#315b48}
+#shop42 .head42 .jacket104{width:49px;flex:none;background:var(--jacket);color:#faf5eb}
+#shop42 .book42 .tools42 button{display:flex;align-items:center;justify-content:center;min-width:0}
+@media(max-width:365px){#shop42 .book42 .tools42 svg{display:none}#shop42 .book42{padding:9px}#shop42 .book42 button{padding:6px 3px;font-size:13px}}
+dialog:has(#shop42){margin-top:4.5dvh;margin-bottom:auto}

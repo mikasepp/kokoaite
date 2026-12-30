@@ -384,6 +384,8 @@ window.addEventListener('popstate',async e=>{
    dialog.replaceChildren(...r.nodes);if($('#inbox12'))messages12()
    dialog.querySelector('#more988')?.refresh988?.()
    if(!dialog.open)dialog.showModal()
+   dialog.querySelector('#shop42')?.resume42?.()
+   dialog.querySelector('#s104')?.refresh42?.()
    dialog.scrollTop=r.top
   }else{dialog.close();draw();scrollTo(0,r.y)}
  }finally{restoring985=false}

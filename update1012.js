@@ -166,13 +166,21 @@ async function scan(video,onCode,message){
  }
  function take(code){
   if(!live()||!code||last===code&&Date.now()-at<1600)return
-  last=code;at=Date.now();track11('scan');navigator.vibrate?.(40)
-  if(onCode)onCode(code)
-  else{$('#lookup input').value=code;lookup(code)}
+  last=code;at=Date.now()
+  if(onCode&&onCode(code)===false)return
+  track11('scan');navigator.vibrate?.(40)
+  if(!onCode){$('#lookup input').value=code;lookup(code)}
  }
  const file=document.createElement('input')
  file.type='file';file.accept='image/*';file.hidden=true;ui.append(file)
- control101(ui,t('Lue viivakoodi kuvasta','Scan from image'),()=>file.click())
+ const shopCamera=v.closest('#shop42')
+ const optionsBox=shopCamera?document.createElement('details'):ui
+ if(shopCamera){
+  const summary=document.createElement('summary')
+  summary.textContent=t('Kameran säädöt ja kuvan luku','Camera settings and photo scan')
+  optionsBox.append(summary);ui.append(optionsBox)
+ }
+ control101(optionsBox,t('Lue viivakoodi kuvasta','Scan from image'),()=>file.click())
  let reading=false
  file.onchange=async()=>{
   const f=file.files[0];file.value='';if(!f)return
@@ -187,7 +195,7 @@ async function scan(video,onCode,message){
   finally{URL.revokeObjectURL(url);reading=false}
  }
  const controls=document.createElement('div'),cams=document.createElement('select')
- controls.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin:8px 0';status.after(controls)
+ controls.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin:8px 0';if(shopCamera)optionsBox.firstChild.after(controls);else status.after(controls)
  async function start(id){
   const n=++seq
   clearTimeout(timer);stream?.getTracks().forEach(x=>x.stop());controls.replaceChildren()
@@ -227,6 +235,7 @@ async function scan(video,onCode,message){
   }catch{
    if(!live()||n!==seq)return
    stream?.getTracks().forEach(x=>x.stop());v.hidden=true;v.style.display='none'
+   if(shopCamera)optionsBox.open=true
    status.textContent=t('Kamera ei käynnistynyt. Valitse kuva tai syötä ISBN.','Camera unavailable. Select a photo or enter ISBN.')
   }
  }

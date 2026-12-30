@@ -1412,19 +1412,20 @@ function saveQueue(){
  }catch{}
 }
 function multiScan(shop=false){
+ if(shop)return shop1042()
  if(!batchLoaded){
   batchLoaded=true
   try{const rows=JSON.parse(sessionStorage.getItem('koQueue:'+(uid||'demo')))
    if(Array.isArray(rows))batch=rows
   }catch{}
  }
- const name=shop?t('Kirjakauppatila','Bookshop'):t('Sarjaskannaus','Batch scan')
+ const name=t('Sarjaskannaus','Batch scan')
  modal(name,'<video playsinline muted style="max-height:24dvh"></video><small id="cam"></small><form class="row" id="codeForm"><input required inputmode="numeric" placeholder="ISBN"><button>'+t('Hae','Find')+'</button></form><div id="report" aria-live="polite"></div><div id="queue"></div>')
  const v=$('video'),report=$('#report'),queue=$('#queue'),cam=$('#cam'),token=++scanToken
  let previous='',busy=false
  const pending=new Set()
  function render(){
-  if(shop||!v.isConnected)return
+  if(!v.isConnected)return
   saveQueue()
   queue.innerHTML=batch.length?'<p>'+t('Valitse tallennettavat painokset','Select editions to save')+'</p>'+batch.map((x,i)=>'<div style="padding:8px 0;border-top:1px solid #ddd"><small>'+esc(x.code)+'</small><label class="row"><input style="width:22px;flex:none" type="checkbox" data-row="'+i+'" '+(x.selected?'checked':'')+' '+(!x.hits.length?'disabled':'')+'><select style="flex:1" data-pick="'+i+'">'+(x.hits.map((b,j)=>'<option value="'+j+'" '+(x.pick===j?'selected':'')+'>'+esc([b.title,b.year,b.source].filter(Boolean).join(' · '))+'</option>').join('')||'<option>'+t('Ei osumia','No results')+'</option>')+'</select></label><small>'+esc(x.hits.length?[x.hits[x.pick].author,ownership(x.hits[x.pick])].filter(Boolean).join(' · '):'')+'</small><button class="plain" data-drop="'+i+'">×</button></div>').join('')+'<button id="commitQueue" class="wide primary">'+t('Tallenna valitut','Save selected')+' ('+batch.filter(x=>x.selected).length+')</button>':''
   queue.querySelectorAll('[data-row]').forEach(el=>el.onchange=()=>{batch[el.dataset.row].selected=el.checked;render()})
@@ -1445,21 +1446,18 @@ function multiScan(shop=false){
   if(!dialog.open||!v.isConnected||(!manual&&previous===code)||saving)return
   if(!/^97[89]\d{10}$/.test(code)){report.textContent=t('Tarkista ISBN','Check ISBN');return}
   if(busy){
-   if(!shop&&!batch.some(x=>x.code===code))pending.add(code)
-   else if(shop){pending.clear();pending.add(code)}
+   if(!batch.some(x=>x.code===code))pending.add(code)
    return
   }
   previous=code
-  if(!shop&&batch.some(x=>x.code===code)){report.textContent=t('Jo jonossa','Already queued')+' · '+code;return}
-  const known=matchBooks({isbn:code})[0]
-  if(shop&&known){report.textContent=known.title+' · '+ownership({isbn:code});return}
+  if(batch.some(x=>x.code===code)){report.textContent=t('Jo jonossa','Already queued')+' · '+code;return}
   busy=true;report.textContent=code+' · '+t('Haetaan…','Searching…')
   const hits=await searchBooks(code).catch(()=>[])
   busy=false
   if(token!==scanToken||!v.isConnected||!dialog.open)return
   const item=hits[0]||{isbn:code}
   report.textContent=[item.title||code,ownership(item)||t('ISBN ei ole hyllyssä','ISBN not on shelf')].join(' · ')
-  if(!shop){batch.unshift({code,hits,pick:0,selected:false});render()}
+  batch.unshift({code,hits,pick:0,selected:false});render()
   if(pending.size){
    const next=pending.values().next().value
    pending.delete(next)
@@ -1512,7 +1510,7 @@ async function lookup(q){
  finally{status.remove();if(form.dataset.loading===q)delete form.dataset.loading}
 }
 function loadScript(src){return new Promise((ok,no)=>{let s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)})}
-async function save(next,target=page,set=rooms,deleteId=null,orderOnly=false){
+async function save(next,target=page,set=rooms,deleteId=null,orderOnly=false,shopRoot=null){
  if(saving)return false
  // Keep the original Goodreads primary shelves in step with ownership edits.
  set=set.slice()
@@ -1555,6 +1553,8 @@ async function save(next,target=page,set=rooms,deleteId=null,orderOnly=false){
  const wasCard=routes985.slice(0,pos985+1).reverse().slice(0,1+routes985.slice(0,pos985+1).reverse().findIndex(r=>!r?.dialog)).some(r=>r?.dialog&&r?.card&&r.book?.id===active?.id)&&dialog.open
  const changed=wasCard&&next.find(x=>x.id===active.id)
  if(uid)hydrate32(next);books=next;if(uid&&!orderOnly)queue12();queueMicrotask(()=>{try{track11('saved');snapshot11()}catch{}})
+ // Keep the scanner stream and session alive after a successful quick save.
+ if(shopRoot?.isConnected&&dialog.open&&shopRoot.id==='shop42')return true
  // Preserve the final drag position, including edge scrolling during the save.
  if(reorder&&arranging&&!dialog.open&&room===originalRoom&&page===target&&$('#rack')){
   const y=scrollY
@@ -1770,7 +1770,7 @@ init().catch(err=>{
  stage==='SDK'?t('Supabase-kirjasto ei latautunut.','Supabase library failed to load.'):
  stage==='AUTH'?t('Istunnon tarkistus epäonnistui.','Session check failed.'):
  t('Hyllyn avaaminen epäonnistui. Jos virhe toistuu, ilmoita alla oleva koodi.','Could not open shelf. If this persists, report the code below.')
- main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.10.4.1 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
+ main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.10.4.2 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
  $('#retry').onclick=()=>location.reload()
 })
 async function exportShelf(){

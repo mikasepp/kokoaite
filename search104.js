@@ -161,12 +161,16 @@ function button104(root,label,fn,kind='',icon=''){
  root.append(e);return e
 }
 function search104(initial='',camera=false){
- const owner=uid,local=books992().map(index104)
+ const owner=uid
+ let local=books992().map(index104)
  const tabs={all:t('Kaikki','All'),mine:t('Oma kirjasto','My library'),web:t('Kirjat','Books'),authors:t('Kirjailijat','Authors'),series:t('Sarjat','Series'),wish:t('Toiveet','Wishlist')}
  modal(t('Haku','Search'),'<section id="s104"><form><label>'+svg104('search')+'<input aria-label="'+t('Hakusana','Search term')+'" type="search" autocomplete="off" enterkeyhint="search" placeholder="'+t('Kirja, tekijä tai ISBN','Book, author or ISBN')+'"></label></form><div class="tabs104"></div><div class="camera104" hidden></div><div class="meta104"></div><div class="hits104"></div></section>')
  const root=$('#s104'),get=s=>root.querySelector(s),field=get('input'),hits=get('.hits104'),bar=get('.meta104'),cam=get('.camera104')
  let tab='all',timer,ctrl,query='',online=[],failed=false,pending=false,group=localStorage[pref104('group')]!=='0',limit=24,revision=0
- const localSet=new Set(local),localRows=local.map(x=>[x]),localKey=editionKeys104(localRows)
+ let localSet=new Set(local),localRows=local.map(x=>[x]),localKey=editionKeys104(localRows)
+ root.refresh42=()=>{
+  local=books992().map(index104);localSet=new Set(local);localRows=local.map(x=>[x]);localKey=editionKeys104(localRows);paint()
+ }
  const controls=controls104(root,()=>{limit=24;paint()})
  const live=()=>root.isConnected&&dialog.open&&owner===uid
  const remember=()=>{if(query)history104('queries',query)}
