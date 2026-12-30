@@ -83,6 +83,7 @@ async function loadCards12(cards,args,op,side,live){
    card.style.backgroundImage='url(data:image/jpeg;base64,'+jpeg+')'
    card.style.backgroundSize=side?'100% 100%':'contain'
    card.style.backgroundRepeat='no-repeat';card.style.backgroundPosition='center'
+   if(!side)fitFront25(card,img)
   }
  }
  pending=retry
