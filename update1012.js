@@ -221,7 +221,7 @@ async function scan(video,onCode,message){
     }
     if(live()&&n===seq)timer=setTimeout(tick,130)
    }
-   tick()
+   timer=setTimeout(tick,100)
   }catch{
    if(!live()||n!==seq)return
    stream?.getTracks().forEach(x=>x.stop());v.hidden=true;v.style.display='none'
