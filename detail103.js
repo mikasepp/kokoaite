@@ -66,8 +66,9 @@ async function hash103(s){
  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))
  return 't'+Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('')
 }
+const title32=s=>norm103(s).replace(/^the (?=.+ .+)/,'')
 function match103(b,names,title,authors,year){
- if(!names.some(n=>norm103(n)===norm103(title))||!b.author||!authors?.some(a=>author103(a)===author103(b.author)))return false
+ if(!names.some(n=>title32(n)===title32(title))||!b.author||!authors?.some(a=>author103(a)===author103(b.author)))return false
  if(b.originalYear&&year&&+year!==+b.originalYear)return false
  const part=String(b.part||'')
  const no=String(title).match(/(?:#|osa |part |vol\.? )(\d+)/i)?.[1]
@@ -80,11 +81,14 @@ async function lookup103(b,links,old,render,signal,needed=['ol','gb']){
  const result={...old},errors={}
  async function get(url,k){
   try{
+   if(signal.aborted||errors[k]===429||k==='other'&&errors.ol===429)return {}
    const r=await fetch(url,{signal:AbortSignal.any([signal,AbortSignal.timeout(7000)]),referrerPolicy:'no-referrer'})
    if(r.status===404)return {}
-   if(r.status===429){errors[k]=429;try{localStorage['limit1031:'+k]=Date.now()+900000}catch{};return {}}
+   if(r.status===429){if(k==='other')k='ol';errors[k]=429;try{localStorage['limit1031:'+k]=Date.now()+900000}catch{};return {}}
    if(!r.ok)throw Error()
-   return await r.json()
+   const json=await r.json()
+   if(k==='gb'||k==='ol'||k==='other')try{localStorage.removeItem('limit1031:'+(k==='other'?'ol':k))}catch{}
+   return json
   }catch{errors[k]??=true;return {}}
  }
  const ol='https://openlibrary.org',google='https://www.googleapis.com/books/v1/volumes?q='
@@ -98,7 +102,7 @@ async function lookup103(b,links,old,render,signal,needed=['ol','gb']){
   let hit
   for(const name of names.slice(0,4)){
    if(id||!author||signal.aborted)break
-   const docs=(await get(ol+'/search.json?title='+enc(name)+'&author='+enc(author)+'&fields=key,title,author_name,first_publish_year,ratings_average,ratings_count&limit=10','ol')).docs||[]
+   const docs=(await get(ol+'/search.json?title='+enc(name.replace(/^the (?=.+ .+)/i,''))+'&author='+enc(author)+'&fields=key,title,author_name,first_publish_year,ratings_average,ratings_count&limit=10','ol')).docs||[]
    let ok=docs.filter(x=>match103(b,names,x.title,x.author_name,x.first_publish_year)&&ol103(x.key))
    const strict=ok.filter(x=>x.title.toLowerCase().replaceAll('’',"'")===name.toLowerCase().replaceAll('’',"'"))
    if(strict.length===1)ok=strict
@@ -108,9 +112,9 @@ async function lookup103(b,links,old,render,signal,needed=['ol','gb']){
   if(id){
    const path=ol+'/works/'+id
    if(!title)title=(await get(path+'.json','ol')).title
-   if(!avg){
+   {
     const summary=(await get(path+'/ratings.json','ol')).summary
-    avg=summary?.average;count=summary?.count
+    if(summary?.average){avg=summary.average;count=summary.count}
    }
    if(title&&!names.includes(title))names.unshift(title)
   }
@@ -131,13 +135,20 @@ async function lookup103(b,links,old,render,signal,needed=['ol','gb']){
   }
   if(original&&norm103(original)!==norm103(b.title)&&!signal.aborted){
    if(!names.includes(original))names.unshift(original)
-   const other=await get(ol+'/search.json?title='+enc(original)+'&author='+enc(author)+'&fields=key,title,author_name,first_publish_year,ratings_average,ratings_count&limit=10','other')
-   const safe=(other.docs||[]).filter(x=>match103(b,[original],x.title,x.author_name,x.first_publish_year)&&ol103(x.key))
+   const other=await get(ol+'/search.json?title='+enc(original.replace(/^the (?=.+ .+)/i,''))+'&author='+enc(author)+'&fields=key,title,author_name,first_publish_year,ratings_average,ratings_count&limit=10','other')
+   const safe=(other.docs||[]).filter(x=>match103(b,[original],x.title,x.author_name)&&ol103(x.key))
    const strict=safe.filter(x=>x.title.toLowerCase().replaceAll('’',"'")===original.toLowerCase().replaceAll('’',"'"))
    const best=strict.length===1?strict[0]:safe.length===1?safe[0]:null
-   if(best&&best.ratings_average){id=ol103(best.key);title=best.title;avg=best.ratings_average;count=best.ratings_count}
+   if(best&&ol103(best.key)!==id){
+    const candidate=ol103(best.key)
+    const summary=(await get(ol+'/works/'+candidate+'/ratings.json','other')).summary
+    const value=summary?.average||best.ratings_average
+    const votes=summary?.count||best.ratings_count
+    if(value&&(!avg||votes>count)){id=candidate;title=best.title;avg=value;count=votes}
+   }
    if(!avg&&errors.other)errors.ol=errors.other
   }
+  if(avg&&errors.ol!==429)delete errors.ol
   if(avg||!errors.ol)result.ol={id,avg,count,title,at:Date.now()}
   else if(id)result.ol={...old.ol,id,title:title||old.ol?.title}
   render(result,errors,'ol')
@@ -168,13 +179,13 @@ async function lookup103(b,links,old,render,signal,needed=['ol','gb']){
  return result
 }
 function panel103(b){
- return '<section id="scores103"><button class="wide" id="mine103">'+t('Oma arvosana','My rating')+' · ★ '+(b.rating?num103(b.rating):'—')+' ›</button><details><summary id="community103">Kokoaite</summary><div id="plot103"></div></details><div id="votes103"></div><div id="ol103"></div><div id="gb103"></div><details><summary>'+t('Arvosanojen haku','Rating lookup')+'</summary><small>'+t('Haku välittää ISBN:n, teostunnisteen, nimen ja tekijän Finnalle, Open Librarylle ja Google Booksille. Asetus koskee tätä selainta ja tiliä.','Lookup sends ISBN, work ID, title and author to Finna, Open Library and Google Books. Setting applies to this browser and account.')+'</small><label><input id="auto103" type="checkbox">'+t('Hae automaattisesti','Look up automatically')+'</label></details><button class="wide" id="refresh103">'+t('Hae tai päivitä arvosanat','Fetch or refresh ratings')+'</button></section>'
+ return '<section id="scores103"><button class="wide" id="mine103">'+t('Oma arvosana','My rating')+' · ★ '+(b.rating?num103(b.rating):'—')+' ›</button><details><summary id="community103">Kokoaite</summary><div id="plot103"></div></details><div id="votes103"></div><div hidden id="ol103"></div><div hidden id="gb103"></div><details><summary>'+t('Arvosanojen haku','Rating lookup')+'</summary><small>'+t('Haku välittää ISBN:n, teostunnisteen, nimen ja tekijän Finnalle, Open Librarylle ja Google Booksille. Asetus koskee tätä selainta ja tiliä.','Lookup sends ISBN, work ID, title and author to Finna, Open Library and Google Books. Setting applies to this browser and account.')+'</small><label><input id="auto103" type="checkbox">'+t('Hae automaattisesti','Look up automatically')+'</label></details><button class="wide" id="refresh103">'+t('Hae tai päivitä arvosanat','Fetch or refresh ratings')+'</button></section>'
 }
 async function scores103(b){
  const root=$('#scores103'),owner=uid,links=related103(b),code=photoISBN(b.isbn)
  const alive=()=>dialog.open&&root.isConnected&&uid===owner
  const auto=$('#auto103'),refresh=$('#refresh103'),pref='koAuto103:'+(owner||'demo')
- const cacheKey=await hash103(JSON.stringify([owner,workKey(b),b.part,b.originalYear,links.map(x=>[x.title,x.originalTitle,x.isbn,x.work])]))
+ const cacheKey=await hash103(JSON.stringify(['v32',owner,workKey(b),b.part,b.originalYear,links.map(x=>[x.title,x.originalTitle,x.isbn,x.work])]))
  if(!alive())return
  let cache={}
  try{cache=JSON.parse(localStorage['scores103:'+cacheKey]||'{}')}catch{}
@@ -231,9 +242,10 @@ async function scores103(b){
   for(const k of only?[only]:['ol','gb']){
    const x=data[k],node=$('#'+k+'103'),name=k==='ol'?'Open Library':'Google Books'
    const url=k==='ol'?'https://openlibrary.org/works/'+encodeURIComponent(x?.id):'https://books.google.com/books?id='+encodeURIComponent(x?.id)
-   node.innerHTML='<b>'+(x?.id?'<a target="_blank" rel="noreferrer" href="'+url+'">'+name+' ↗</a>':name)+'</b> · '+(x?.at?format(x):'—')+(errors[k]===429?' · '+t('Hakukiintiö täynnä, yritä myöhemmin','Quota exceeded, try later'):errors[k]?' · '+t('Haku epäonnistui','Lookup failed'):'')+(x?.at?'<small>'+new Date(x.at).toLocaleString(en?'en':'fi')+'</small>':'')
+   node.hidden=!!errors[k]||!(x?.avg>0&&x.avg<=5)
+   node.innerHTML=node.hidden?'':'<b>'+(x.id?'<a target="_blank" rel="noreferrer" href="'+url+'">'+name+' ↗</a>':name)+'</b> · '+format(x)
   }
-  const title=data.ol?.title
+  const title=data.ol?.avg&&!errors.ol&&data.ol?.title
   if(title&&norm103(title)!==norm103(b.title)&&!b.originalTitle)$('#original103').textContent='Open Library · '+title
  }
  if(!owner)current.textContent=t('Kokoaite · Kirjaudu sisään','Kokoaite · Sign in')
@@ -259,9 +271,8 @@ async function scores103(b){
  auto.onchange=()=>{localStorage[pref]=auto.checked?'1':'0';if(auto.checked)run(['ol','gb']);else pendingAuto?.abort()}
  const recentLimit={}
  const due=['ol','gb'].filter(k=>{
-  if(Date.now()-(cache[k]?.at||0)<7*86400000)return false
   if(+localStorage['limit1031:'+k]>Date.now()){recentLimit[k]=429;return false}
-  return true
+  return Date.now()-(cache[k]?.at||0)>=7*86400000
  })
  if(auto.checked&&Object.keys(recentLimit).length)display(cache,recentLimit)
  if(auto.checked&&due.length&&books.some(x=>x.id===b.id&&!x.nook&&!x.decor&&!x.decoration))run(due)

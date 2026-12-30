@@ -409,7 +409,8 @@ function racks(){
  const named=new Map()
  for(const b of books)if(!b.nook&&String(b.author||'').includes(','))named.set(byline(b.author).toLowerCase(),authorParts(b.author))
  const partsFor=b=>named.get(byline(b.author).toLowerCase())||authorParts(b.author)
- let list=books.filter(b=>(page!=="home"||!room||onShelf(b,room))&&(page==='loans'?b.loan:page==='wish'?b.wish:!b.wish||!!room)&&[b.title,authorTerms(b.author,partsFor(b)),b.series,b.genre,b.isbn,b.loan,b.contributors,b.publisher,b.language,b.work,b.isbn10,...(b.tags||[]),typeof rooms==='undefined'?'':rooms.filter(r=>onShelf(b,r.id)).map(roomName).join(' ')].join(' ').toLowerCase().includes(term.normalize('NFC').trim().replace(/\s+/gu,' ').toLowerCase()))
+ const query32=term.normalize('NFC').trim().replace(/\s+/gu,' ').toLowerCase()
+ let list=books.filter(b=>(page!=="home"||!room||onShelf(b,room))&&(page==='loans'?b.loan:page==='wish'?b.wish:!b.wish||!!room)&&(!query32||[b.title,authorTerms(b.author,partsFor(b)),b.series,b.genre,b.isbn,b.loan,b.contributors,b.publisher,b.language,b.work,b.isbn10,...(b.tags||[]),typeof rooms==='undefined'?'':rooms.filter(r=>onShelf(b,r.id)).map(roomName).join(' ')].join(' ').toLowerCase().includes(query32)))
  if(typeof tagFilter!=='undefined'&&tagFilter)list=list.filter(b=>b.tags?.some(x=>x.toLowerCase()===tagFilter))
  if(typeof languageFilter!=='undefined'&&languageFilter)list=list.filter(b=>!b.nook&&(langCode(b.language)||'?')===languageFilter)
  if(typeof readFilter!=='undefined'&&readFilter)list=list.filter(b=>!b.nook&&(readFilter==='loan'?b.loan:stateOf(b)===readFilter))
@@ -1152,9 +1153,56 @@ const fileCache=new Map()
 function readData(blob){
  return new Promise((ok,no)=>{const reader=new FileReader();reader.onload=()=>ok(reader.result);reader.onerror=no;reader.readAsDataURL(blob)})
 }
-async function restoreImages(items){
+// Keep paths authoritative if an edit or a save finishes during image hydration.
+function hydrate32(items){
+ for(const b of items)for(const k of ['cover','back']){
+  const path=b[k+'Path']
+  if(path&&!b[k]&&fileCache.has(path))b[k]=fileCache.get(path)
+ }
+}
+async function loadCovers32(){
+ const owner=uid
+ const visible=new Map(Array.from(document.querySelectorAll('#rack .book'),(el,i)=>[el.dataset.a,i]))
+ const ordered=books.slice().sort((a,b)=>(visible.get('show'+a.id)??Infinity)-(visible.get('show'+b.id)??Infinity))
+ const pending=new Set()
+ let frame=0
+ function flush(){
+  frame=0
+  if(owner!==uid)return
+  if(arranging){frame=setTimeout(flush,250);return}
+  for(const item of pending){
+   const b=books===initial?item:books.find(x=>x.id===item.id)
+   if(!b)continue
+   hydrate32([b])
+   for(const node of document.querySelectorAll('.book[data-a="show'+b.id+'"]')){
+    const side=!!node.closest('.spines')
+    if(!b[side?'back':'cover'])continue
+    const temp=document.createElement('template')
+    temp.innerHTML=book(b,parseFloat(node.style.height)/b.h,side)
+    const fresh=temp.content.firstElementChild
+    node.dataset.frontHint=fresh.dataset.frontHint
+    node.style.backgroundImage=fresh.style.backgroundImage
+    node.style.backgroundSize=fresh.style.backgroundSize
+    node.replaceChildren(...fresh.childNodes)
+   }
+  }
+  pending.clear()
+ }
+ const initial=books
+ await restoreImages(ordered,item=>{
+  pending.add(item)
+  if(!frame)frame=requestAnimationFrame(flush)
+ })
+ if(owner!==uid)return
+ const todo=books.filter(b=>b.back)
+ await Promise.all(Array.from({length:3},async()=>{while(todo.length)await spineRatio12(todo.pop())}))
+ if(spine&&!arranging&&$('#rack'))racks()
+ if(protectedShelf)void mirrorExisting()
+ queue12()
+}
+async function restoreImages(items,ready){
  const jobs=[]
- for(const item of items)for(const k of ['cover','back']){
+ for(const k of (spine?['back','cover']:['cover','back']))for(const item of items){
   const path=item[k+'Path']
   if(!path)continue
   jobs.push(async()=>{
@@ -1163,7 +1211,9 @@ async function restoreImages(items){
    let {data,error}=await bucket().download(path).catch(error=>({error}))
    if(error&&protectedShelf){({data,error}=await vault().download(path))}
    if(error)throw error
-   item[k]=await readData(data);fileCache.set(path,item[k])
+   const value=await readData(data)
+   if(item[k+'Path']!==path||!path.startsWith(uid+'/'))return
+   fileCache.set(path,value);item[k]=value;ready?.(item)
    }catch{ /* Keep the private path for retry even when offline. */ }
   })
  }
@@ -1503,7 +1553,7 @@ async function save(next,target=page,set=rooms,deleteId=null,orderOnly=false){
  rooms=set;if(!Object.hasOwn(smartShelves(),room)&&!rooms.some(r=>r.id===room))room=""
  const wasCard=routes985.slice(0,pos985+1).reverse().slice(0,1+routes985.slice(0,pos985+1).reverse().findIndex(r=>!r?.dialog)).some(r=>r?.dialog&&r?.card&&r.book?.id===active?.id)&&dialog.open
  const changed=wasCard&&next.find(x=>x.id===active.id)
- books=next;if(uid&&!orderOnly)queue12();queueMicrotask(()=>{try{track11('saved');snapshot11()}catch{}})
+ if(uid)hydrate32(next);books=next;if(uid&&!orderOnly)queue12();queueMicrotask(()=>{try{track11('saved');snapshot11()}catch{}})
  // Preserve the final drag position, including edge scrolling during the save.
  if(reorder&&arranging&&!dialog.open&&room===originalRoom&&page===target&&$('#rack')){
   const y=scrollY
@@ -1703,9 +1753,9 @@ async function init(){
  stage='VIEW'
  if(!compatible(row.items)||(row.ko_protocol!=null&&row.ko_protocol!==73))throw {code:'FORMAT'}
  protectedShelf=row.ko_protocol===73
- uid=user.id;books=unpack(row.items);version=row.version;storageReady=row.storage_ready===true;stage='IMAGES';await restoreImages(books);const todo12=books.filter(b=>b.back);await Promise.all(Array.from({length:3},async()=>{while(todo12.length)await spineRatio12(todo12.pop())}));if(protectedShelf)void mirrorExisting();$('#menu').hidden=false
+ uid=user.id;books=unpack(row.items);version=row.version;storageReady=row.storage_ready===true;$('#menu').hidden=false
  db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||(session?.user&&session.user.id!==uid)){dialog.close();main.replaceChildren();location.reload()}});draw()
- void poll97();queue12()
+ void loadCovers32();void poll97()
  if(!localStorage['welcome:'+uid])welcome()
  visit11();pilotRpc('role').then(ok=>{pilotAdmin=ok===true}).catch(()=>{})
 }
@@ -1718,7 +1768,7 @@ init().catch(err=>{
  stage==='SDK'?t('Supabase-kirjasto ei latautunut.','Supabase library failed to load.'):
  stage==='AUTH'?t('Istunnon tarkistus epäonnistui.','Session check failed.'):
  t('Hyllyn avaaminen epäonnistui. Jos virhe toistuu, ilmoita alla oleva koodi.','Could not open shelf. If this persists, report the code below.')
- main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.10.3.1 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
+ main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.10.3.2 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
  $('#retry').onclick=()=>location.reload()
 })
 async function exportShelf(){
