@@ -73,7 +73,7 @@ function match103(b,names,title,authors,year){
  const no=String(title).match(/(?:#|osa |part |vol\.? )(\d+)/i)?.[1]
  return !(part&&no&&part!==no)
 }
-async function lookup103(b,links,old,render,signal){
+async function lookup103(b,links,old,render,signal,needed=['ol','gb']){
  const code=photoISBN(b.isbn),ids=[...new Set([code,...links.map(x=>photoISBN(x.isbn))].filter(Boolean))]
  const names=[...new Set([b.originalTitle,...links.map(x=>x.originalTitle),...links.map(x=>x.title),b.title].filter(Boolean))]
  const author=byline(b.author),enc=encodeURIComponent
@@ -82,7 +82,7 @@ async function lookup103(b,links,old,render,signal){
   try{
    const r=await fetch(url,{signal:AbortSignal.any([signal,AbortSignal.timeout(7000)]),referrerPolicy:'no-referrer'})
    if(r.status===404)return {}
-   if(r.status===429){errors[k]=429;return {}}
+   if(r.status===429){errors[k]=429;try{localStorage['limit1031:'+k]=Date.now()+900000}catch{};return {}}
    if(!r.ok)throw Error()
    return await r.json()
   }catch{errors[k]??=true;return {}}
@@ -162,7 +162,9 @@ async function lookup103(b,links,old,render,signal){
   if(best||!errors.gb)result.gb={...best,at:Date.now()}
   render(result,errors,'gb')
  }
- await open();if(!signal.aborted)await booksApi()
+ if(needed.includes('ol'))await open()
+ else if(old.ol?.title&&!names.includes(old.ol.title))names.unshift(old.ol.title)
+ if(!signal.aborted&&needed.includes('gb'))await booksApi()
  return result
 }
 function panel103(b){
@@ -238,22 +240,31 @@ async function scores103(b){
  const id=ol103(cache.ol?.id)||ol103(b.work)
  key=id?.toLowerCase()||fallback
  display(cache)
- auto.checked=localStorage[pref]==='1'
- async function run(){
+ auto.checked=localStorage[pref]!=='0'
+ let pendingAuto
+ async function run(needed){
   if(refresh.disabled||!alive())return
   refresh.disabled=true;const label=refresh.textContent;refresh.textContent=t('Haetaan…','Looking up…')
   const ctrl=new AbortController(),watch=setInterval(()=>{if(!alive()){clearInterval(watch);ctrl.abort()}},350)
   try{
-   cache=await lookup103(b,links,cache,display,ctrl.signal)
-   if(!alive())return
+   if(needed)pendingAuto=ctrl
+   cache=await lookup103(b,links,cache,display,ctrl.signal,needed)
+   if(!alive()||ctrl.signal.aborted)return
    try{localStorage['scores103:'+cacheKey]=JSON.stringify(cache)}catch{}
    const next=ol103(cache.ol?.id)?.toLowerCase()
    if(next&&key!==next&&!busy){key=next;community()}
   }finally{clearInterval(watch);refresh.disabled=false;refresh.textContent=label}
  }
- refresh.onclick=run
- auto.onchange=()=>{localStorage[pref]=auto.checked?'1':'0';if(auto.checked)run()}
- if(auto.checked&&['ol','gb'].some(k=>Date.now()-(cache[k]?.at||0)>86400000))run()
+ refresh.onclick=()=>run()
+ auto.onchange=()=>{localStorage[pref]=auto.checked?'1':'0';if(auto.checked)run(['ol','gb']);else pendingAuto?.abort()}
+ const recentLimit={}
+ const due=['ol','gb'].filter(k=>{
+  if(Date.now()-(cache[k]?.at||0)<7*86400000)return false
+  if(+localStorage['limit1031:'+k]>Date.now()){recentLimit[k]=429;return false}
+  return true
+ })
+ if(auto.checked&&Object.keys(recentLimit).length)display(cache,recentLimit)
+ if(auto.checked&&due.length&&books.some(x=>x.id===b.id&&!x.nook&&!x.decor&&!x.decoration))run(due)
  if(owner&&code){
   const r=await db.rpc('ko_my_ratings')
   legacy=!!r.data?.some(x=>x.isbn===code)
@@ -282,6 +293,12 @@ function detail103(b){
  if(!b.tone&&b.cover)coverTone(b.cover).then(tint)
  cover.onclick=e=>{e.stopPropagation();hero.classList.toggle('zoom103');cover.setAttribute('aria-pressed',String(hero.classList.contains('zoom103')))}
  const tags=root.querySelector('.tags')
+ const fav=control101(tags,b.favorite1031?t('★ Suosikki','★ Favourite'):t('☆ Suosikiksi','☆ Add favourite'),async()=>{
+  if(active!==b)return
+  if(await change({favorite1031:!b.favorite1031})&&!dialog.open)show(books.find(x=>x.id===b.id))
+ })
+ fav.className='plain';fav.style.marginTop='0';fav.setAttribute('aria-pressed',String(!!b.favorite1031))
+ fav.title=t('Yksityinen suosikki','Private favourite')
  tags.insertAdjacentHTML('beforeend','<span>'+esc(b.wish?t('Toive','Wish'):holdingLabels()[holdingOf(b)])+'</span>')
  const tools=root.querySelector('.tools'),primary=document.createElement('div')
  primary.className='quick103'

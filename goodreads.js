@@ -150,11 +150,16 @@ function formats(){
  return {print:t('Painettu','Print'),ebook:t('E-kirja','E-book'),audio:t('Äänikirja','Audiobook'),unknown:t('Tuntematon','Unknown')}
 }
 function smartShelves(){
- return {'@read':t('Luettu','Read'),'@unread':t('Lukematon','Unread'),'@owned':t('Omistetut','Owned'),'@borrowed':t('Lainassa minulla','Borrowed'),'@former':t('Aiemmin omistetut','Previously owned'),'@other':t('Ei merkitty omaksi','Not marked owned'),'@print':t('Painetut kirjat','Print books'),'@ebook':t('E-kirjat','E-books'),'@audio':t('Äänikirjat','Audiobooks')}
+ return {'@unread':t('Lukematta','Unread'),'@reading':t('Kesken','Currently reading'),'@paused':t('Keskeytetyt','Paused'),'@read':t('Luetut','Read'),'@favorites':t('Suosikit','Favourites'),'@ownedUnread':t('Omat lukemattomat','Owned unread'),'@lent':t('Lainassa muilla','Lent out'),'@owned':t('Omistetut','Owned'),'@borrowed':t('Lainassa minulla','Borrowed'),'@former':t('Aiemmin omistetut','Previously owned'),'@other':t('Ei omistuksessa','Not owned'),'@print':t('Painetut kirjat','Print books'),'@ebook':t('E-kirjat','E-books'),'@audio':t('Äänikirjat','Audiobooks')}
 }
 function copiesOf(b){return b.copies??(b.wish?0:1)}
 function onShelf(b,id){
- if(id==='@read'||id==='@unread')return !b.wish&&!b.nook&&!b.decor&&!b.decoration&&(id==='@read'?!!b.read:!b.read&&copiesOf(b)>0)
+ if(id.startsWith('@')&&(b.nook||b.decor||b.decoration))return false
+ if(id==='@unread')return unread1031(b)
+ if(id==='@ownedUnread')return !b.wish&&copiesOf(b)>0&&stateOf(b)==='unread'
+ if(['@read','@reading','@paused'].includes(id))return stateOf(b)===id.slice(1)
+ if(id==='@favorites')return b.favorite1031===true
+ if(id==='@lent')return !!b.loan
  if(id==='@borrowed'||id==='@former')return !b.nook&&!b.wish&&!copiesOf(b)&&b.holding===id.slice(1)
  if(id==='@owned'||id==='@other')return !b.nook&&(copiesOf(b)>0)===(id==='@owned')
  if(id.startsWith('@'))return !b.nook&&id==='@'+(b.format||'print')

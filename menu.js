@@ -77,6 +77,8 @@ function groups988(){
  item('restore','Palauta kopio','Restore copy','json varmuuskopio backup')
  if(uid&&protectedShelf)item('history','Kirjaston versiohistoria','Library version history')
  section('settings','Asetukset','Settings','M3 6h4m4 0h10 M3 12h10m4 0h4 M3 18h4m4 0h10 M7 4h4v4H7z M13 10h4v4h-4z M7 16h4v4H7z')
+ item('unread1031','Lukematta-hylly','Unread shelf','lukematon hyllyt rajaukset omistetut')
+ item('lookup1031','Arvosanahaku','Rating lookup','arvosanat automaattinen ratings')
  item('region11','Alue ja analytiikka','Region and analytics')
  if(uid){
   item('account','Oma tili','My account')
