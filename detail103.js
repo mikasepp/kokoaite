@@ -317,7 +317,6 @@ function detail103(b){
  tools.classList.add('bookActions1044')
  tags.after(primary)
  primary.after(tools)
- tools.querySelector('[data-a="enrich"]').title=t('Avaa muokkaus ja hae kansi ja muut tiedot','Edit and search for cover and details')
  const journalAction=()=>{journal(b);if(['unread','paused'].includes(status)){const sel=$('#journal').elements.status;sel.value='reading';sel.onchange()}}
  let [label,fn]=b.loan?[t('Merkitse palautetuksi','Mark returned'),()=>tools.querySelector('[data-a="loan"]').click()]:
  holdingOf(b)==='borrowed'?[t('Merkitse palautetuksi','Mark returned'),async()=>{if(await confirm101(t('Merkitäänkö laina palautetuksi?','Return borrowed book?'))&&active===b)change({holding:'other',copies:0})}]:
