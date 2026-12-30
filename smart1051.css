@@ -1,0 +1,23 @@
+#smart51{min-width:0;overflow-wrap:anywhere}
+#smart51 select,#smart51 input{min-width:0;max-width:100%;width:100%;font-size:16px;margin:0;padding:10px 8px;min-height:44px;text-overflow:ellipsis}
+#smart51 input[type=date]{appearance:none;display:block}
+#smart51 label{display:block;margin:10px 0}
+#smart51 label input{margin-top:5px}
+#smart51 fieldset{margin:12px 0;padding:10px;display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:6px;min-width:0;background:#f3efe3;border:1px solid #d5d5c6;border-radius:16px}
+#smart51 legend{padding:0 6px;font-size:13px;font-weight:650;color:#315b48}
+#smart51 fieldset>:not(.field51,.icon51){grid-column:1/-1}
+#smart51 .icon51{padding:6px;border:0;background:none}
+#smart51 button:disabled{opacity:.42}
+#smart51 .hint51{font-size:14px;color:#516455}
+#smart51 .save51{position:sticky;bottom:0;background:#fbf8ef;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid #d6d1c4;font-weight:650}
+#smart51 .preview51>div{display:flex;align-items:center;gap:10px;margin:9px 0;font-weight:600}
+#smart51 .preview51 small{display:block;font-weight:400}
+#smart51 .jacket104{width:37px;background:var(--jacket);color:white}
+#smart51 .preview51:empty,#smart51 .hint51:empty{display:none}
+#s105 .top105 button:nth-child(3){grid-column:auto}
+#s105 .top105 button:last-child:nth-child(odd){grid-column:1/-1}
+#s105 .top105 button{overflow-wrap:anywhere}
+#smart51 #delete51{margin-top:12px}
+#smart51 :is(input,select,button){scroll-margin-block:90px}
+#smart51 .save51 output{font-size:15px}
+#smart51 .save51 button{min-height:44px}

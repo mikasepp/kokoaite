@@ -57,6 +57,7 @@ function shelves105(admin=false){
  }
  if(!admin)button104(top,all,()=>selectRoom(''),room?'':'primary','library')
  button104(top,t('Uusi hylly','New shelf'),add,admin?'primary':'','book')
+ button104(top,t('Uusi älyhylly','New smart shelf'),()=>smartEditor51(),'','filter')
  if(admin)button104(top,t('Järjestä ja kiinnitä','Order and pin'),organize105,'','filter')
  else button104(top,t('Hallitse hyllyjä','Manage shelves'),()=>shelves105(true),'','filter')
  function card(node,x){
@@ -70,6 +71,7 @@ function shelves105(admin=false){
   go.append(info);go.onclick=()=>x.hidden?organize105():selectRoom(x.id)
   wrap.append(go)
   if(admin&&x.r)button104(wrap,t('Muokkaa','Edit'),()=>manage(x.id),'edit105')
+  if(admin&&smartId51(x.id))button104(wrap,t('Muokkaa','Edit'),()=>smartEditor51(x.id),'edit105')
   node.append(wrap)
  }
  function render(){
@@ -92,10 +94,11 @@ function shelves105(admin=false){
   }
   const rest=shown.filter(x=>!x.pin||x.hidden)
   section(t('Omat hyllyt','My shelves'),rest.filter(x=>x.r),rest.filter(x=>x.r).length<=(admin?8:3)&&(admin||!pins.length))
-  section(t('Älykkäät hyllyt','Smart shelves'),rest.filter(x=>!x.r),false)
+  section(t('Omat älyhyllyt','My smart shelves'),rest.filter(x=>smartId51(x.id)),admin)
+  section(t('Älykkäät hyllyt','Smart shelves'),rest.filter(x=>!x.r&&!smartId51(x.id)),false)
  }
  if(uid&&admin)button104(root,t('Hyllyjen jakaminen','Shelf sharing'),sharing101,'wide')
- q.oninput=render;render()
+ root.refresh51=render;q.oninput=render;render();updateScores51()
 }
 async function newShelf105(){
  const owner=uid,base=rooms

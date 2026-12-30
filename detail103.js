@@ -251,6 +251,7 @@ async function scores103(b){
  if(!owner)current.textContent=t('Kokoaite · Kirjaudu sisään','Kokoaite · Sign in')
  const id=ol103(cache.ol?.id)||ol103(b.work)
  key=id?.toLowerCase()||fallback
+ ratings51.set(b,cache)
  display(cache)
  auto.checked=localStorage[pref]!=='0'
  let pendingAuto
@@ -262,6 +263,7 @@ async function scores103(b){
    if(needed)pendingAuto=ctrl
    cache=await lookup103(b,links,cache,display,ctrl.signal,needed)
    if(!alive()||ctrl.signal.aborted)return
+   ratings51.set(b,cache)
    try{localStorage['scores103:'+cacheKey]=JSON.stringify(cache)}catch{}
    const next=ol103(cache.ol?.id)?.toLowerCase()
    if(next&&key!==next&&!busy){key=next;community()}

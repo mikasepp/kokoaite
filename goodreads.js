@@ -150,10 +150,11 @@ function formats(){
  return {print:t('Painettu','Print'),ebook:t('E-kirja','E-book'),audio:t('Äänikirja','Audiobook'),unknown:t('Tuntematon','Unknown')}
 }
 function smartShelves(){
- return {'@unread':t('Lukematta','Unread'),'@reading':t('Kesken','Currently reading'),'@paused':t('Keskeytetyt','Paused'),'@read':t('Luetut','Read'),'@favorites':t('Suosikit','Favourites'),'@ownedUnread':t('Omat lukemattomat','Owned unread'),'@lent':t('Lainassa muilla','Lent out'),'@owned':t('Omistetut','Owned'),'@borrowed':t('Lainassa minulla','Borrowed'),'@former':t('Aiemmin omistetut','Previously owned'),'@other':t('Ei omistuksessa','Not owned'),'@print':t('Painetut kirjat','Print books'),'@ebook':t('E-kirjat','E-books'),'@audio':t('Äänikirjat','Audiobooks')}
+ return {...Object.fromEntries(saved51().map(s=>[s.id,s.name])),'@unread':t('Lukematta','Unread'),'@reading':t('Kesken','Currently reading'),'@paused':t('Keskeytetyt','Paused'),'@read':t('Luetut','Read'),'@favorites':t('Suosikit','Favourites'),'@ownedUnread':t('Omat lukemattomat','Owned unread'),'@lent':t('Lainassa muilla','Lent out'),'@owned':t('Omistetut','Owned'),'@borrowed':t('Lainassa minulla','Borrowed'),'@former':t('Aiemmin omistetut','Previously owned'),'@other':t('Ei omistuksessa','Not owned'),'@print':t('Painetut kirjat','Print books'),'@ebook':t('E-kirjat','E-books'),'@audio':t('Äänikirjat','Audiobooks')}
 }
 function copiesOf(b){return b.copies??(b.wish?0:1)}
 function onShelf(b,id){
+ if(smartId51(id))return onSmart51(b,id)
  if(id.startsWith('@')&&(b.nook||b.decor||b.decoration))return false
  if(id==='@unread')return unread1031(b)
  if(id==='@ownedUnread')return !b.wish&&copiesOf(b)>0&&stateOf(b)==='unread'

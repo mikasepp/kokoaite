@@ -20,7 +20,7 @@ function picker985(prices=false,single=null,subset=null){
  const all='<option value="">'+t('Koko kirjasto','Whole library')+'</option>'
  modal(prices?t('Hintahaku','Price lookup'):t('Lisää omasta kirjastosta','Add from library'),
  (prices?'<p>'+t('Hae vertailuhintoja euroina. ISBN lähetetään Google Booksille ja Apple Booksille. Etenkin painetuista kirjoista hinta voi puuttua. Käsin asetetut hinnat säilyvät.','Compare EUR prices. ISBNs go to Google Books and Apple Books. Prices may be unavailable, especially for print. Manual prices are preserved.')+'</p>':'<label>'+t('Kohdehylly','Destination')+'<select id="dest985">'+roomOpts(initial)+'</select></label>')+
- '<div '+(single?'hidden':'')+'><label>'+t('Valitse kirjoja','Select books')+'<select id="from985">'+all+roomOpts('')+options(smartShelves(),'')+'</select></label><input id="query985" type="search" placeholder="'+t('Nimi, tekijä tai ISBN','Title, author or ISBN')+'"><label><input type="checkbox" id="all985">'+t('Valitse kaikki näkyvät','Select all visible')+'</label><button id="none985" class="plain">'+t('Poista kaikki valinnat','Clear selection')+'</button><div class="pick985"></div></div><button class="wide primary" id="run985"></button><div id="output985"></div>')
+ '<div '+(single?'hidden':'')+'><label>'+t('Valitse kirjoja','Select books')+'<select id="from985">'+all+roomOpts('')+smartOptions51()+'</select></label><input id="query985" type="search" placeholder="'+t('Nimi, tekijä tai ISBN','Title, author or ISBN')+'"><label><input type="checkbox" id="all985">'+t('Valitse kaikki näkyvät','Select all visible')+'</label><button id="none985" class="plain">'+t('Poista kaikki valinnat','Clear selection')+'</button><div class="pick985"></div></div><button class="wide primary" id="run985"></button><div id="output985"></div>')
  const dest=$('#dest985'),source=$('#from985'),q=$('#query985'),allBox=$('#all985'),list=$('.pick985'),run=$('#run985'),out=$('#output985')
  const live=()=>run.isConnected&&dialog.open&&owner===uid&&base===books
  function render(){
@@ -247,7 +247,7 @@ function priceBulk989(items){
  const available=items.filter(b=>!Number.isFinite(value989(b)))
  modal(t('Määritä kirjojen arvo','Set book values'),
  '<p>'+t('Valitse kirjat ja anna kappalehinta. Voit antaa yksittäisille kirjoille eri hinnan. Tallennus muuttaa vain omaa vertailuhintaa.','Select books and enter a unit price. Individual prices override it. Only your comparison price is saved.')+'</p>'+
- '<label>'+t('Hylly','Shelf')+'<select id="scope989"><option value="">'+t('Kaikki hyllyt','All shelves')+'</option>'+roomOpts('')+options(smartShelves(),'')+'</select></label>'+
+ '<label>'+t('Hylly','Shelf')+'<select id="scope989"><option value="">'+t('Kaikki hyllyt','All shelves')+'</option>'+roomOpts('')+smartOptions51()+'</select></label>'+
  '<label>'+t('Yhteinen kappalehinta ','Default unit price ')+cur11()+'<input id="unit989" inputmode="decimal" placeholder="0,00"></label>'+
  '<label><input id="all989" type="checkbox">'+t('Valitse kaikki näkyvät','Select all visible')+'</label>'+
  '<button id="submit989" class="wide primary" disabled></button><button id="lookup989" class="wide">'+t('Hae puuttuvia hintoja ISBN:llä','Look up missing prices by ISBN')+'</button><div id="rows989"></div>')
@@ -361,7 +361,7 @@ function reset985(){
 window.addEventListener('scroll',()=>{if(!dialog.open&&!restoring985)remember985()})
 document.addEventListener('click',remember985,true)
 document.addEventListener('input',e=>{
- if(e.target.closest('#unit989,#rows989,#edit,#journal,#pilot,#prop,#roomForm,#member105,#order105,#widgets985'))dirty985=true
+ if(e.target.closest('#unit989,#rows989,#edit,#journal,#pilot,#prop,#roomForm,#member105,#order105,#smart51,#widgets985'))dirty985=true
  if(e.target.id==='search')queueMicrotask(remember985)
 })
 window.addEventListener('beforeunload',e=>{if(dirty985&&!picker993){e.preventDefault();e.returnValue=''}})
