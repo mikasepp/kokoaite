@@ -109,7 +109,10 @@ function render97(el){
  const list=$('#rows97'),filter=$('#only97')
  function paint(){
   list.replaceChildren()
-  results.forEach((b,i)=>{
+  // Keep the original result index for the edition selection buttons.
+  const ordered=results.map((b,i)=>({b,i,cover:!!(b.cover||b.coverUrl)}))
+  ordered.sort((a,b)=>Number(b.cover)-Number(a.cover))
+  ordered.forEach(({b,i})=>{
    const src=b.cover||b.coverUrl
    if(filter.checked&&!src)return
    const item=document.createElement('details')

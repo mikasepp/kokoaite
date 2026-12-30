@@ -312,17 +312,12 @@ function detail103(b){
  fav.title=t('Yksityinen suosikki','Private favourite')
  tags.insertAdjacentHTML('beforeend','<span>'+esc(b.wish?t('Toive','Wish'):holdingLabels()[holdingOf(b)])+'</span>')
  const tools=root.querySelector('.tools'),primary=document.createElement('div')
- const enrich=tools.querySelector('[data-a="enrich"]')
- enrich.classList.remove('primary')
- enrich.style.cssText='min-height:44px;padding:8px 12px;font-size:15px;margin:2px 0'
- const actions=document.createElement('span')
- actions.style.cssText='display:flex;align-items:center;gap:4px;margin-left:auto'
- actions.append(enrich,head.querySelector('#share103'))
- head.append(actions)
  primary.className='quick103'
- primary.innerHTML='<button class="primary"></button><button aria-expanded="false" aria-label="'+t('Lisää toimintoja','More actions')+'">⌄</button>'
- tags.after(primary);primary.after(tools);tools.style.display='none'
- primary.lastChild.onclick=()=>{const open=tools.style.display==='none';tools.style.display=open?'flex':'none';primary.lastChild.setAttribute('aria-expanded',open)}
+ primary.innerHTML='<button class="primary"></button>'
+ tools.classList.add('bookActions1044')
+ tags.after(primary)
+ primary.after(tools)
+ tools.querySelector('[data-a="enrich"]').title=t('Avaa muokkaus ja hae kansi ja muut tiedot','Edit and search for cover and details')
  const journalAction=()=>{journal(b);if(['unread','paused'].includes(status)){const sel=$('#journal').elements.status;sel.value='reading';sel.onchange()}}
  let [label,fn]=b.loan?[t('Merkitse palautetuksi','Mark returned'),()=>tools.querySelector('[data-a="loan"]').click()]:
  holdingOf(b)==='borrowed'?[t('Merkitse palautetuksi','Mark returned'),async()=>{if(await confirm101(t('Merkitäänkö laina palautetuksi?','Return borrowed book?'))&&active===b)change({holding:'other',copies:0})}]:
@@ -331,6 +326,11 @@ function detail103(b){
  b.read?[b.rating?t('Näytä lukukokemus','View reading experience'):t('Arvostele kirja','Review book'),()=>review103(b)]:
  [status==='paused'?t('Jatka lukemista','Resume reading'):status==='reading'?t('Päivitä edistymistä','Update progress'):t('Aloita lukeminen','Start reading'),journalAction]
  primary.firstChild.textContent=label;primary.firstChild.onclick=fn
+ // If the main action already changes ownership or returns a loan, show it only once.
+ if(b.loan||holdingOf(b)!=='borrowed'&&(b.wish||!copiesOf(b)&&status==='unread')){
+  const duplicate=tools.querySelector('[data-a="own"],[data-a="loan"]')
+  if(duplicate)duplicate.hidden=true
+ }
  $('#mine103').onclick=()=>review103(b)
  const desc=$('#desc103')
  if(desc&&b.description.length>220){

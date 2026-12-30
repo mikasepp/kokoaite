@@ -1770,7 +1770,7 @@ init().catch(err=>{
  stage==='SDK'?t('Supabase-kirjasto ei latautunut.','Supabase library failed to load.'):
  stage==='AUTH'?t('Istunnon tarkistus epäonnistui.','Session check failed.'):
  t('Hyllyn avaaminen epäonnistui. Jos virhe toistuu, ilmoita alla oleva koodi.','Could not open shelf. If this persists, report the code below.')
- main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.10.4.3 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
+ main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.10.4.4 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
  $('#retry').onclick=()=>location.reload()
 })
 async function exportShelf(){
@@ -1805,7 +1805,10 @@ function completeFields(form,b){
   const title=field('title').value.trim(),author=byline(field('author').value)
   if(!title&&!isbn){out.textContent=t('Anna ISBN tai nimi.','Enter ISBN or title.');return}
   button.disabled=true
-  const status=document.createElement('p');out.append(status)
+  const status=document.createElement('p')
+  // Separate ISBN matches, title matches and text regardless of response order.
+  const titleStart=document.createComment('title covers'),textStart=document.createComment('details')
+  out.append(status,titleStart,textStart)
   status.textContent=t('Haetaan…','Searching…')
   let failed=0
   const norm=s=>String(s||'').toLowerCase().replace(/[^\p{L}\d]/gu,'')
@@ -1833,8 +1836,14 @@ function completeFields(form,b){
     if(k==='cover'){
      let img=new Image()
      img.referrerPolicy='no-referrer';img.style.cssText='width:90px;display:block;margin-top:6px'
-     const show=()=>{if(img.naturalWidth>35&&img.naturalHeight>50&&run===token){check.disabled=false;out.append(row);update()}}
-     img.onload=show;img.src=v;body.append(img);check.disabled=true;row.style.display='none'
+     const show=()=>{
+      if(run!==token||img.naturalWidth<=35||img.naturalHeight<=50)return
+      check.disabled=false
+      const byISBN=match===exact||match===t('ISBN-haku','ISBN lookup')
+      out.insertBefore(row,byISBN?titleStart:textStart)
+      update()
+     }
+     check.disabled=true;img.onload=show;body.append(img);img.src=v
     }else body.append(document.createTextNode(k==='binding'?(v==='hard'?t('Kovakantinen','Hardcover'):t('Pehmeäkantinen','Paperback')):String(v)))
     choices.push({k,old,v:String(v),source,match,check});row.append(check,body);if(k!=="cover")out.append(row)
    }

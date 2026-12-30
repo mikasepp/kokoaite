@@ -9,7 +9,11 @@
 .detail103 summary,.review103 summary{cursor:pointer;padding:13px 0;font-weight:600}
 .detail103 details,.review103 details{border-top:1px solid #85775938;margin:6px 0}
 .quick103,.bar103,.review103,.scale103{display:grid;align-items:center;gap:8px}
-.quick103{grid-template-columns:1fr 48px;margin:12px 0}
+.quick103{grid-template-columns:minmax(0,1fr);margin:12px 0 6px}
+.detail103 .tools.bookActions1044{display:flex;gap:5px;margin:0 0 10px;flex-wrap:wrap}
+.detail103 .tools.bookActions1044 button{flex:1 0 auto;min-height:44px;font-size:clamp(13px,3.55vw,15px);padding:8px 7px;line-height:1.2}
+.detail103 .tools.bookActions1044 button[hidden]{display:none}
+@media(max-width:365px){.detail103 .tools.bookActions1044 button{flex:1 1 0;min-width:0;padding:7px 2px;font-size:13px;overflow-wrap:normal}}
 .quick103 button{min-height:46px}
 .review103{gap:14px}
 .review103 input[type=checkbox],#scores103 input[type=checkbox]{width:auto;margin:8px}
