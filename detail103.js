@@ -20,7 +20,7 @@ function review103(b,key='book'){
  const question=(k,label,list)=>'<label>'+label+'<select name="'+k+'">'+opts([['','—'],...list.map((s,i)=>[String(i),t(...s.split('|'))])],r[k])+'</select></label>'
  const sessions=logs(b).map((s,i)=>['read-'+i+'-'+s.start+'-'+s.end,(i+1)+'. '+(dateText(s.end)||dateText(s.start)||'—')])
  for(const x of all)if(x.key!=='book'&&!sessions.some(a=>a[0]===x.key))sessions.push([x.key,x.day+' · '+t('Aiempi arvio','Earlier review')])
- const scale=(name,label,value)=>'<label class="scale103">'+label+'<select name="'+name+'">'+opts([['','—'],...Array.from({length:20},(_,i)=>[String(i+1),'★ '+num103((i+1)/4)])],String(Math.round(value*4)))+'</select></label>'
+ const scale=(name,label,value)=>'<label class="scale103">'+label+'<select name="'+name+'">'+opts([['','—'],...Array.from({length:20},(_,i)=>[String(i+1),num103((i+1)/4)+' / 5'])],String(Math.round(value*4)))+'</select></label>'
  const group=(label,ids,open)=>'<details '+(open?'open':'')+'><summary>'+label+'</summary>'+ids.map(i=>scale('c'+i,t(...categories103[i]),r.cats?.['c'+i]/4)).join('')+'</details>'
  const genre=norm103(b.genre)
  modal(t('Oma arvostelu','My review'),'<form class="review103"><strong>'+esc(b.title)+'</strong><small>'+t('Yksityinen · Jakaminen valitaan erikseen kirjan sivulla.','Private · Choose sharing separately on the book page.')+'</small>'+
@@ -179,7 +179,7 @@ async function lookup103(b,links,old,render,signal,needed=['ol','gb']){
  return result
 }
 function panel103(b){
- return '<section id="scores103"><button class="wide" id="mine103">'+t('Oma arvosana','My rating')+' · ★ '+(b.rating?num103(b.rating):'—')+' ›</button><details><summary id="community103">Kokoaite</summary><div id="plot103"></div></details><div id="votes103"></div><div hidden id="ol103"></div><div hidden id="gb103"></div><details><summary>'+t('Arvosanojen haku','Rating lookup')+'</summary><small>'+t('Haku välittää ISBN:n, teostunnisteen, nimen ja tekijän Finnalle, Open Librarylle ja Google Booksille. Asetus koskee tätä selainta ja tiliä.','Lookup sends ISBN, work ID, title and author to Finna, Open Library and Google Books. Setting applies to this browser and account.')+'</small><label><input id="auto103" type="checkbox">'+t('Hae automaattisesti','Look up automatically')+'</label></details><button class="wide" id="refresh103">'+t('Hae tai päivitä arvosanat','Fetch or refresh ratings')+'</button></section>'
+ return '<section id="scores103"><button class="wide" id="mine103">'+t('Oma arvosana','My rating')+' · '+svg104('star',true)+' '+(b.rating?num103(b.rating):'—')+' ›</button><details><summary id="community103">Kokoaite</summary><div id="plot103"></div></details><div id="votes103"></div><div hidden id="ol103"></div><div hidden id="gb103"></div><details><summary>'+t('Arvosanojen haku','Rating lookup')+'</summary><small>'+t('Haku välittää ISBN:n, teostunnisteen, nimen ja tekijän Finnalle, Open Librarylle ja Google Booksille. Asetus koskee tätä selainta ja tiliä.','Lookup sends ISBN, work ID, title and author to Finna, Open Library and Google Books. Setting applies to this browser and account.')+'</small><label><input id="auto103" type="checkbox">'+t('Hae automaattisesti','Look up automatically')+'</label></details><button class="wide" id="refresh103">'+t('Hae tai päivitä arvosanat','Fetch or refresh ratings')+'</button></section>'
 }
 async function scores103(b){
  const root=$('#scores103'),owner=uid,links=related103(b),code=photoISBN(b.isbn)
@@ -195,7 +195,7 @@ async function scores103(b){
  const fallback=await hash103(raw)
  if(!alive())return
  let key,legacy=false,seq=0,busy=false
- const format=x=>x?.avg>0&&x.avg<=5?'★ '+num103(x.avg)+' / 5'+(x.count?' · '+num103(x.count)+' '+t('arviota','ratings'):''):t('Ei arvioita','No ratings')
+ const format=x=>x?.avg>0&&x.avg<=5?num103(x.avg)+' / 5'+(x.count?' · '+num103(x.count)+' '+t('arviota','ratings'):''):t('Ei arvioita','No ratings')
  const action=(label,fn)=>control101(votes,label,fn)
  async function community(q=null,withParts=false){
   if(!owner||!db||!alive()||busy)return
@@ -212,7 +212,7 @@ async function scores103(b){
    current.textContent='Kokoaite · '+(x.count?format(x):t('Alle 5 arviota','Under 5 ratings'))
    plot.textContent=x.count?t('Tähtijakauma · neljännekset pyöristetty ylöspäin','Distribution · quarters rounded up'):t('Tilastot näkyvät viidestä jaetusta arviosta alkaen.','Statistics appear from five shared votes.')
    const bar=(label,value,max,tail)=>{const row=document.createElement('div');row.className='bar103';row.innerHTML='<span>'+esc(label)+'</span><progress></progress><span>'+esc(tail)+'</span>';const p=row.querySelector('progress');p.max=max;p.value=value;plot.append(row)}
-   if(x.bars)for(let i=5;i;i--)bar(i+' ★',x.bars[i]||0,x.count,Math.round(100*(x.bars[i]||0)/x.count)+' %')
+   if(x.bars)for(let i=5;i;i--)bar(i+' / 5',x.bars[i]||0,x.count,Math.round(100*(x.bars[i]||0)/x.count)+' %')
    if(x.parts){
     plot.append(t('Yhteisö / oma','Community / mine'))
     for(const [k,v] of Object.entries(x.parts))bar(t(...categories103[+k.slice(1)]),v,5,num103(v)+' / '+(current103(b).cats?.[k]?num103(current103(b).cats[k]/4):'—'))
@@ -220,13 +220,13 @@ async function scores103(b){
    if(key!==fallback&&!x.mine){
     const prev=await db.rpc('ko_work103',{w:fallback})
     if(serial!==seq||!alive())return
-    if(prev.data?.mine)action(t('Peru aiempi nimellä jaettu arvio','Unshare earlier title rating')+' · ★ '+num103(prev.data.mine/4),async()=>{
+    if(prev.data?.mine)action(t('Peru aiempi nimellä jaettu arvio','Unshare earlier title rating')+' · '+num103(prev.data.mine/4),async()=>{
      const z=await db.rpc('ko_work103',{w:fallback,q:0});if(z.error)throw Error();community()
     })
    }
-   if(x.mine)action(t('Peru jako','Unshare')+' · ★ '+num103(x.mine/4),()=>community(0))
+   if(x.mine)action(t('Peru jako','Unshare')+' · '+num103(x.mine/4),()=>community(0))
    if(b.rating>0){
-    action(t('Jaa vain kokonaisarvosana','Share overall only')+' · ★ '+num103(b.rating),()=>community(Math.round(b.rating*4)))
+    action(t('Jaa vain kokonaisarvosana','Share overall only')+' · '+num103(b.rating),()=>community(Math.round(b.rating*4)))
     if(Object.keys(current103(b).cats||{}).some(k=>+k.slice(1)<16))action(t('Jaa myös teoksen kategoriat','Share with work categories'),()=>community(Math.round(b.rating*4),true))
    }
    if(legacy)action(t('Peru aiempi ISBN-jako','Unshare previous ISBN vote'),async()=>{
@@ -304,11 +304,11 @@ function detail103(b){
  if(!b.tone&&b.cover)coverTone(b.cover).then(tint)
  cover.onclick=e=>{e.stopPropagation();hero.classList.toggle('zoom103');cover.setAttribute('aria-pressed',String(hero.classList.contains('zoom103')))}
  const tags=root.querySelector('.tags')
- const fav=control101(tags,b.favorite1031?t('★ Suosikki','★ Favourite'):t('☆ Suosikiksi','☆ Add favourite'),async()=>{
+ const fav=control101(tags,b.favorite1031?t('Suosikki','Favourite'):t('Suosikiksi','Add favourite'),async()=>{
   if(active!==b)return
   if(await change({favorite1031:!b.favorite1031})&&!dialog.open)show(books.find(x=>x.id===b.id))
  })
- fav.className='plain';fav.style.marginTop='0';fav.setAttribute('aria-pressed',String(!!b.favorite1031))
+ fav.insertAdjacentHTML('afterbegin',svg104('star',!!b.favorite1031)+' ');fav.className='plain';fav.style.marginTop='0';fav.setAttribute('aria-pressed',String(!!b.favorite1031))
  fav.title=t('Yksityinen suosikki','Private favourite')
  tags.insertAdjacentHTML('beforeend','<span>'+esc(b.wish?t('Toive','Wish'):holdingLabels()[holdingOf(b)])+'</span>')
  const tools=root.querySelector('.tools'),primary=document.createElement('div')
@@ -337,6 +337,6 @@ function detail103(b){
  if(b.genre)$('#genre103').onclick=()=>list(b.genre,[b,...others.filter(x=>x.genre===b.genre)])
  const own=$('#experience103')
  own.insertAdjacentHTML('afterbegin','<strong>'+esc(r.heading)+'</strong> '+esc(dateText(r.day))+(r.secret?'<details><summary>'+t('Juonipaljastukset','Spoilers')+'</summary><p>'+esc(r.secret)+'</p></details>':''))
- for(const x of records103(b))if(x.key!=='book')control101(own,[x.day,x.heading||t('Lukukerta','Reading session'),x.rating?'★ '+num103(x.rating):''].filter(Boolean).join(' · '),()=>review103(b,x.key))
+ for(const x of records103(b))if(x.key!=='book')control101(own,[x.day,x.heading||t('Lukukerta','Reading session'),x.rating?num103(x.rating)+' / 5':''].filter(Boolean).join(' · '),()=>review103(b,x.key))
  scores103(b).catch(()=>{if(root.isConnected)$('#community103').textContent=t('Arvosanojen haku epäonnistui','Could not load ratings')})
 }

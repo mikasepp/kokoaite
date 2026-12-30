@@ -77,6 +77,7 @@ function groups988(){
  item('restore','Palauta kopio','Restore copy','json varmuuskopio backup')
  if(uid&&protectedShelf)item('history','Kirjaston versiohistoria','Library version history')
  section('settings','Asetukset','Settings','M3 6h4m4 0h10 M3 12h10m4 0h4 M3 18h4m4 0h10 M7 4h4v4H7z M13 10h4v4h-4z M7 16h4v4H7z')
+ item('searchPrefs104','Haku ja pikatoiminnot','Search and shortcuts','historia painokset history')
  item('unread1031','Lukematta-hylly','Unread shelf','lukematon hyllyt rajaukset omistetut')
  item('lookup1031','Arvosanahaku','Rating lookup','arvosanat automaattinen ratings')
  item('region11','Alue ja analytiikka','Region and analytics')
@@ -162,7 +163,7 @@ function menu988(category=''){
   list.innerHTML=rows.map(x=>{
    const on=saved.includes(x.id)
    const head=group&&['settings','data'].includes(category)&&headings[x.id]
-   return (head?'<h3>'+head+'</h3>':'')+'<div class="line988">'+action(x)+'<span data-count988="'+x.id+'"></span>'+(allowed(x.id)?'<button data-pin988="'+x.id+'" aria-pressed="'+on+'" aria-label="'+esc((on?t('Poista pikavalinta ','Unpin '):t('Kiinnitä ','Pin '))+x.label)+'">'+(on?'★':'☆')+'</button>':'')+'</div>'
+   return (head?'<h3>'+head+'</h3>':'')+'<div class="line988">'+action(x)+'<span data-count988="'+x.id+'"></span>'+(allowed(x.id)?'<button data-pin988="'+x.id+'" aria-pressed="'+on+'" aria-label="'+esc((on?t('Poista pikavalinta ','Unpin '):t('Kiinnitä ','Pin '))+x.label)+'">'+svg104('star',on)+'</button>':'')+'</div>'
   }).join('')||t('Ei osumia','No results')
   if(category==='data')list.insertAdjacentHTML('beforeend',safetyMenu())
   paintCounts()
@@ -214,7 +215,7 @@ async function votes988(){
   if(extra103.error)throw Error()
   for(const {isbn,quarters,w} of [...data,...extra103.data]){
    const b=w?books.find(x=>ol103(x.work)?.toLowerCase()===w):byISBN.get(isbn),el=document.createElement('article')
-   el.innerHTML='<p><b>'+esc(b?.title||isbn||localStorage["vote103:"+owner+":"+w]||w.slice(0,12))+'</b> · ★ '+(quarters/4).toLocaleString(en?'en':'fi')+'</p>'+(b?btn('show'+b.id,t('Avaa kirja','Open book')):'')+' <button type="button">'+t('Peru jako','Unshare')+'</button>'
+   el.innerHTML='<p><b>'+esc(b?.title||isbn||localStorage["vote103:"+owner+":"+w]||w.slice(0,12))+'</b> · '+svg104('star',true)+' '+(quarters/4).toLocaleString(en?'en':'fi')+'</p>'+(b?btn('show'+b.id,t('Avaa kirja','Open book')):'')+' <button type="button">'+t('Peru jako','Unshare')+'</button>'
    root.append(el)
    const cancel=el.lastElementChild
    cancel.onclick=async()=>{

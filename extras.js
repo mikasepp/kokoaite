@@ -56,7 +56,7 @@ function authors992(){
    if(b.format!=='audio'&&+b.pages>0)g.p+=n*b.pages
    if(+b.rating>0){g.stars+=+b.rating;g.count++}
   }
-  $('#list992').innerHTML=[...groups.values()].sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name)).map(g=>'<details><summary>'+esc(g.name)+' · '+g.n+'</summary><p>'+g.items.length+t(' kirjaa',' books')+' · '+g.p+t(' s.',' pp.')+' · ★ '+(g.count?fmt989(Math.round(g.stars/g.count*100)/100):'–')+'</p>'+g.items.map(b=>btn('show'+b.id,esc(b.title),'result')).join('')+'</details>').join('')||t('Ei lukukertoja','No completed reads')
+  $('#list992').innerHTML=[...groups.values()].sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name)).map(g=>'<details><summary>'+esc(g.name)+' · '+g.n+'</summary><p>'+g.items.length+t(' kirjaa',' books')+' · '+g.p+t(' s.',' pp.')+' · '+svg104('star',true)+' '+(g.count?fmt989(Math.round(g.stars/g.count*100)/100):'–')+'</p>'+g.items.map(b=>btn('show'+b.id,esc(b.title),'result')).join('')+'</details>').join('')||t('Ei lukukertoja','No completed reads')
  }
  el.onchange()
 }

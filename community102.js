@@ -29,8 +29,8 @@ async function bell12(){
   const n=events102(await feed102()).filter(x=>!x.seen).length
   if(!mast.isConnected)return
   const b=mast.querySelector('#bell12')||document.createElement('button')
-  b.id='bell12';b.style.cssText='position:absolute;left:0;z-index:6;display:flex;padding:5px;font-size:13px'
-  b.textContent='🔔'+(n||'');b.setAttribute('aria-label',t('Ilmoitukset','Notifications')+' '+n)
+  b.id='bell12'
+  b.innerHTML=svg104('bell')+(n?'<b>'+n+'</b>':'');b.setAttribute('aria-label',t('Ilmoitukset','Notifications')+' '+n)
   b.onclick=open102
   if(!b.isConnected)mast.prepend(b)
  }catch{}
@@ -113,10 +113,10 @@ function lists102(b){
   return
  }
  const draft=wish=>({...fresh(),room:rooms[0].id,shelfIds:[],format:'',title:b.title,author:b.author||'',year:b.year||'',isbn:b.isbn||'',coverUrl:onlineCover(b.coverUrl)?b.coverUrl:'',copies:0,holding:'other',wish})
- control101(dialog,t('♡ Lisää toiveisiin','♡ Add to wishlist'),async()=>{
+ const wish104=control101(dialog,t('Lisää toiveisiin','Add to wishlist'),async()=>{
   if(await save([...books,draft(true)],'wish'))toast993(t('Lisätty toivelistalle','Added to wishlist'))
  })
- control101(dialog,t('📚 Lisää omaan kirjastoon','📚 Add to my library'),async()=>{
+ const add104=control101(dialog,t('Lisää omaan kirjastoon','Add to my library'),async()=>{
   const origin=dialog.firstChild,s=await share101('settings')
   if(!dialog.open||origin!==dialog.firstChild)return
   const dest=rooms.find(r=>!s.rooms[r.id])||rooms[0]
@@ -127,6 +127,8 @@ function lists102(b){
   hint.textContent=t('Tarkista hylly ja omistus ennen tallennusta. Jaetulle hyllylle lisätty kirja näkyy myös muille.','Check shelf and ownership before saving. Books added to shared shelves are visible to others.')
   form.prepend(hint)
  })
+ add104.insertAdjacentHTML('afterbegin',svg104('library')+' ')
+ wish104.insertAdjacentHTML('afterbegin',svg104('heart')+' ')
 }
 function autoLabel21(){
  return t('Etsi automaattisesti uusia kirjatietoja ja kuvia','Automatically check for new book details and photos')
