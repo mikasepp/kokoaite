@@ -207,16 +207,19 @@ async function votes988(){
   root.replaceChildren()
   function empty(){if(!root.children.length)root.textContent=t('Ei jaettuja arvosanoja.','No shared ratings.')}
   const byISBN=new Map(books.filter(b=>!b.nook).map(b=>[photoISBN(b.isbn),b]))
-  for(const {isbn,quarters} of data){
-   const b=byISBN.get(isbn),el=document.createElement('article')
-   el.innerHTML='<p><b>'+esc(b?.title||isbn)+'</b> · ★ '+(quarters/4).toLocaleString(en?'en':'fi')+'</p>'+(b?btn('show'+b.id,t('Avaa kirja','Open book')):'')+' <button type="button">'+t('Peru jako','Unshare')+'</button>'
+  const extra103=await db.rpc('ko_work103',{w:'mine'})
+  if(owner!==uid||!root.isConnected)return
+  if(extra103.error)throw Error()
+  for(const {isbn,quarters,w} of [...data,...extra103.data]){
+   const b=w?books.find(x=>ol103(x.work)?.toLowerCase()===w):byISBN.get(isbn),el=document.createElement('article')
+   el.innerHTML='<p><b>'+esc(b?.title||isbn||localStorage["vote103:"+owner+":"+w]||w.slice(0,12))+'</b> · ★ '+(quarters/4).toLocaleString(en?'en':'fi')+'</p>'+(b?btn('show'+b.id,t('Avaa kirja','Open book')):'')+' <button type="button">'+t('Peru jako','Unshare')+'</button>'
    root.append(el)
    const cancel=el.lastElementChild
    cancel.onclick=async()=>{
     if(uid!==owner)return
     cancel.disabled=true
     try{
-     const r=await db.rpc('ko_rating',{p_isbn:isbn,p_quarters:0})
+     const r=w?await db.rpc('ko_work103',{w,q:0}):await db.rpc('ko_rating',{p_isbn:isbn,p_quarters:0})
      if(r.error)throw Error()
      el.remove();empty()
     }catch{cancel.disabled=false;cancel.textContent=t('Yritä uudelleen','Try again')}

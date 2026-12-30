@@ -260,7 +260,7 @@ function restoreDialog(){
     if(Number.isSafeInteger(b.copies)&&b.copies>=0)out.copies=b.copies
     if(Array.isArray(b.shelfIds))out.shelfIds=b.shelfIds.map(x=>ids.get(x)).filter(Boolean)
     if(Array.isArray(b.tags))out.tags=parseTags(b.tags.join(','))
-    out.sessions=logs(b)
+    out.sessions=logs(b);out.reviews103=records103(b);if(typeof b.originalTitle==="string")out.originalTitle=b.originalTitle
     out.entries992=entries992(b)
     if(Array.isArray(b.activity99))out.activity99=b.activity99.filter(x=>x&&/^\d{4}-\d\d-\d\d$/.test(x.day)&&[x.pages,x.minutes,x.audio].every(n=>Number.isSafeInteger(n)&&n>=0))
     out.holding=holdingOf(out)
@@ -609,16 +609,16 @@ function show(b,details=false){
  '<button data-a="journal" class="'+(b.read?'on':'')+'" style="min-height:48px;padding:7px 5px;line-height:1.3;overflow-wrap:anywhere">'+t('Lukupäiväkirja','Reading journal')+
  '<span style="display:block;font-size:13px;font-weight:400;margin-top:2px">'+(b.read?'✓ ':'')+esc(progressOf(b))+'</span></button>'+starControl()+'</div>'+
  '<div class="tools">'+btn('edit',t('Muokkaa','Edit'))+(b.wish?btn('own',t('Siirrä hyllyyn','Move to shelf')):(!copiesOf(b)&&!b.loan?btn('own',t('Merkitse omaksi','Mark owned')):btn('loan',b.loan?t('Palauta','Return'):t('Lainaa','Lend'))))+btn('enrich',t('Täydennä','Compare'),'primary')+'</div>'+
- ratingPanel986(b)+tagRow(b)+
- '<div id="facts25">'+bookFacts(sized25(b))+'</div>'+bookPrices985(b)+
- (b.description?'<p style="white-space:pre-wrap;overflow-wrap:anywhere"><strong>'+t('Kuvaus','Description')+'</strong><br>'+esc(b.description)+'</p>':'')+
+ panel103(b)+(b.description?'<h3>'+t('Kuvaus','Description')+'</h3><div id="desc103"></div>':'')+
+ '<details><summary>'+t('Oma kirjani','My copy')+'</summary>'+esc([invName(b),b.acquired,b.loan].filter(Boolean).join(' · '))+bookPrices985(b)+'</details>'+
+ '<details><summary>'+t('Lukukokemukseni','My reading experience')+'</summary><div id="experience103">'+btn('journal',t('Lukupäiväkirja','Reading journal'),'wide')+
  (b.review?'<details '+(b.spoiler?'':'open')+'><summary>'+(b.spoiler?t('Juonipaljastus','Spoiler'):t('Sanallinen arvio','Written review'))+'</summary><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(b.review)+'</p></details>':'')+
- private992(b)+editionInfo(b)+
+ private992(b)+'</div></details><details><summary>'+t('Kirjan tiedot','Book details')+'</summary><div id="facts25">'+bookFacts(sized25(b))+'</div></details>'+editionInfo(b)+'<div id="related103"></div>'+tagRow(b)+
  (uid?btn('communityPhotos',t('Yhteisön kuvat','Community photos'),'wide')+btn('suggestCatalog',t('Ehdota tietoja','Suggest details'),'wide'):'')+
  (needsCover(b)?btn('cvSingle',t('Hae kansi käsin','Search for a cover'),'wide'):'')+'</div>')+
  (rooms.length>1?btn('transfer',t('Hylly · ','Shelf · ')+esc(roomName(rooms.find(r=>r.id===roomOf(b))||rooms[0])),'wide'):'')+
  '<small>'+t('Oma järjestys','Custom order')+'</small><div class="row">'+btn('left','← '+t('Siirrä','Move'))+btn('right',t('Siirrä','Move')+' →')+btn('remove',t('Poista','Delete'),'danger')+'</div>')
- if(!b.nook){bookVisibility101(b);bindStars(rating);bindTagEntry(b);bindRating986(b);checkSpine12(b)}
+ if(!b.nook){bookVisibility101(b);bindStars(rating);bindTagEntry(b);detail103(b);checkSpine12(b)}
  for(const el of dialog.querySelectorAll('[data-tag-index]'))el.onclick=()=>{
   const tag=b.tags[+el.dataset.tagIndex]
   const matches=books.filter(x=>!x.nook&&x.tags?.some(v=>v.toLowerCase()===tag.toLowerCase()))
@@ -1534,8 +1534,8 @@ function move(by){
  arr.splice(i,1);arr.splice(j,0,active);sort=localStorage.koSort='manual';save(arr,active.wish?'wish':'home')
 }
 function csv(){
- const keys=['paidCurrency','manualCurrency','acquisition','paid','manualPrice','estimate','priceSource','priceDate','shelf','tags','format','holding','listened','percent','copies','work','edition','publisher','language','originalLanguage','originalYear','contributors','rating','title','author','isbn','year','series','part','genre','pages','binding','description','added','acquired','published','w','h','d','read','wish','status','position','started','review','notes','sessions']
- let rows=[keys,...books.filter(b=>!b.nook).map(b=>keys.map(k=>String(k==='holding'?holdingOf(b):k==='sessions'?JSON.stringify(logs(b)):k==='status'?stateOf(b):k==='shelf'?rooms.filter(r=>onShelf(b,r.id)).map(roomName).join(', '):k==='copies'?copiesOf(b):k==='format'?b.format||'print':b[k]??'').replace(/^(?=\s*[=+@-])/,"'")))]
+ const keys=['originalTitle','reviews103','paidCurrency','manualCurrency','acquisition','paid','manualPrice','estimate','priceSource','priceDate','shelf','tags','format','holding','listened','percent','copies','work','edition','publisher','language','originalLanguage','originalYear','contributors','rating','title','author','isbn','year','series','part','genre','pages','binding','description','added','acquired','published','w','h','d','read','wish','status','position','started','review','notes','sessions']
+ let rows=[keys,...books.filter(b=>!b.nook).map(b=>keys.map(k=>String(k==='holding'?holdingOf(b):k==='reviews103'?JSON.stringify(records103(b)):k==='sessions'?JSON.stringify(logs(b)):k==='status'?stateOf(b):k==='shelf'?rooms.filter(r=>onShelf(b,r.id)).map(roomName).join(', '):k==='copies'?copiesOf(b):k==='format'?b.format||'print':b[k]??'').replace(/^(?=\s*[=+@-])/,"'")))]
  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(row=>row.map(x=>'"'+x.replaceAll('"','""')+'"').join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='Kokoaite.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
 }
 $('#lang').onclick=()=>{en=!en;localStorage.koLang=en?'en':'fi';if(config.url&&!uid)login();else draw()}
@@ -1716,7 +1716,7 @@ init().catch(err=>{
  stage==='SDK'?t('Supabase-kirjasto ei latautunut.','Supabase library failed to load.'):
  stage==='AUTH'?t('Istunnon tarkistus epäonnistui.','Session check failed.'):
  t('Hyllyn avaaminen epäonnistui. Jos virhe toistuu, ilmoita alla oleva koodi.','Could not open shelf. If this persists, report the code below.')
- main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.10.2.6 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
+ main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.10.3 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
  $('#retry').onclick=()=>location.reload()
 })
 async function exportShelf(){

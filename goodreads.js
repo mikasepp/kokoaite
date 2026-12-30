@@ -188,7 +188,7 @@ function workKey(b){
  return (b.work?.trim()||[b.author,b.title].join(' · ')).normalize('NFC').replace(/\s+/g,' ').toLowerCase()
 }
 function editionInfo(b){
- const others=books.filter(x=>!x.nook&&x.id!==b.id&&workKey(x)===workKey(b))
+ const others=related103(b).filter(x=>x.id!==b.id)
  return (others.length?'<details><summary>'+t('Muut mahdolliset painokset','Other possible editions')+' · '+others.length+'</summary>'+others.map(x=>btn('show'+x.id,esc([x.title,formats()[x.format||'print'],x.publisher,x.year,x.isbn].filter(Boolean).join(' · ')),'result')).join('')+'</details>':'')
 }
 function editionFields(b){
@@ -198,7 +198,7 @@ function editionFields(b){
  field('contributors',t('Muut tekijät pilkulla eroteltuna','Contributors separated by commas'),b.contributors)+
  field('publisher',t('Kustantaja','Publisher'),b.publisher)+field('language',t('Julkaisukieli','Publication language'),b.language)+field('originalLanguage',t('Alkuperäiskieli','Original language'),b.originalLanguage)+
  '<label>'+t('Yhdistä saman teoksen painokseen','Link to another edition')+'<select id="linkWork"><option value="">'+t('Valitse kirja…','Choose book…')+'</option>'+books.map((x,i)=>x.nook||x.id===b.id?'':'<option value="'+i+'">'+esc([x.title,x.author,x.year,formats()[x.format||'print'],x.isbn].filter(Boolean).join(' · '))+'</option>').join('')+'</select></label>'+
- field('originalYear',t('Alkuperäinen julkaisuvuosi','Original publication year'),b.originalYear,'number')+
+ field('originalTitle',t('Alkuperäinen nimi','Original title'),b.originalTitle)+field('originalYear',t('Alkuperäinen julkaisuvuosi','Original publication year'),b.originalYear,'number')+
  field('edition',t('Painoksen tiedot','Edition details'),b.edition)+field('work',t('Teostunniste (valinnainen)','Work identifier (optional)'),b.work)+
  '<small>'+t('Sama tunniste yhdistää myös erikieliset painokset. Tyhjänä verrataan nimeä ja tekijää.','Use a shared identifier for translations. Blank compares title and author.')+'</small>'+
  shelfFields(b)
