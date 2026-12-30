@@ -54,16 +54,101 @@ function index104(b){
  const author=author103(b.author),title=norm104(b.title),series=seriesLabel(b)
  return {b,author,title,series,isbn:photoISBN(b.isbn||b.isbn10),text:norm104([b.title,b.originalTitle,b.author,b.series,b.genre,b.publisher,b.contributors,b.isbn,b.isbn10,...(b.tags||[])].join(' '))}
 }
-function work104(x){
- const b=x.b
- if(!x.author)return 'id:'+(x.isbn||b.id||[x.title,b.source,b.year,b.publisher].join('|'))
- return [x.author,norm104(b.originalTitle||b.title),norm104(x.series.series),String(x.series.part||'')].join('|')
+// One insertion, deletion, substitution or adjacent transposition.
+// Never use spelling similarity as evidence of work identity.
+function near104(a,b){
+ if(a.length<4||b.length<3||Math.abs(a.length-b.length)>1||/\d/.test(a+b))return false
+ if(a.length>b.length)[a,b]=[b,a]
+ let i=0
+ while(i<a.length&&a[i]===b[i])i++
+ if(a.length!==b.length)return a.slice(i)===b.slice(i+1)
+ return a.slice(i+1)===b.slice(i+1)||(a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2))
+}
+const workId104=x=>ol103(x.b.work)||(x.b.work?workKey(x.b):'')
+const titles104=x=>[norm103(x.b.title),norm103(x.b.originalTitle)].filter(Boolean)
+function editionKeys104(rows){
+ const links=new Map(),parts=new Map(),series=new Map(),ids=new Map()
+ function add(map,k,v){
+  if(v)map.set(k,map.has(k)&&map.get(k)!==v?null:v)
+ }
+ const name=(x,n)=>JSON.stringify([x.author,n])
+ for(const [x] of rows){
+  const [title,original]=titles104(x)
+  if(x.author&&original&&title!==original)add(links,name(x,title),original)
+ }
+ function base(x){
+  const [title,original]=titles104(x)
+  return name(x,original||links.get(name(x,title))||title)
+ }
+ for(const [x] of rows){
+  const k=base(x)
+  add(parts,k,String(x.series.part||''))
+  if(!x.b.originalTitle&&!links.has(name(x,norm103(x.b.title))))add(series,k,norm103(x.series.series))
+ }
+ function key(x){
+  const k=base(x)
+  if(!x.author||!x.title||links.get(name(x,norm103(x.b.title)))===null&&!x.b.originalTitle)return x
+  return JSON.stringify([k,parts.get(k)===null?String(x.series.part||''):'',series.get(k)===null?norm103(x.series.series):''])
+ }
+ for(const [x] of rows)add(ids,key(x),workId104(x))
+ return x=>{
+  const k=key(x),id=workId104(x)||ids.get(k)
+  return id?'work:'+id:k
+ }
+}
+function controls104(root,paint){
+ const panel=document.createElement('section'),fields={},toggle=document.createElement('button')
+ panel.className='refine104';panel.hidden=true;panel.id='refine104'
+ toggle.className='refineButton104';toggle.type='button';toggle.setAttribute('aria-controls',panel.id)
+ toggle.setAttribute('aria-expanded','false')
+ toggle.onclick=()=>{panel.hidden=!panel.hidden;toggle.setAttribute('aria-expanded',String(!panel.hidden))}
+ root.querySelector('.meta104').before(toggle,panel)
+ const all=t('Kaikki','All')
+ function field(k,title,values){
+  const label=document.createElement('label'),select=document.createElement('select')
+  label.textContent=title;select.name=k;fields[k]=select
+  for(const [v,s] of Object.entries(values))select.add(new Option(s,v))
+  select.onchange=paint;label.append(select);panel.append(label)
+ }
+ field('order',t('Järjestä','Sort by'),{'':t('Osuvuus','Relevance'),title:t('Nimi A–Ö','Title A–Z'),author:t('Kirjailija','Author'),new:t('Uusimmat','Newest'),old:t('Vanhimmat','Oldest')})
+ field('language',t('Kieli','Language'),{'':all,fi:t('Suomi','Finnish'),en:t('Englanti','English'),sv:t('Ruotsi','Swedish')})
+ field('format',t('Formaatti','Format'),{'':all,...formats()})
+ field('source',t('Lähde','Source'),{'':all,mine:t('Oma kirjasto','My library')})
+ field('status',t('Oma lukutila','My reading status'),{'':all,unread:t('Lukematta','Unread'),reading:t('Kesken','Reading'),paused:t('Keskeytetty','Paused'),read:t('Luettu','Read')})
+ field('shelf',t('Kokoelma','Collection'),{'':all,owned:t('Omistetut','Owned'),borrowed:t('Lainatut','Borrowed'),wish:t('Toiveet','Wishlist'),fav:t('Suosikit','Favourites')})
+ function reset(){for(const f of Object.values(fields))f.selectedIndex=0;paint()}
+ button104(panel,t('Tyhjennä rajaukset','Reset filters'),reset,'plain')
+ button104(panel,t('Näytä tulokset','Show results'),()=>toggle.click(),'primary')
+ function sync(tab,items,hide,local){
+  toggle.hidden=hide;panel.hidden=hide||toggle.getAttribute('aria-expanded')!=='true'
+  const names=['authors','series'].includes(tab)
+  fields.order.parentElement.hidden=names
+  const web=['all','web'].includes(tab)
+  fields.source.parentElement.hidden=!web
+  const mine=fields.source.options[1]
+  mine.hidden=mine.disabled=tab==='web'
+  if(mine.disabled&&mine.selected)fields.source.selectedIndex=0
+  for(const k of ['status','shelf'])fields[k].parentElement.hidden=tab==='web'
+  for(const k of ['language','source']){
+   const f=fields[k],seen=new Set(Array.from(f.options,o=>o.value))
+   for(const x of items){
+    const value=k==='language'?langCode(x.b.language):local.has(x)?'':x.b.source
+    if(value&&!seen.has(value)){seen.add(value);f.add(new Option(value,value))}
+   }
+  }
+  const filters=Object.fromEntries(Object.entries(fields).map(([k,f])=>[k,f.parentElement.hidden?'':f.value]))
+  const n=Object.values(filters).filter(Boolean).length
+  toggle.textContent=t('Rajaa ja järjestä','Filter and sort')+(n?' · '+n:'')
+  toggle.classList.toggle('active',!!n)
+  return filters
+ }
+ return {sync,reset}
 }
 function same104(a,x){
  if(a.isbn&&x.isbn===a.isbn)return true
+ if(a.b.work&&x.b.work)return workId104(a)===workId104(x)
  if(a.series.part&&x.series.part&&String(a.series.part)!==String(x.series.part))return false
- if(a.b.work&&x.b.work)return workKey(a.b)===workKey(x.b)
- return a.author&&x.author===a.author&&[a.title,norm104(a.b.originalTitle)].some(n=>n&&[x.title,norm104(x.b.originalTitle)].includes(n))
+ return a.author&&x.author===a.author&&titles104(a).some(n=>titles104(x).includes(n))
 }
 function tile104(b){
  const url=b.cover||b.coverUrl
@@ -81,13 +166,15 @@ function search104(initial='',camera=false){
  modal(t('Haku','Search'),'<section id="s104"><form><label>'+svg104('search')+'<input aria-label="'+t('Hakusana','Search term')+'" type="search" autocomplete="off" enterkeyhint="search" placeholder="'+t('Kirja, tekijä tai ISBN','Book, author or ISBN')+'"></label></form><div class="tabs104"></div><div class="camera104" hidden></div><div class="meta104"></div><div class="hits104"></div></section>')
  const root=$('#s104'),get=s=>root.querySelector(s),field=get('input'),hits=get('.hits104'),bar=get('.meta104'),cam=get('.camera104')
  let tab='all',timer,ctrl,query='',online=[],failed=false,pending=false,group=localStorage[pref104('group')]!=='0',limit=24,revision=0
+ const localSet=new Set(local),localRows=local.map(x=>[x]),localKey=editionKeys104(localRows)
+ const controls=controls104(root,()=>{limit=24;paint()})
  const live=()=>root.isConnected&&dialog.open&&owner===uid
  const remember=()=>{if(query)history104('queries',query)}
  const jump=fn=>()=>{remember();return fn()}
  function scanNow(){
   stop();cam.hidden=false;cam.innerHTML='<video playsinline muted></video><div></div>'
   button104(cam,t('Sulje kamera','Close camera'),()=>{stop();cam.hidden=true;cam.replaceChildren()})
-  scan(get('video'),code=>{stop();cam.hidden=true;cam.replaceChildren();choose('all',code,true)},get('.camera104 div'))
+  scan(get('video'),code=>{stop();cam.hidden=true;cam.replaceChildren();controls.reset();choose('all',code,true)},get('.camera104 div'))
  }
  button104(get('form'),t('Lue viivakoodi','Scan barcode'),scanNow,'icon104','scan')
  button104(get('form'),t('Haun asetukset','Search settings'),searchSettings104,'icon104','filter')
@@ -109,13 +196,13 @@ function search104(initial='',camera=false){
   for(const q of queries)button104(hits,q,()=>choose('all',q,true),'past104','time')
   if(queries.length||recent.length)button104(hits,t('Tyhjennä historia','Clear history'),()=>{for(const k of ['queries','recent'])localStorage.removeItem(pref104(k));paint()},'plain')
  }
- function card(container,x,remote){
+ function card(container,x,remote,close=false){
   const b=x.b,matched=remote?local.filter(y=>same104(y,x)).sort((a,c)=>Number(c.isbn===x.isbn&&!!x.isbn)-Number(a.isbn===x.isbn&&!!x.isbn)||copiesOf(c.b)-copiesOf(a.b)):[x]
   const own=matched[0]?.b,exact=!!own&&(!remote||!!x.isbn&&matched[0].isbn===x.isbn)
   const el=document.createElement('article')
   const meta=[b.language,formats()[b.format],b.year,b.isbn].filter(Boolean).join(' · ')
   const series=[x.series.series,x.series.part&&'#'+x.series.part].filter(Boolean).join(' ')
-  const state=[]
+  const state=close?[t('Lähiosuma','Close match')]:[]
   if(own){
    if(!exact){
     const type=own.language&&b.language&&langCode(own.language)!==langCode(b.language)?t('Toinen kieli','Different language'):own.format&&b.format&&own.format!==b.format?t('Toinen formaatti','Different format'):t('Mahdollinen toinen painos','Possible other edition')
@@ -195,11 +282,47 @@ function search104(initial='',camera=false){
  function paint(){
   if(!live())return
   const code=photoISBN(query),words=norm104(query).split(' ').filter(Boolean),digits=query.replace(/[\s-]/g,'')
-  const matches=x=>code?x.isbn===code:words.every(w=>x.text.includes(w))||(/^\d{4,}$/.test(digits)&&x.isbn.includes(digits))
-  const own=local.filter(x=>matches(x)&&(tab!=='wish'||x.b.wish))
-  const normalized=norm104(query),rank=x=>x.title===normalized?0:x.title.startsWith(normalized)?1:2
-  if(query)own.sort((a,b)=>rank(a)-rank(b))
-  else own.sort((a,b)=>String(b.b.added||'').localeCompare(String(a.b.added||'')))
+  const remote=['all','web'].includes(tab)
+  const f=controls.sync(tab,remote?[...local,...online]:local,!query&&remote,localSet)
+  function include(x,web){
+   const b=x.b
+   if(f.language&&langCode(b.language)!==f.language||f.format&&(b.format||(web?'unknown':'print'))!==f.format)return false
+   if(f.source&&(web?b.source:'mine')!==f.source)return false
+   if(web)return !f.status&&!f.shelf
+   if(f.status&&stateOf(b)!==f.status)return false
+   return !f.shelf||(f.shelf==='wish'?b.wish:f.shelf==='fav'?b.favorite1031:holdingOf(b)===f.shelf)
+  }
+  const normalized=norm104(query),approx=new Set()
+  function matches(x){
+   if(code)return x.isbn===code
+   if(/^\d{4,}$/.test(digits))return x.isbn.includes(digits)||x.text.includes(digits)
+   const missing=words.filter(w=>!x.text.includes(w))
+   if(!missing.length)return true
+   if(missing.length!==1||missing[0].length<4)return false
+   const tokens=norm104([x.b.title,x.b.originalTitle,x.b.series,x.b.author].join(' ')).split(' ')
+   if(!tokens.some(v=>near104(missing[0],v)))return false
+   approx.add(x);return true
+  }
+  const eligible=local.filter(x=>include(x,false)&&(tab!=='wish'||x.b.wish))
+  const own=eligible.filter(matches)
+  if(query&&!code&&!/^[\d\s-]+$/.test(query)&&['all','mine','wish'].includes(tab)){
+   const direct=new Set(own),keys=new Set(own.filter(x=>!approx.has(x)).map(localKey))
+   for(const x of eligible)if(!direct.has(x)&&keys.has(localKey(x)))own.push(x)
+  }
+  const rank=x=>approx.has(x)?3:x.title===normalized?0:x.title.startsWith(normalized)?1:2
+  if(!query)own.sort((a,b)=>String(b.b.added||'').localeCompare(String(a.b.added||'')))
+  function compare([a],[b]){
+   const order=f.order
+   if(order==='new'||order==='old'){
+    const y=parseInt(a.b.year)||0,z=parseInt(b.b.year)||0
+    if(y!==z)return !y?1:!z?-1:order==='new'?z-y:y-z
+   }
+   if(order==='author'){
+    const x=byline(a.b.author)||'',y=byline(b.b.author)||''
+    if(x!==y)return !x?1:!y?-1:x.localeCompare(y,en?'en':'fi')
+   }
+   return order?String(a.b.title||'').localeCompare(String(b.b.title||''),en?'en':'fi',{numeric:true}):rank(a)-rank(b)
+  }
   for(const a of get('.tabs104').children)a.setAttribute('aria-pressed',String(tab===a.dataset.tab))
   hits.replaceChildren();bar.replaceChildren()
   if(!query&&['all','web'].includes(tab)){
@@ -221,22 +344,17 @@ function search104(initial='',camera=false){
    if(groups.size>limit)button104(hits,t('Näytä lisää','Show more'),()=>{limit+=24;paint()},'wide')
    return
   }
-  const remote=['all','web'].includes(tab)
   const rows=tab==='web'?[]:own.map(x=>[x,false])
   const isbns=new Set(rows.map(([x])=>x.isbn).filter(Boolean))
   if(remote)for(const x of online){
-   if(code&&code!==x.isbn||x.isbn&&isbns.has(x.isbn))continue
+   if(!include(x,true)||code&&code!==x.isbn||x.isbn&&isbns.has(x.isbn))continue
    if(x.isbn)isbns.add(x.isbn)
    rows.push([x,true])
   }
-  const grouped=new Map(),alias=new Map()
-  for(const [x] of rows)if(x.b.work){
-   const k=work104(x),id=workKey(x.b)
-   alias.set(k,alias.has(k)&&alias.get(k)!==id?null:id)
-  }
+  rows.sort(compare)
+  const grouped=new Map(),keyOf=group&&!code?(remote&&online.length?editionKeys104([...localRows,...rows.filter(pair=>pair[1])]):localKey):x=>x
   for(const [x,web] of rows){
-   const work=x.b.work?workKey(x.b):alias.get(work104(x))
-   const key=group&&!code?(work?'work:'+work:work104(x)):x
+   const key=keyOf(x)
    if(!grouped.has(key))grouped.set(key,[])
    grouped.get(key).push([x,web])
   }
@@ -244,14 +362,16 @@ function search104(initial='',camera=false){
   caption.role='status'
   caption.textContent=(grouped.size?t('Tuloksia · ','Results · ')+grouped.size:pending?'':t('Ei osumia','No results'))+(pending?t('  Haetaan…','  Searching…'):failed?t('  Osa lähteistä ei vastannut','  Some sources unavailable'):'')
   bar.append(caption)
+  if(approx.size&&tab!=='web')bar.append(t('Mukana lähiosumia','Includes close matches'))
+  if(!grouped.size&&Object.values(f).some(Boolean))button104(bar,t('Poista rajaukset','Clear filters'),controls.reset,'plain')
   if(!code)button104(bar,group?t('Kaikki painokset','All editions'):t('Ryhmittele','Group'),()=>{group=!group;paint()},'plain')
   if(remote&&words.length&&query.length<3)bar.append(t('Verkkohaku alkaa kolmesta merkistä.','Type three characters to search online.'))
   for(const entries of [...grouped.values()].slice(0,limit)){
-   card(hits,...entries[0])
+   card(hits,...entries[0],approx.has(entries[0][0]))
    if(entries.length>1){
     const details=document.createElement('details')
     details.innerHTML='<summary>'+t('Muut osumat ja painokset','Other matches and editions')+' · '+(entries.length-1)+'</summary>'
-    details.ontoggle=()=>{if(details.open&&details.childElementCount===1)for(const pair of entries.slice(1))card(details,...pair)}
+    details.ontoggle=()=>{if(details.open&&details.childElementCount===1)for(const pair of entries.slice(1))card(details,...pair,approx.has(pair[0]))}
     hits.lastChild.append(details)
    }
   }
