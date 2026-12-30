@@ -292,7 +292,7 @@ function detail103(b){
  const row=(name,list,parts=false)=>list.length?'<h3>'+name+'</h3><div class="strip103">'+list.slice(0,30).map(x=>'<div>'+book(x,Math.min(96/x.w,139/x.h),false)+'<small>'+esc([parts&&seriesLabel(x).part,x.title].filter(Boolean).join(' · '))+'</small></div>').join('')+'</div>':''
  const list=(name,items)=>modal(name,btn('show'+b.id,t('Takaisin kirjaan','Back to book'),'wide')+items.map(x=>btn('show'+x.id,esc(x.title),'wide')).join(''))
  const head=root.querySelector('h2')
- head.innerHTML='<small id="original103">'+esc(b.originalTitle)+'</small>'+(author?'<button class="plain" id="author103">'+esc(author)+' ›</button>':'')+'<button id="share103" class="plain">'+t('Jaa','Share')+' ↗</button>'
+ head.innerHTML='<small id="original103">'+esc(b.originalTitle)+'</small>'+(author?'<button class="plain" id="author103">'+esc(author)+' ›</button>':'')+'<button id="share103" class="plain">'+t('Jaa','Share')+' <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M12 15V3m-5 5 5-5 5 5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>'
  if(author)$('#author103').onclick=()=>list(author,[b,...by])
  $('#share103').onclick=async()=>{
   const text=[b.title,author,b.isbn].filter(Boolean).join(' · ')
@@ -312,6 +312,13 @@ function detail103(b){
  fav.title=t('Yksityinen suosikki','Private favourite')
  tags.insertAdjacentHTML('beforeend','<span>'+esc(b.wish?t('Toive','Wish'):holdingLabels()[holdingOf(b)])+'</span>')
  const tools=root.querySelector('.tools'),primary=document.createElement('div')
+ const enrich=tools.querySelector('[data-a="enrich"]')
+ enrich.classList.remove('primary')
+ enrich.style.cssText='min-height:44px;padding:8px 12px;font-size:15px;margin:2px 0'
+ const actions=document.createElement('span')
+ actions.style.cssText='display:flex;align-items:center;gap:4px;margin-left:auto'
+ actions.append(enrich,head.querySelector('#share103'))
+ head.append(actions)
  primary.className='quick103'
  primary.innerHTML='<button class="primary"></button><button aria-expanded="false" aria-label="'+t('Lisää toimintoja','More actions')+'">⌄</button>'
  tags.after(primary);primary.after(tools);tools.style.display='none'
