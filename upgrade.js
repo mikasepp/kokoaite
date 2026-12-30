@@ -55,6 +55,15 @@ function picker985(prices=false,single=null,subset=null){
   if(!live())return
   if(!prices){
    const target=dest.value
+   if(uid){
+    run.disabled=true
+    try{
+     const s=await share101('settings')
+     if(!live()||dest.value!==target)return
+     if(s.rooms?.[target]&&s.rooms[target].mode!=='private'&&!await confirm101(t('Lisätäänkö valitut kirjat jaetulle hyllylle?','Add selected books to this shared shelf?')))return
+    }catch{if(live())notice101(error101());return}finally{run.disabled=false}
+    if(!live()||dest.value!==target)return
+   }
    if(await save(base.map(b=>selected.has(b)&&!onShelf(b,target)?{...b,shelfIds:[...new Set([...(b.shelfIds||[]),target])]}:b)))selectRoom(target)
    return
   }
@@ -352,7 +361,7 @@ function reset985(){
 window.addEventListener('scroll',()=>{if(!dialog.open&&!restoring985)remember985()})
 document.addEventListener('click',remember985,true)
 document.addEventListener('input',e=>{
- if(e.target.closest('#unit989,#rows989,#edit,#journal,#pilot,#prop,#roomForm,#widgets985'))dirty985=true
+ if(e.target.closest('#unit989,#rows989,#edit,#journal,#pilot,#prop,#roomForm,#member105,#order105,#widgets985'))dirty985=true
  if(e.target.id==='search')queueMicrotask(remember985)
 })
 window.addEventListener('beforeunload',e=>{if(dirty985&&!picker993){e.preventDefault();e.returnValue=''}})
