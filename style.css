@@ -83,3 +83,14 @@ input[type=color]{padding:4px}form,label,.grid,input[type=file]{min-width:0;max-
 #cal99 [data-day][aria-pressed=true]{outline:3px solid #c69336}
 #cal99 th:first-child{text-align:left}
 #entry99 label{display:block;margin:.6rem 0}
+/* The empty third track leaves the browser overlay clear of all five targets. */
+.library nav.edge45{
+ --half-gap:clamp(24px,calc(50% - 132px),28px);
+ --add-size:clamp(40px,calc(50% - var(--half-gap) - 88px),47px);
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,calc(25% - var(--half-gap)/2 - 4px))) calc(2 * var(--half-gap) + 8px) var(--add-size) repeat(2,minmax(0,1fr));
+}
+.library nav.edge45 button:not(.plus){width:100%;padding-inline:0;white-space:nowrap;min-height:44px}
+.library nav.edge45 .plus{grid-column:4;width:100%;height:auto;aspect-ratio:1;padding:0;place-items:center}
+@media(max-width:355px){.library nav.edge45 button:not(.plus){font-size:12px}}
+@media(max-width:319px){.library nav.edge45 button:not(.plus){font-size:11px}}
