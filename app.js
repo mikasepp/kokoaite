@@ -124,11 +124,11 @@ function restoreLayouts(data,items,ids){
 function roomBar(){
  const r=rooms.find(x=>x.id===room)||rooms[0]
  main.dataset.light=r.light||'';main.dataset.leaf=r.leaf||''
- if(page!=='home'){arranging=false;return}
+ if(page!=='home'){arranging=false;if(['wish','loans'].includes(page))$('.tools')?.insertAdjacentHTML('afterend',btn('select52',t('Valitse','Select'),'plain'));return}
  const selected=smartShelves()[room]||(room?roomName(r):t('Kaikki hyllyt','All shelves'))
  $('.tools').insertAdjacentHTML('afterend','<div class="roomBar"><button id="rooms" aria-haspopup="dialog"><span>'+esc(selected)+'</span></button>'+btn('rooms',t('Hallitse','Manage'))+btn('drag',arranging?t('Valmis','Done'):t('Siirrä','Arrange'),arranging?'on':'')+'</div>')
  $('#rooms').onclick=()=>shelves105()
- $('.roomBar').insertAdjacentHTML('afterend','<div style="text-align:center;margin-top:6px">'+btn('layouts',t('Järjestykset','Layouts'),'plain')+(smartId51(room)?btn('editSmart51',t('Muokkaa ehtoja','Edit rules'),'plain'):'')+(room==='@unread'?btn('unread1031',t('Rajaa hyllyä','Filter shelf'),'plain'):'')+'</div>')
+ $('.roomBar').insertAdjacentHTML('afterend','<div style="text-align:center;margin-top:6px">'+(!arranging?btn('select52',t('Valitse','Select'),'plain'):'')+btn('layouts',t('Järjestykset','Layouts'),'plain')+(smartId51(room)?btn('editSmart51',t('Muokkaa ehtoja','Edit rules'),'plain'):'')+(room==='@unread'?btn('unread1031',t('Rajaa hyllyä','Filter shelf'),'plain'):'')+'</div>')
  $('#rack').classList.toggle('dragging',arranging)
  $('#sort').disabled=arranging
  if(arranging){bindDrag();$(".roomBar").insertAdjacentHTML('afterend','<small style="display:block;text-align:center;margin-top:8px">'+t('Vedä kirja haluamasi kirjan paikalle.','Drag a book onto another to move it.')+'</small>')}
@@ -308,6 +308,7 @@ if(samsung46){
 }
 
 function draw(){
+ if(bulk52&&!valid52(bulk52))exit52()
  const previousY=scrollY
  const sameShelf=(page==='home'||page==='wish')&&main.dataset.shelf994===JSON.stringify([uid,page,room])
  if(room&&hiddenShelves().includes(room))room=localStorage['koRoom:'+(uid||'demo')]=''
@@ -479,6 +480,7 @@ function racks(){
  while(rows.length<Math.ceil((innerHeight-120)/(height+16)))rows.push('')
  el.innerHTML='<div class="shelf">'+rows.map(r=>'<div class="rack '+(spine?'spines':'')+'">'+r+'</div>').join('')+'</div>'
  if(spine)el.querySelectorAll(".spines:has([data-angle]:not([data-angle='0']))").forEach(supportRow)
+ refresh52()
 }
 let layoutWidth12=innerWidth
 window.onresize=()=>{
@@ -1703,6 +1705,7 @@ document.addEventListener('click',async e=>{
   const id=$('#targetRoom').value
   return change({room:id,shelfIds:selectedShelves(id)}).then(ok=>{if(ok&&!active.wish)selectRoom(id)})
  }
+ if(a==='select52')return bulk52?exit52():begin52()
  if(a==='drag'){arranging=!arranging;sort=localStorage.koSort='manual';term=tagFilter=languageFilter=readFilter='';draw();return}
  if(a.startsWith('show')&&arranging&&main.contains(e.target))return
  if(/^place[012]$/.test(a)){
@@ -1801,7 +1804,7 @@ init().catch(err=>{
  stage==='SDK'?t('Supabase-kirjasto ei latautunut.','Supabase library failed to load.'):
  stage==='AUTH'?t('Istunnon tarkistus epäonnistui.','Session check failed.'):
  t('Hyllyn avaaminen epäonnistui. Jos virhe toistuu, ilmoita alla oleva koodi.','Could not open shelf. If this persists, report the code below.')
- main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.10.5.1 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
+ main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.10.5.2 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
  $('#retry').onclick=()=>location.reload()
 })
 async function exportShelf(){

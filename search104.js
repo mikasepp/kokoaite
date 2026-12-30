@@ -279,6 +279,8 @@ function search104(initial='',camera=false){
   if(b.author)more(t('Kirjailijan kirjat','Books by author'),()=>choose('all',byline(b.author),true))
   more(t('Etsi muita painoksia','Find other editions'),()=>choose('web',b.title,true),'search')
   more(t('Jaa tiedot','Share details'),async()=>{const text=[b.title,byline(b.author),b.isbn].filter(Boolean).join(' · ');if(navigator.share){try{await navigator.share({text})}catch(e){if(e.name!=='AbortError')throw e}}else{await navigator.clipboard.writeText(text);toast993(t('Kopioitu','Copied'))}})
+  if(own&&exact)button104(actions,t('Hyllyt','Shelves'),jump(()=>membership105(own)),'icon104','library')
+  else if(own)more(t('Oman painoksen hyllyt','My edition shelves'),()=>membership105(own),'library')
   const toggle=button104(actions,t('Muut toiminnot','More actions'),()=>{extra.hidden=!extra.hidden;toggle.setAttribute('aria-expanded',!extra.hidden)},'icon104','more')
   toggle.setAttribute('aria-expanded','false')
  }

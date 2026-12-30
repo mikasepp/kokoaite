@@ -1,0 +1,16 @@
+#rack .book{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.selecting52{padding-bottom:155px}
+.selecting52 [data-a=select52]{visibility:hidden}
+.pick52[aria-pressed=true]{outline:3px solid #e6bc65;outline-offset:-3px}
+.mark52{position:absolute;top:4px;right:0;width:min(26px,100%);aspect-ratio:1;border:2px solid white;box-sizing:border-box;background:#17352dbd;border-radius:50%;pointer-events:none;z-index:6;display:grid;place-items:center;box-shadow:0 1px 5px #0006}
+.mark52 svg{visibility:hidden;width:90%;height:auto}
+[aria-pressed=true] .mark52{background:#ffdf92;color:#103e31}
+[aria-pressed=true] .mark52 svg{visibility:visible}
+#bar52{position:fixed;bottom:calc(76px + env(safe-area-inset-bottom));left:5px;right:5px;margin:auto;max-width:510px;display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:4px;align-items:center;padding:6px;border-radius:18px;background:#fbf8ef;color:#103e31;box-shadow:0 4px 24px #0004;z-index:9;font-size:14px;text-align:center}
+#bar52 button{padding:4px 2px;font-size:14px;min-height:42px;display:flex;align-items:center;justify-content:center;gap:3px}
+#bar52 svg{width:17px;height:17px}
+#bar52 button:disabled{opacity:.48}
+#bulk52 .targets52 label[hidden]{display:none!important}
+#bulk52 [type=submit]{position:sticky;bottom:0}
+#bulk52 summary,#series52 summary{padding:12px 0;font-weight:600;cursor:pointer}
+#bulk52 p,#series52 p{overflow-wrap:anywhere}
