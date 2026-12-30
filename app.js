@@ -325,10 +325,30 @@ function sized25(b){
  const saved=coverSizes25.get(b)
  return saved&&saved.src===(b.cover||b.coverUrl)?coverEstimate25(b,saved.ratio):b
 }
+// A legacy photo may have been rectified to a placeholder width.
+// A corrected crop takes precedence over that file's pixel dimensions.
+function frontHint26(b){
+ const physical=b.w/b.h,meta=b.photo993?.cover
+ const corrected=Number(b.imageRatio993?.cover||meta?.ratio)
+ if(b.undo993?.cover&&corrected>=.2&&corrected<=2)return corrected
+ if(b.sizeSource==='manual'||b.sizeSource==='verified'||b.sizeSource==='Open Library'||(b.measurements?.w&&b.measurements?.h))return physical
+ if(!b.cover||b.coverUrl||b.sources?.cover||['search','gallery','community'].includes(meta?.origin))return 0
+ if(b.binding==='soft'||(!b.binding&&b.h<=200&&!meta?.origin)){
+  // Negative hints are fallbacks for unusually broad paperback scans only.
+  return -(physical>=.45&&physical<=.7?physical:129/198)
+ }
+ return 0
+}
+function frontRatio26(hint,raw){
+ return hint>0?hint:hint<0&&raw>.76&&raw<.95&&raw>-hint*1.14?-hint:raw
+}
 function fitFront25(card,img){
  if(!card||card.dataset.solid!=='1'||!img.naturalHeight)return
- const ratio=img.naturalWidth/img.naturalHeight
- if(!(ratio>0))return
+ const raw=img.naturalWidth/img.naturalHeight
+ const ratio=frontRatio26(Number(card.dataset.frontHint),raw)
+ if(!(ratio>0&&Number.isFinite(ratio)))return
+ if(img.parentElement===card)img.style.objectFit=ratio===raw?'contain':'fill'
+ else if(ratio!==raw)card.style.backgroundSize='100% 100%' 
  const initial=card.front25??={w:parseFloat(card.style.width),h:parseFloat(card.style.height)}
  const hero=card.closest('.hero'),row=card.closest('.rack')
  const max=hero?Math.min(200,hero.clientWidth||200):row?Infinity:initial.w
@@ -359,7 +379,7 @@ function frontLoaded25(img){fitFront25(img.parentElement,img)}
 function book(b,scale,side){
  let w=(side?b.d:b.w)*scale,h=b.h*scale,i=b.art,photo=side?b.back:b.cover
  let bg=b.scene!=null?'background-image:url('+nookSheet+');background-size:300% 100%;background-position:'+b.scene*50+'% 0':photo&&(side||b.nook)?'background-image:url('+photo+');background-size:'+(side||b.undo993?.[side?'back':'cover']?'100% 100%':'contain')+';background-position:center;background-repeat:no-repeat':!photo&&(!side||b.nook)&&i!=null?'background-image:url(art.webp);background-size:400% 300%;background-position:'+i%4*100/3+'% '+Math.floor(i/4)*50+'%':''
- return '<button data-angle="'+leanAngle(b)+'" data-solid="'+(+(!b.nook&&!b.decor&&!b.decoration))+'" '+(sort==='series' &&b.series&&!b.nook?'data-group="'+esc(side?b.part||'◆':b.series+(b.part?' · '+b.part:''))+'" ':'')+'aria-label="'+esc(b.title)+'" data-a="show'+b.id+'" class="book '+(b.nook?'nook':'')+'" style="width:'+w+'px;height:'+h+'px;background-color:'+(side&&b.tone?b.tone:b.color)+';'+bg+'">'+(!side&&!photo&&/^https:\/\/((?:www\.)?gutenberg\.org|otava\.kauppakv\.fi|kirjat\.finlit\.fi|siltala\.fi|is[0-9]+\.mzstatic\.com|books\.google\.com|covers\.openlibrary\.org|api\.finna\.fi)\//.test(b.coverUrl)?'<img alt="" referrerpolicy="no-referrer" src="'+esc(b.coverUrl)+'" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:1" onload="frontLoaded25(this)" onerror="this.hidden=true">':'')+(side&&!photo&&!b.nook&&!b.tone&&(b.cover||/^https:\/\/((?:www\.)?gutenberg\.org|otava\.kauppakv\.fi|kirjat\.finlit\.fi|siltala\.fi|is[0-9]+\.mzstatic\.com|books\.google\.com|covers\.openlibrary\.org|api\.finna\.fi)\//.test(b.coverUrl))?'<img class="tint" alt="" referrerpolicy="no-referrer" src="'+esc(b.cover||b.coverUrl)+'" onerror="this.hidden=true">':'')+(!side&&photo&&!b.nook?'<img style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:1" alt="" onerror="this.hidden=true" onload="frontLoaded25(this)" src="'+esc(photo)+'">':'')+(photo||b.nook?'':side?'<span class="back" >✦<span>'+esc(b.title)+'</span><b>'+esc(b.part||'◆')+'</b></span>':'<span class="face">'+esc(String(b.author||'').replace(/^([^,;]+),\s*([^,;]+)$/,'$2 $1'))+'<strong style="font-size:'+Math.min(12.5,145/Math.max(...String(b.title).split(/\s+/).map(w=>w.length),1))+'cqw">'+esc(b.title)+'</strong></span>')+'</button>'
+ return '<button data-front-hint="'+(side||b.nook?0:frontHint26(b))+'" data-angle="'+leanAngle(b)+'" data-solid="'+(+(!b.nook&&!b.decor&&!b.decoration))+'" '+(sort==='series' &&b.series&&!b.nook?'data-group="'+esc(side?b.part||'◆':b.series+(b.part?' · '+b.part:''))+'" ':'')+'aria-label="'+esc(b.title)+'" data-a="show'+b.id+'" class="book '+(b.nook?'nook':'')+'" style="width:'+w+'px;height:'+h+'px;background-color:'+(side&&b.tone?b.tone:b.color)+';'+bg+'">'+(!side&&!photo&&/^https:\/\/((?:www\.)?gutenberg\.org|otava\.kauppakv\.fi|kirjat\.finlit\.fi|siltala\.fi|is[0-9]+\.mzstatic\.com|books\.google\.com|covers\.openlibrary\.org|api\.finna\.fi)\//.test(b.coverUrl)?'<img alt="" referrerpolicy="no-referrer" src="'+esc(b.coverUrl)+'" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:1" onload="frontLoaded25(this)" onerror="this.hidden=true">':'')+(side&&!photo&&!b.nook&&!b.tone&&(b.cover||/^https:\/\/((?:www\.)?gutenberg\.org|otava\.kauppakv\.fi|kirjat\.finlit\.fi|siltala\.fi|is[0-9]+\.mzstatic\.com|books\.google\.com|covers\.openlibrary\.org|api\.finna\.fi)\//.test(b.coverUrl))?'<img class="tint" alt="" referrerpolicy="no-referrer" src="'+esc(b.cover||b.coverUrl)+'" onerror="this.hidden=true">':'')+(!side&&photo&&!b.nook?'<img style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:1" alt="" onerror="this.hidden=true" onload="frontLoaded25(this)" src="'+esc(photo)+'">':'')+(photo||b.nook?'':side?'<span class="back" >✦<span>'+esc(b.title)+'</span><b>'+esc(b.part||'◆')+'</b></span>':'<span class="face">'+esc(String(b.author||'').replace(/^([^,;]+),\s*([^,;]+)$/,'$2 $1'))+'<strong style="font-size:'+Math.min(12.5,145/Math.max(...String(b.title).split(/\s+/).map(w=>w.length),1))+'cqw">'+esc(b.title)+'</strong></span>')+'</button>'
 }
 // Allocate horizontal space before wrapping. Only upright neighbours can carry weight.
 function leanAngle(b){
@@ -1696,7 +1716,7 @@ init().catch(err=>{
  stage==='SDK'?t('Supabase-kirjasto ei latautunut.','Supabase library failed to load.'):
  stage==='AUTH'?t('Istunnon tarkistus epäonnistui.','Session check failed.'):
  t('Hyllyn avaaminen epäonnistui. Jos virhe toistuu, ilmoita alla oleva koodi.','Could not open shelf. If this persists, report the code below.')
- main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.10.2.5 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
+ main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.10.2.6 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
  $('#retry').onclick=()=>location.reload()
 })
 async function exportShelf(){

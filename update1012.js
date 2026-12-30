@@ -41,8 +41,9 @@ async function sync12(){
     if(!['cover','back'].includes(face)||!src?.startsWith('data:image/'))continue
     try{
      const img=new Image();img.src=src;await img.decode()
-     const c=document.createElement('canvas'),s=Math.min(1,300/img.width,460/img.height)
-     c.width=Math.max(1,img.width*s);c.height=Math.max(1,img.height*s)
+     const ratio=face==='cover'?frontRatio26(frontHint26(book),img.width/img.height):img.width/img.height
+     const c=document.createElement('canvas'),h=Math.min(img.height,300/ratio,460)
+     c.width=Math.max(1,Math.round(h*ratio));c.height=Math.max(1,Math.round(h))
      c.getContext('2d').drawImage(img,0,0,c.width,c.height)
      for(const quality of [.78,.56,.35]){
       const jpeg=c.toDataURL('image/jpeg',quality).split(',')[1]
