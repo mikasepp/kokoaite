@@ -1,0 +1,16 @@
+#overview53{color:#143e33;overflow-wrap:anywhere}
+#overview53 button{color:inherit;text-align:left;white-space:normal;overflow-wrap:anywhere;line-height:1.35;min-height:44px}
+.tabs53,.grid53{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0}
+#overview53 .tabs53 button{text-align:center;font-size:15px}
+#overview53 [aria-pressed=true],#overview53 .hero53{background:#123f32;color:#fffaf0;border-color:transparent}
+#overview53 .hero53{display:grid;gap:7px;padding:18px;width:100%;margin-top:14px}
+.hero53 strong{font:30px Georgia,serif}
+.hero53 progress{width:100%;accent-color:#e4bb70;height:10px}
+#overview53 .metric53{display:grid;align-content:start;gap:5px;background:#f3eee1;border:0;padding:13px;font-size:14px}
+.metric53 strong{font: bold 21px Georgia,serif}
+#overview53 small,.note53,.entry53 span{font-size:14px;color:#51645b;display:block;margin:6px 0}
+#overview53 h3{margin:23px 0 6px}
+#overview53 .bar53,#overview53 .entry53{display:block;width:100%;padding:12px 0;background:transparent;border:0;border-bottom:1px solid #dedacc;border-radius:0;font-size:16px}
+#overview53 .bar53{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;background:linear-gradient(to right,#46816b var(--share),#e8e4d8 var(--share)) bottom left/100% 4px no-repeat;border:none}
+.bar53 b{font-size:14px}
+#overview53 button:active{opacity:.7}
