@@ -1197,6 +1197,7 @@ function hydrate32(items){
  }
 }
 async function loadCovers32(){
+ const remember=preview1131(uid,books)
  const owner=uid
  const visible=new Map(Array.from(document.querySelectorAll('#rack .book'),(el,i)=>[el.dataset.a,i]))
  const ordered=books.slice().sort((a,b)=>(visible.get('show'+a.id)??Infinity)-(visible.get('show'+b.id)??Infinity))
@@ -1210,6 +1211,7 @@ async function loadCovers32(){
    const b=books===initial?item:books.find(x=>x.id===item.id)
    if(!b)continue
    hydrate32([b])
+   for(const k of ["cover","back"])if(b[k])remember(b[k+"Path"],b[k])
    for(const node of document.querySelectorAll('.book[data-a="show'+b.id+'"]')){
     const side=!!node.closest('.spines')
     if(!b[side?'back':'cover'])continue
@@ -1675,6 +1677,72 @@ function login(){
  main.innerHTML='<form class="pad"><strong>Kokoaite · '+pilotLabel+'</strong><p>'+t('Vain kutsutuille testaajille.','Invited testers only.')+'</p><h1>'+t('Kirjaudu sisään','Sign in')+'</h1>'+field('email',t('Sähköposti','Email'),'','email','required')+field('password',t('Salasana','Password'),'','password','required')+'<button class="primary wide">'+t('Kirjaudu','Sign in')+'</button><p role="status"></p></form><div class="pad">'+pilotButton('forgot','Unohditko salasanan?','Forgot password?')+pilotPrivacy()
  $('form').onsubmit=async e=>{e.preventDefault();let {error}=await db.auth.signInWithPassword(Object.fromEntries(new FormData(e.target)));if(error)$('form [role=status]').textContent=t('Kirjautuminen epäonnistui','Login failed');else location.reload()}
 }
+function wait1131(){
+ const host=document.createElement('section')
+ host.id='wait1131'
+ host.style.cssText='display:grid;justify-items:center;gap:12px;padding:24px 12px'
+ const label=document.createElement('span')
+ label.setAttribute('role','status')
+ label.textContent=t('Avataan kirjahyllyä…','Opening your shelf…')
+ host.append(label)
+ const slow=setTimeout(()=>{label.textContent=t('Avaaminen kestää tavallista kauemmin…','Opening is taking longer than usual…')},5000)
+ const timer=setTimeout(()=>{
+  main.append(host)
+ },300)
+ return ()=>{clearTimeout(timer);clearTimeout(slow);host.remove()}
+}
+function clearPreview1131(){
+ try{sessionStorage.removeItem('koPreview1131')}catch{}
+}
+function preview1131(owner,items){
+ const nodes=Array.from(document.querySelectorAll('#rack .book')).slice(0,10)
+ const allowed=new Set(nodes.map(node=>{const b=items.find(x=>"show"+x.id===node.dataset.a);return node.closest(".spines")?b?.backPath:b?.coverPath}).filter(x=>typeof x==='string'&&x.startsWith(owner+'/')))
+ try{
+  const cache=JSON.parse(sessionStorage.getItem('koPreview1131')||'null')
+  if(cache?.owner!==owner)clearPreview1131()
+  else for(const node of nodes){
+   const b=items.find(x=>'show'+x.id===node.dataset.a)
+   const path=node.closest('.spines')?b?.backPath:b?.coverPath
+   const src=cache.images?.[path]
+   if(allowed.has(path)&&typeof src==='string'&&/^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(src))
+   {
+    const img=document.createElement('img')
+    img.alt=''
+    img.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;object-fit:'+(node.closest('.spines')?'fill':'contain')
+    img.src=src
+    img.onload=()=>{if(img.isConnected)node.replaceChildren(img)}
+    img.onerror=()=>img.remove()
+    node.append(img)
+   }
+  }
+ }catch{clearPreview1131()}
+ const images={}
+ let size=0,timer
+ return (path,value)=>{
+  if(!allowed.has(path)||images[path]||size+value.length>650000)return
+  images[path]=value;size+=value.length
+  if(!timer)timer=setTimeout(()=>{
+   timer=null
+   if(uid===owner&&document.body.classList.contains('library')){
+    try{sessionStorage.setItem('koPreview1131',JSON.stringify({owner,images}))}catch{}
+   }
+  },400)
+ }
+}
+async function open1131(auth,read){
+ const hint=(await auth.getSession()).data?.session?.user?.id
+ const pending=hint?read(hint).then(row=>({row}),error=>({error})):null
+ const result=await auth.getUser()
+ performance.mark('ko-auth')
+ const user=result.data.user
+ if(!user)return result
+ stage='READ'
+ const response=hint===user.id?await pending:{row:await read(user.id)}
+ if(response.error)throw response.error
+ if(response.row&&response.row.owner!==user.id)throw {code:'NOT_VISIBLE'}
+ performance.mark('ko-shelf')
+ return {...result,row:response.row}
+}
 let stage='SDK'
 async function init(){
  if(!config.url){books=unpack(books);return draw()}
@@ -1697,37 +1765,40 @@ async function init(){
   return passwordForm(true)
  }
  stage='AUTH'
- const {data:{user},error:authError}=await db.auth.getUser()
+ const {data:{user},error:authError,row:firstRow}=await open1131(db.auth,readShelf)
  if(!user){
   if(authError&&authError.name!=='AuthSessionMissingError'&&authError.status!==401&&authError.status!==403)throw authError
-  return login()
+  clearPreview1131();return login()
  }
  pilotUser=user
- async function readShelf(){
-  stage='READ'
-  const {data,error}=await db.from('shelves').select('*').eq('owner',user.id).limit(1)
+ async function readShelf(owner){
+  const {data,error}=await db.from('shelves').select('owner,items,version,storage_ready,ko_protocol').eq('owner',owner).limit(1)
   if(error)throw error
   return data[0]
  }
- let row=await readShelf()
+ let row=firstRow
  if(!row){
   stage='CREATE'
   const {error}=await db.from('shelves').insert({owner:user.id})
   if(error&&error.code!=='23505')throw error
-  row=await readShelf()
+  row=await readShelf(user.id)
   if(!row)throw {code:'NOT_VISIBLE'}
  }
+ if((await db.auth.getSession()).data?.session?.user?.id!==user.id){clearPreview1131();return location.reload()}
  stage='VIEW'
- if(!compatible(row.items)||(row.ko_protocol!=null&&row.ko_protocol!==73))throw {code:'FORMAT'}
+ if(row.owner!==user.id||!compatible(row.items)||(row.ko_protocol!=null&&row.ko_protocol!==73))throw {code:'FORMAT'}
  protectedShelf=row.ko_protocol===73
  uid=user.id;books=unpack(row.items);version=row.version;storageReady=row.storage_ready===true;$('#menu').hidden=false
- db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||(session?.user&&session.user.id!==uid)){dialog.close();main.replaceChildren();location.reload()}});draw()
+ db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||(session?.user&&session.user.id!==uid)){uid=null;clearPreview1131();dialog.close();main.replaceChildren();location.reload()}});draw()
+ performance.mark('ko-drawn')
+ try{performance.measure('ko-open',{start:0,end:'ko-drawn'})}catch{}
  void loadCovers32();void poll97()
  if(sessionStorage.club11)clubs11()
  else if(!localStorage['welcome:'+uid])welcome()
  access531();visit11();pilotRpc('role').then(ok=>{pilotAdmin=ok===true}).catch(()=>{})
 }
-init().catch(err=>{
+const done1131=config.url?wait1131():()=>{}
+init().finally(done1131).catch(err=>{
  const code=String(err?.code||err?.status||err?.name||'NETWORK').replace(/[^a-z0-9_]/gi,'').slice(0,32)
  const hint=['PGRST205','42P01'].includes(code)?t('Supabase ei löydä shelves-taulua. Tarkista SQL-asennus ja Data API.','Supabase cannot find shelves. Check SQL setup and Data API.'):
  ['42501','NOT_VISIBLE'].includes(code)?t('Tarkista shelves-taulun käyttöoikeudet ja RLS-säännöt.','Check shelves permissions and RLS policies.'):
@@ -1736,7 +1807,7 @@ init().catch(err=>{
  stage==='SDK'?t('Supabase-kirjasto ei latautunut.','Supabase library failed to load.'):
  stage==='AUTH'?t('Istunnon tarkistus epäonnistui.','Session check failed.'):
  t('Hyllyn avaaminen epäonnistui. Jos virhe toistuu, ilmoita alla oleva koodi.','Could not open shelf. If this persists, report the code below.')
- main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.11.3 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
+ main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.11.3.1 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
  $('#retry').onclick=()=>location.reload()
 })
 async function exportShelf(){
