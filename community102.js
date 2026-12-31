@@ -1,12 +1,12 @@
 async function feed102(op='list',args={}){
  const owner=uid
  if(!owner)throw Error()
- const {data,error}=await db.rpc('ko_feed',{op,args})
+ const {data,error}=await db.rpc(['list','read'].includes(op)?'ko_notifications112':'ko_feed',{op,args})
  if(error||owner!==uid||!data)throw Error()
  return data
 }
 function labels102(){
- return {request:t('Kaveripyyntö','Friend request'),accepted:t('Pyyntö hyväksytty','Request accepted'),shelf:t('Jaettu hylly','Shared shelf'),tip:t('Kirjasuositus','Book recommendation'),details:t('Painostiedot','Edition details'),cover:t('Uusi kansi','New cover'),back:t('Uusi selkämys','New spine')}
+ return {club:t('Kirjakerhokutsu','Book club invitation'),request:t('Kaveripyyntö','Friend request'),accepted:t('Pyyntö hyväksytty','Request accepted'),shelf:t('Jaettu hylly','Shared shelf'),tip:t('Kirjasuositus','Book recommendation'),details:t('Painostiedot','Edition details'),cover:t('Uusi kansi','New cover'),back:t('Uusi selkämys','New spine')}
 }
 function events102(feed){
  const s=state97(),off=s.muted||[],items=feed.items.filter(x=>!off.includes(x.event))
@@ -36,8 +36,9 @@ async function bell12(){
  }catch{}
 }
 async function read102(rows){
- const ids=rows.filter(x=>!x.code).map(x=>x.id)
- if(ids.length)await feed102('read',{ids})
+ const ids=rows.filter(x=>!x.code&&x.event!=='club').map(x=>x.id)
+ const clubs=rows.filter(x=>x.event==='club').map(x=>x.id)
+ if(ids.length||clubs.length)await feed102('read',{ids,clubs})
  const s=state97()
  for(const x of rows)if(x.code&&s.items?.[x.code])s.items[x.code].read=true
  localStorage[newsKey97()]=JSON.stringify(s)
@@ -61,6 +62,7 @@ async function messages12(){
    control101(root,[label,x.handle,x.title||x.name,date].filter(Boolean).join(' · '),async()=>{
     if(!x.seen)await read102([x])
     if(!root.isConnected)return
+    if(x.event==='club')return clubs11()
     if(x.code){
      const b=books.find(b=>photoISBN(b.isbn)===x.code)
      if(!b)return news97()

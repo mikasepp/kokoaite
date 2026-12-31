@@ -42,6 +42,7 @@ async function clubs11(id='',mode=''){
   for(const [op,label] of [['accept',t('Liity kerhoon','Join club')],['decline',t('Hylkää kutsu','Decline invitation')]]){
    btn11(card,label,async()=>{if(!await confirm101(label+' · '+v.name+'?',label))return
     const cid=await call(op,{token:v.token})
+    bell12()
     if(sessionStorage.club11===v.token)clear()
     clubs11(op==='accept'?cid:'')
    },op==='accept')
@@ -85,7 +86,7 @@ async function clubs11(id='',mode=''){
  }
  function invites(c){
   const area=box(root)
-  line(area,t('Kutsu on kertakäyttöinen ja voimassa 7 päivää. Liittyminen vaatii pilotin tilin ja yhteisöprofiilin.','One use, valid for 7 days. Joining requires a pilot account and community profile.'))
+  line(area,t('Kutsu on kertakäyttöinen ja voimassa 7 päivää. Kutsu koskee vain kerhoa. Liittyminen vaatii pilotin tilin ja yhteisöprofiilin.','One use, valid for 7 days. Club only. Joining requires a pilot account and community profile.'))
   const kind=el54(area,'select');kind.setAttribute('aria-label',t('Kutsutapa','Invite by'))
   for(const [k,v] of [['handle',t('Käyttäjänimi','Username')],['email',t('Sähköposti','Email')],['link',t('Kutsulinkki','Invitation link')]])kind.add(new Option(v,k))
   const value=el54(area,'input');value.maxLength=254;value.autocapitalize='none'
