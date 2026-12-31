@@ -198,7 +198,7 @@ async function shelf111(home,c,{live,btn11,box,line,input}){
  }
  function error(e){
   if(!live())return
-  const notices={WORK112:t('Sama teos on jo kerhossa. Tarkista myös muut kielipainokset.','This work is already in the club. Check other editions too.'),CAP112:t('Avoimien ehdotusten raja täyttyi.','Active suggestion limit reached.'),CLOSED112:t('Ehdotusaika päättyi.','Submissions are closed.'),ISBN111:t('Tarkista ISBN.','Check ISBN.')}
+  const notices={LOCKED113:t('Kirja on mukana kesken olevassa äänestyksessä. Avaa Äänestykset.','Book locked by a pending poll. Open Polls.'),CLOSED:t('Äänestys päättyi. Päivitä tulos.','Voting has closed. Refresh results.'),ACTIVE:t('Kerhossa on jo avoin äänestys.','A poll is already active.'),STALE:t('Tiedot ovat muuttuneet. Päivitä näkymä.','Details changed. Refresh the view.'),DATE:t('Aseta määräaika tulevaisuuteen.','Set a future deadline.'),CHOICES:t('Tarkista valinnat ja päivitä tarvittaessa hylly.','Check your choices and refresh the shelf if needed.'),CAP:t('Tarkista valintojen enimmäismäärä.','Check the choice limit.'),WORK112:t('Sama teos on jo kerhossa. Tarkista myös muut kielipainokset.','This work is already in the club. Check other editions too.'),CAP112:t('Avoimien ehdotusten raja täyttyi.','Active suggestion limit reached.'),CLOSED112:t('Ehdotusaika päättyi.','Submissions are closed.'),ISBN111:t('Tarkista ISBN.','Check ISBN.')}
   msg.textContent=notices[e.message]|| (e.code==='23505'?t('Kirja on jo kerhon hyllyssä.','Already on a club shelf.'):e.message==='STALE111'?t('Kirja muuttui. Päivitä hylly.','Book changed. Refresh the shelf.'):t('Tarkista yhteys ja käyttöoikeudet.','Check connection and permissions.'))
   msg.scrollIntoView({block:'nearest'})
  }
@@ -222,6 +222,9 @@ async function shelf111(home,c,{live,btn11,box,line,input}){
  }
  function render(){
   reset()
+  const polls=button(main,t('Äänestykset','Polls'),()=>polls113({main,c,rows,reset,button,box,line,input,render,refresh,live,afterMove:()=>{lane='next';return refresh()}}))
+  polls.style.cssText='display:flex;justify-content:center;align-items:center;gap:10px'
+  polls.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8V3h14v11H5V8m4 0 2 2 4-4M5 10H3L1 15v6h22v-6l-2-5h-2M2 15h20"/></svg>')
   const nav=el54(main,'div')
   nav.style.cssText='display:flex;flex-wrap:wrap;gap:6px'
   for(const [k,title] of Object.entries(lanes)){
@@ -442,4 +445,188 @@ async function shelf111(home,c,{live,btn11,box,line,input}){
   button(panel,t('Peru','Cancel'),render)
  }
  await refresh()
+}
+
+async function polls113({main,c,rows,reset,button,box,line,input,render,refresh,live,afterMove}){
+ const names={single:t('Yksi ääni','Single choice'),multi:t('Monivalinta','Multiple choice'),rank:t('Pisteytys','Ranking'),approval:t('Hyväksyntä','Approval'),draw:t('Arvonta','Draw')}
+ const when=v=>new Date(v).toLocaleString(en?'en-GB':'fi-FI',{dateStyle:'short',timeStyle:'short'})
+ const bookName=b=>[b.title,b.author].filter(Boolean).join(' · ')
+ const title=t('Äänestykset','Polls')
+ const localDate=d=>new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,16)
+ let screen
+ function begin(back,label){
+  reset()
+  screen=el54(main,'section')
+  screen.style.cssText='display:grid;grid-template-columns:100%;gap:12px;min-width:0'
+  button(screen,label,back)
+  screen.closest('dialog').scrollTop=0
+  screen.scrollIntoView({block:'nearest'})
+  return screen
+ }
+ async function api(op,args={}){
+  if(!live()||!screen.isConnected)throw Error()
+  const {data,error}=await db.rpc('ko_poll113',{op,d:{club:c.id,...args}})
+  if(error)throw error
+  return data
+ }
+ function check(root,text,on=false){
+  const lb=el54(root,'label')
+  lb.style.cssText='display:flex;align-items:center;gap:10px;min-height:44px;margin:0'
+  const f=el54(lb,'input');f.type='checkbox';f.checked=on;f.style.cssText='flex:none;width:21px;height:21px'
+  lb.append(text);return f
+ }
+ function date(root){
+  const f=input(root,t('Määräaika paikallista aikaa','Local deadline'),40)
+  f.type='datetime-local';f.value=localDate(new Date(Date.now()+48*3600000));f.required=true
+  f.style.minWidth='0';f.style.maxWidth='100%'
+  return f
+ }
+ function privacy(p){
+  return [p.secret?t('Salainen · vain yhteistulos','Secret · totals only'):t('Avoin · nimet ja valinnat näkyvät jäsenille','Open · members see names and choices'),p.delayed?t('Tulokset lopussa','Results at close'):t('Välitulokset näkyvät','Live results')].join(' · ')
+ }
+ async function list(){
+  const root=begin(refresh,t('Kerhon etusivu','Club home'))
+  el54(root,'h3',title)
+  const data=await api('list')
+  if(!root.isConnected)return
+  const active=data.find(x=>!x.ended)
+  if(active){
+   const panel=box(root)
+   el54(panel,'strong',names[active.method])
+   line(panel,active.tie?t('Tasatulos','Tie'):when(active.due))
+   button(panel,active.tie?t('Avaa tasatulos','View tie'):t('Avaa äänestys','Open poll'),()=>detail(active.id),true)
+  }else if(c.admin){
+   if(rows.filter(b=>b.lane==='ideas').length>=2)button(root,t('Aloita uusi äänestys','Create poll'),create,true)
+   else line(root,t('Aloitukseen tarvitaan kaksi kirjaa Lukuehdotukset-hyllylle.','Add at least two suggestions to start.'))
+  }else line(root,t('Ei avointa äänestystä.','No active poll.'))
+  button(root,t('Päivitä','Refresh'),list)
+  el54(root,'strong',t('Äänestyshistoria','Poll history'))
+  if(!data.some(x=>x.ended))line(root,t('Ei päättyneitä äänestyksiä.','No completed polls.'))
+  for(const x of data.filter(x=>x.ended)){
+   const row=button(root,[when(x.ended),names[x.method],x.winner||(x.resolution==='runoff'?t('Uusinta','Runoff'):t('Ei ääniä','No votes'))].join(' · '),()=>detail(x.id))
+   row.style.whiteSpace='normal'
+  }
+ }
+ function create(){
+  const root=begin(list,title)
+  const form=box(root)
+  const method=el54(form,'select');method.setAttribute('aria-label',t('Valintatapa','Voting method'))
+  for(const [k,v] of Object.entries(names))method.add(new Option(v,k))
+  const hint=line(form,'')
+  const settings=el54(form,'div')
+  const cap=input(settings,t('Valintoja enintään','Maximum choices'),5);cap.type='number';cap.min=1;cap.value=2;cap.required=true
+  const due=date(settings)
+  const secret=check(settings,t('Salainen äänestys','Secret ballot'),true)
+  const delayed=check(settings,t('Piilota välitulokset','Hide interim results'),true)
+  const visibility=line(settings,'')
+  function caption(){visibility.textContent=privacy({secret:secret.checked,delayed:delayed.checked})}
+  secret.onchange=delayed.onchange=caption;caption()
+  el54(form,'strong',t('Ehdokkaat · valitse vähintään kaksi','Candidates · select at least two'))
+  const candidates=rows.filter(b=>b.lane==='ideas').map(b=>[b.id,check(form,bookName(b),true)])
+  const send=button(form,'',async()=>{
+   const picks=candidates.filter(([,v])=>v.checked).map(([id])=>id),draw=method.value==='draw'
+   if(picks.length<2)return notice101(t('Valitse ainakin kaksi ehdokasta.','Choose at least two books.'))
+   cap.max=picks.length
+   if(method.value==='multi'&&!cap.reportValidity())return
+   if(!draw&&!due.reportValidity())return
+   const label=send.textContent
+   if(!await confirm101(names[method.value]+' · '+picks.length+(draw?'':' · '+visibility.textContent+' · '+when(due.value))+'?',label))return
+   const id=await api('start',{method:method.value,cap:Number(cap.value),picks,secret:secret.checked,delayed:delayed.checked,due:draw?null:new Date(due.value).toISOString()})
+   if(root.isConnected)await detail(id)
+  },true)
+  method.onchange=()=>{
+   const m=method.value
+   settings.style.display=m==='draw'?'none':'block'
+   cap.parentElement.style.display=m==='multi'?'block':'none'
+   hint.textContent={single:t('Yksi kirja per jäsen.','One book per member.'),multi:t('Yksi ääni kullekin valitulle kirjalle.','One vote for each selected book.'),rank:t('Kolme ensimmäistä valintaa saavat 3, 2 ja 1 pistettä.','First three selections earn 3, 2 and 1 points.'),approval:t('Valitse kaikki kirjat, jotka sopivat sinulle.','Choose all books you would accept.'),draw:t('Sovellus arpoo voittajan heti.','The winner is drawn immediately.')}[m]
+   send.textContent=m==='draw'?t('Arvo voittaja','Draw winner'):t('Avaa äänestys','Open poll')
+   send.setAttribute('aria-label',send.textContent)
+  }
+  method.onchange()
+ }
+ async function detail(id){
+  const root=begin(list,title)
+  const poll=await api('get',{id})
+  if(!root.isConnected)return
+  const m=poll.method,draw=m==='draw',running=!poll.ended&&!poll.tie
+  const namesOf=k=>bookName(poll.choices[k])
+  const entries=Object.keys(poll.choices)
+  const top=box(root)
+  el54(top,'strong',names[m])
+  if(!draw)line(top,privacy(poll))
+  line(top,poll.ended?t('Päättyi · ','Closed · ')+when(poll.ended):poll.tie?t('Tasatulos','Tie'):t('Päättyy · ','Closes · ')+when(poll.due))
+  if(poll.winner){
+   top.style.background='rgba(166,135,63,.12)'
+   line(top,poll.resolution==='lot'?t('Tasatulos ratkaistu arvonnalla','Tie resolved by draw'):t('Voittaja','Winner'))
+   el54(top,'h3',namesOf(poll.winner))
+   if(poll.moved)line(top,t('Siirretty Seuraavaksi-hyllyyn','Moved to Up next'))
+   else if(c.admin&&rows.some(b=>b.id===poll.winner&&b.lane==='ideas'))button(top,t('Siirrä Seuraavaksi-hyllyyn','Move to Up next'),async()=>{
+    await api('move',{id});if(root.isConnected)await afterMove()
+   },true)
+  }
+  if(running){
+   const form=box(root),picks=[...(poll.mine||[])],controls=[]
+   line(form,m==='rank'?t('Napauta suosikkia ensin. Pisteet määräytyvät valintajärjestyksessä. Napauta uudelleen poistaaksesi valinnan.','Tap your favourite first. Selection order determines points. Tap again to deselect.'):t('Valitse enintään ','Choose up to ')+poll.cap)
+   for(const k of entries){
+    const option=button(form,namesOf(k),()=>{
+     const pos=picks.indexOf(k)
+     if(pos>=0)picks.splice(pos,1)
+     else if(m==='single')picks.splice(0,1,k)
+     else if(picks.length<poll.cap)picks.push(k)
+     else return notice101(t('Poista ensin yksi valinta.','Deselect a book first.'))
+     paint()
+    })
+    option.style.cssText='text-align:left;white-space:normal;min-height:46px'
+    controls.push([k,option])
+   }
+   const state=line(form,'');state.setAttribute('role','status')
+   const submit=button(form,t('Tallenna ääni','Save vote'),async()=>{
+    await api('vote',{id,picks:[...picks]})
+    if(root.isConnected){toast993(t('Ääni tallennettu','Vote saved'));await detail(id)}
+   },true)
+   function paint(){
+    for(const [k,b] of controls){
+     const idx=picks.indexOf(k)
+     b.setAttribute('aria-pressed',String(idx>=0))
+     b.classList.toggle('primary',idx>=0)
+     b.textContent=(idx<0?'':m==='rank'?(3-idx)+t(' p · ',' pts · '):t('Valittu · ','Selected · '))+namesOf(k)
+     b.setAttribute('aria-label',b.textContent)
+    }
+    const saved=JSON.stringify(picks)===JSON.stringify(poll.mine)
+    state.textContent=saved?t('Ääni tallennettu. Voit muuttaa valintaa.','Vote saved. You can change it.'):picks.length?t('Tallenna valintasi.','Save your selection.'):t('Ei valintaa','No selection')
+    submit.disabled=!picks.length||saved
+   }
+   paint()
+  }
+  if(poll.summary){
+   const result=box(root),s=poll.summary
+   el54(result,'strong',(running?t('Välitulokset','Interim results'):t('Tulokset','Results'))+' · '+s.count+t(' äänestäjää',' voters'))
+   const max=Math.max(1,...Object.values(s.scores))
+   for(const k of entries.sort((a,b)=>s.scores[b]-s.scores[a])){
+    const count=s.scores[k]
+    el54(result,'div',namesOf(k)+' · '+count+(m==='rank'?t(' p',' pts'):''))
+    const bar=el54(result,'div');bar.style.cssText='height:7px;border-radius:4px;background:#e6dfd0'
+    el54(bar,'div').style.cssText='height:100%;border-radius:4px;background:#24705b;width:'+100*count/max+'%'
+   }
+   for(const v of s.ballots||[])el54(result,'small',v.name+' · '+v.picks.map((k,i)=>(m==='rank'?(3-i)+' · ':'')+namesOf(k)).join(', '))
+   if(poll.tie){
+    el54(result,'strong',t('Tasapisteissä','Tied')+' · '+s.leaders.map(namesOf).join(', '))
+    if(c.admin){
+     const due=date(result)
+     button(result,t('Uusintaäänestys','Runoff'),async()=>{
+      if(!due.reportValidity()||!await confirm101(t('Aloitetaanko yhden äänen uusinta samoilla näkyvyysasetuksilla?','Start a single-choice runoff with the same visibility?')))return
+      const next=await api('runoff',{id,due:new Date(due.value).toISOString()});if(root.isConnected)await detail(next)
+     })
+     button(result,t('Arvo tasatilanteesta','Draw among tied books'),async()=>{
+      if(await confirm101(t('Arvotaanko voittaja tasoissa olevista?','Draw a winner among tied books?'))){await api('lot',{id});if(root.isConnected)await detail(id)}
+     })
+    }
+   }
+  }else if(draw)for(const k of entries)line(root,namesOf(k))
+  if(!poll.ended)button(root,t('Päivitä tulos','Refresh results'),()=>detail(id))
+  if(c.admin&&running)button(root,t('Päätä äänestys nyt','Close poll now'),async()=>{
+   if(await confirm101(t('Päätetäänkö äänestys heti? Ääniä ei voi enää muuttaa.','Close voting now? Votes will be final.'))){await api('close',{id});if(root.isConnected)await detail(id)}
+  })
+ }
+ return list()
 }
