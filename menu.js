@@ -105,6 +105,10 @@ function groups988(){
   item('bug988','Ilmoita virheestä','Report a bug','virheilmoitus')
  }
  item('about988','Tietoa Kokoaiteesta','About Kokoaite','tietolähteet sources')
+ if(uid&&tester531===uid){
+  section('qa','Testaus','Testing','M8 5H5v16h14V5h-3 M9 3h6v4H9z M8 13l3 3 5-6')
+  item('qa531','Omat testit','My tests','testaus testing')
+ }
  if(uid&&pilotAdmin){
   section('admin','Ylläpito','Administration','M12 2l8 3v6q0 7-8 11-8-4-8-11V5z M8 11l3 3 5-6')
   item('report11','Analytiikka ja raportointi','Analytics and reports')
@@ -333,6 +337,7 @@ function menuAction988(a){
    out.innerHTML=hits===null?t('Luettelo ei vastaa','Catalog unavailable'):hits.map((b,i)=>btn('hit'+i,esc([b.title,b.author,b.isbn].filter(Boolean).join(' · ')),'wide')).join('')||t('Ei osumia','No matches')
   };break
  }
+ case 'qa531':testing531();break
  case 'bug988':case 'feedback':if(uid){feedback();$('#pilot select').value=a==='bug988'?'bug':'other'}break
  case 'notes988':case 'bugs988':if(pilotAdmin)pilotManage('list','',a==='bugs988'?'bug':'other');break
  case 'start988':showHelp('start');break
