@@ -14,20 +14,147 @@ for(const m of manga61){
  for(const lang of ['ja','en'])m[lang]?.forEach((isbn,i)=>byISBN61.set(isbnKey(isbn),{m,lang,part:String(i+1)}))
 }
 }
+// Explicit volume markers are strong evidence. A plain number requires context.
+function parse62(value,context=false){
+ const title=String(value||'').normalize('NFKC').trim()
+ if(!title||title.length>300)return
+ const marked=title.match(mark62)
+ const m=marked||(context&&title.match(plain62))
+ if(!m)return
+ const series=m[1].replace(/[\s,:・#-]+$/u,'').trim()
+ const part=m[2].replace(',','.').replace(/\s/g,'').replace(/^0+(?=\d)/,'')
+ if(!series||!parts106(part).length||/^\d+$/.test(series))return
+ return {series,part}
+}
+const mark62=/^(.+?)(?:[\s,:・-]+(?:vol(?:ume)?\.?|osa|tome|band|part|nro\.?)\s*|\s*(?:第|#)\s*|\s*(?=\d{1,3}[巻권]$))(\d{1,3}(?:[.,]\d{1,2})?(?:\s*[-–]\s*\d{1,3})?)(?:巻|권)?$/iu
+const plain62=/^(.+?)(?:\s+|\s*\()(\d{1,3}(?:[.,]\d{1,2})?)\)?$/u
 function detect61(b){
  if(!names61.size)init61()
  const explicit=String(b.series||'').normalize('NFKC').trim()
  const entry=byISBN61.get(isbnKey(b.isbn))
  const title=String(b.title||'').normalize('NFKC').trim()
- if(title.length>350&&!entry)return
- const match=title.slice(0,350).match(/^(.+?)[\s,.:・-]*(?:(?:vol(?:ume)?\.?|osa|第|#)\s*|[（(]|\s+)(\d{1,3})(?:巻|[)）])?\s*$/iu)
- const base=match?.[1]||title
+ const marker=parse62(title)
+ const parsed=marker||parse62(title,true)
+ const base=parsed?.series||title
  const known=names61.get(normSeries(base))
  const m=explicit?names61.get(normSeries(explicit)):entry?.m||known
  if(explicit&&!m&&normSeries(explicit)!==normSeries(base))return
- if(!m&&(!match||!(/第\s*\d|\d巻$/.test(title)||/manga/i.test(b.genre||'')||explicit)))return
- if(!m&&(!base.trim()||/^\d+$/.test(base)))return
- return {series:m?.name||explicit||base.trim(),part:(entry&&entry.m===m?entry.part:known===m?match?.[2]:'')||''}
+ if(!m&&!marker&&!(parsed&&(explicit||/manga|manhwa|manhua|漫画|light novel/i.test(b.genre||''))))return
+ return {series:m?.name||explicit||base,part:(entry&&entry.m===m?entry.part:known===m?parsed?.part:'')||''}
+}
+async function wiki62(params,signal){
+ const url='https://www.wikidata.org/w/api.php?'+new URLSearchParams({origin:'*',format:'json',...params})
+ const res=await fetch(url,{signal,credentials:'omit',referrerPolicy:'no-referrer',headers:{'Api-User-Agent':'Kokoaite/0.10.6.2 (https://mikasepp.github.io/kokoaite/)'}})
+ if(!res.ok)throw Error()
+ const data=await res.json()
+ if(data.error)throw Error()
+ return data
+}
+function picker62(form){
+ const fields=form.elements
+ const box=document.createElement('details')
+ box.className='picker62'
+ fields.series.closest('label').parentNode.after(box)
+ const heading=el54(box,'summary',t('Tunnista sarja','Identify series'))
+ el54(box,'small',t('Nimihaku lähettää hakusanan Wikidataan. ISBN-haku lähettää tunnuksen Open Libraryyn. Valinta täyttää vain tyhjät kentät.','Title search sends the query to Wikidata. ISBN search sends the code to Open Library. Only empty fields are filled.'))
+ const query=el54(box,'input')
+ query.setAttribute('aria-label',t('Sarjan hakusana','Series query'))
+ function button(parent,label,click){
+  const b=el54(parent,'button',label,'result')
+  b.type='button';b.onclick=click;return b
+ }
+ const search=button(box,t('Hae nimivaihtoehtoja','Find alternative titles'),()=>run(false))
+ const isbn=button(box,t('Hae ISBN:llä','Look up ISBN'),()=>run(true))
+ const msg=el54(box,'small');msg.setAttribute('role','status')
+ const out=el54(box,'div')
+ let ctrl
+ function candidate(name,part,source){
+  if(!name)return
+  const label=[name,part,source].filter(Boolean).join(' · ')
+  button(out,label,()=>{
+   const saved=fields.series.value.trim()
+   if(saved&&normSeries(saved)!==normSeries(name)){
+    msg.textContent=t('Tyhjennä Sarja ensin, jos haluat vaihtaa sen.','Clear Series first to replace it.');return
+   }
+   for(const [key,value] of [['series',name],['part',part]])if(value&&!fields[key].value.trim()){
+    fields[key].value=value
+    fields[key].dispatchEvent(new Event('input',{bubbles:true}))
+   }
+   msg.textContent=t('Tarkista sarja ja osa ennen tallennusta.','Check series and volume before saving.')
+  })
+ }
+ function reset(){
+  ctrl?.abort();ctrl=null;out.replaceChildren();msg.textContent=''
+  const title=fields.title.value
+  const parsed=parse62(title,true)
+  const detected=detect61({title,series:fields.series.value,isbn:fields.isbn.value,genre:fields.genre.value})
+  query.value=detected?.series||parsed?.series||fields.series.value||title
+  isbn.hidden=!/^97[89]\d{10}$/.test(isbnKey(fields.isbn.value))
+  const row=detected||parsed
+  if(row)candidate(row.series,row.part,t('Ehdotus','Suggestion'))
+  heading.textContent=t('Tunnista sarja','Identify series')+(row&&!fields.series.value?' · '+row.series+' '+row.part:'')
+ }
+ for(const field of [fields.title,fields.isbn,fields.series,fields.genre])field.addEventListener('input',reset)
+ query.oninput=()=>{ctrl?.abort();ctrl=null;out.replaceChildren();msg.textContent=''}
+ query.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();search.click()}}
+ box.ontoggle=()=>{if(box.open)reset()}
+ reset()
+ async function run(byCode){
+  ctrl?.abort()
+  const request=ctrl=new AbortController(),timer=setTimeout(()=>request.abort(),12000)
+  const q=query.value.trim(),part=parse62(fields.title.value,true)?.part
+  out.replaceChildren()
+  msg.textContent=t('Haetaan…','Searching…')
+  const none=t('Sarjaa ei löytynyt. Voit syöttää tiedot itse.','No series found. Enter details manually.')
+  try{
+   if(byCode){
+    const code=isbnKey(fields.isbn.value)
+    if(!/^97[89]\d{10}$/.test(code)){msg.textContent=none;return}
+    const res=await fetch('https://openlibrary.org/isbn/'+code+'.json',{signal:request.signal,referrerPolicy:'no-referrer'})
+    if(res.status===404){msg.textContent=none;return}
+    if(!res.ok)throw Error()
+    const data=await res.json()
+    if(ctrl!==request||!form.isConnected)return
+    if([...(data.isbn_13||[]),...(data.isbn_10||[])].some(x=>isbnKey(x)===code)){
+     const seen=new Set()
+     for(const label of [...(Array.isArray(data.series)?data.series:[]),data.title]){
+      if(typeof label!=='string')continue
+      const parsed=parse62(label,label!==data.title||/manga|manhwa|manhua/i.test(fields.genre.value))
+      if(!parsed&&label===data.title)continue
+      const name=parsed?.series||label
+      if(!seen.has(name))candidate(name,parsed?.part,'Open Library')
+      seen.add(name)
+     }
+    }
+   }else{
+    if(!q||q.length>200){msg.textContent=none;return}
+    const language=/[ぁ-龯]/u.test(q)?'ja':en?'en':'fi'
+    const lookup=lang=>wiki62({action:'wbsearchentities',language:lang,uselang:language,search:q,limit:8},request.signal)
+    let result=await lookup(language)
+    if(!result.search?.length&&language!=='en')result=await lookup('en')
+    if(ctrl!==request||!form.isConnected)return
+    const ids=result.search.map(x=>x.id).filter(id=>/^Q\d+$/.test(id))
+    if(!ids.length){msg.textContent=none;return}
+    const data=await wiki62({action:'wbgetentities',ids:ids.join('|'),props:'labels|descriptions|aliases|claims',languages:'fi|en|ja'},request.signal)
+    if(ctrl!==request||!form.isConnected)return
+    const familiar=new Set(books.filter(valid106).map(b=>normSeries(b.series)).filter(Boolean))
+    for(const id of ids){
+     const x=data.entities[id]
+     if(!x?.labels)continue
+     const desc=x.descriptions?.en?.value||''
+     if(!x.claims?.P31?.some(v=>v.mainsnak?.datavalue?.value?.id==='Q21198342')&&!/manga series|comic book series|manhwa|manhua|light novel series|book series|novel series/i.test(desc))continue
+     const names=[...new Set([x.labels.fi?.value,x.labels.en?.value,x.labels.ja?.value,...(x.aliases?.en||[]).slice(0,2).map(a=>a.value)].filter(Boolean))]
+     names.sort((a,b)=>Number(familiar.has(normSeries(b)))-Number(familiar.has(normSeries(a))))
+     if(!names.length)continue
+     const link=el54(out,'a',desc||id)
+     link.href='https://www.wikidata.org/wiki/'+id;link.target='_blank';link.rel='noreferrer'
+     for(const name of names)candidate(name,part,familiar.has(normSeries(name))?t('Oma sarja · Wikidata','My series · Wikidata'):'Wikidata')
+    }
+   }
+   msg.textContent=out.children.length?t('Valitse sarjan nimi. Tarkista tekijä ja osa.','Choose a series name. Check author and volume.'):none
+  }catch{if(ctrl===request)msg.textContent=t('Haku epäonnistui. Voit jatkaa käsin.','Search failed. You can continue manually.')}
+  finally{clearTimeout(timer)}
+ }
 }
 function editions61(sources,origin,m,load,info,out){
  const select=el54(sources,'select')

@@ -14,3 +14,7 @@ dialog .sagaGhost{position:relative}
 
 #sources106 select{width:100%;margin:8px 0}
 .source61{display:block;padding:10px;font-size:14px;overflow-wrap:anywhere}
+.picker62{margin:12px 0;padding:12px;border:1px solid #97754555;border-radius:14px;overflow-wrap:anywhere}
+.picker62 summary{cursor:pointer;font-weight:600}
+.picker62 small,.picker62 a{display:block;margin:10px 0}
+.picker62 button{white-space:normal;overflow-wrap:anywhere}
