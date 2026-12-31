@@ -123,6 +123,10 @@ function actions52(s){
  const initial=sources.find(r=>r.id===room)?.id
  modal(t('Hyllytoiminnot','Shelf actions'),'<form id="bulk52"><strong>'+t('Valittu ','Selected ')+selected.length+'</strong><label>'+t('Toiminto','Action')+'<select id="mode52">'+options({add:t('Lisää hyllyihin','Add to shelves'),move:t('Siirrä hyllyyn','Move to shelf'),remove:t('Poista hyllyltä','Remove from shelf')},'add')+'</select></label><div class="fields52"></div><div class="summary52" aria-live="polite"></div><button class="primary wide" type="submit">'+t('Tallenna muutokset','Save changes')+'</button></form>')
  const form=$('#bulk52'),mode=$('#mode52'),fields=form.querySelector('.fields52'),summary=form.querySelector('.summary52'),saveBtn=form.querySelector('[type=submit]')
+ if(selected.some(eligible54)){
+  const location=button104(form,t('Muuta fyysistä sijaintia','Change physical location'),()=>{if(s===bulk52&&valid52(s))move54(selected)},'wide place54','location54')
+  form.firstChild.after(location)
+ }
  const chosen=new Set()
  let source,dest,plan,busy=false
  const live=()=>valid52(s)&&s===bulk52&&form.isConnected&&dialog.open

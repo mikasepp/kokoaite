@@ -53,6 +53,7 @@ function invRun(d){
  const current=new Map(books.map(b=>[b.id,b]))
  const controls=new Map()
  const button=(label,fn)=>{const el=document.createElement('button');el.textContent=label;el.onclick=fn;return el}
+ hints54($('#iPlace'))
  $('#iPlace').oninput=()=>{d.place=Object.fromEntries([...$('#iPlace').querySelectorAll('input')].map(e=>[e.name,e.value.trim()]));invStore(d)}
  const visual=$('#iVisual')
  visual.onchange=()=>{

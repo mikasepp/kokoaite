@@ -410,7 +410,7 @@ function leanAngle(b){
 }
 function supportRow(row){
  const nodes=[...row.children],dirs=nodes.map(n=>Number(n.dataset.angle)||0),fixed=new Set()
- row.style.paddingInline='0'
+ row.style.paddingInline='3%'
  row.style.justifyContent='flex-start'
  nodes.forEach((node,i)=>{
   const angle=dirs[i],right=angle>0,j=i+Math.sign(angle),support=nodes[j]
@@ -420,7 +420,7 @@ function supportRow(row){
   if(!reach||support&&height*Math.sin(.14)-reach>parseFloat(getComputedStyle(support).width))return
   if(support){fixed.add(j);support.style.transform='none'}
   else if(right)node.style.marginLeft='auto'
-  node.style[right?'marginRight':'marginLeft']=reach+'px'
+  node.style[right?'marginRight':'marginLeft']=Math.ceil(reach)+'px'
   node.style.transition='none'
   node.style.transformOrigin=right?'right bottom':'left bottom'
   node.style.transform='rotate('+angle+'rad)'
@@ -636,6 +636,7 @@ function show(b,details=false){
  '<button data-a="journal" class="'+(b.read?'on':'')+'" style="min-height:48px;padding:7px 5px;line-height:1.3;overflow-wrap:anywhere">'+t('Lukupäiväkirja','Reading journal')+
  '<span style="display:block;font-size:13px;font-weight:400;margin-top:2px">'+(b.read?'✓ ':'')+esc(progressOf(b))+'</span></button>'+starControl()+'</div>'+
  '<div class="tools">'+btn('edit',t('Muokkaa','Edit'))+btn('member105',t('Hyllyt','Shelves'))+(b.wish?btn('own',t('Siirrä hyllyyn','Move to shelf')):(!copiesOf(b)&&!b.loan?btn('own',t('Merkitse omaksi','Mark owned')):btn('loan',b.loan?t('Palauta','Return'):t('Lainaa','Lend'))))+'</div>'+
+ (books.includes(b)&&eligible54(b)?btn('place54',svg104('location54')+esc(invName(b)||t('Lisää sijainti','Add location')),'plain wide place54'):'')+
  panel103(b)+(b.description?'<h3>'+t('Kuvaus','Description')+'</h3><div id="desc103"></div>':'')+
  '<details><summary>'+t('Oma kirjani','My copy')+'</summary>'+esc([invName(b),b.acquired,b.loan].filter(Boolean).join(' · '))+bookPrices985(b)+'</details>'+
  '<details><summary>'+t('Lukukokemukseni','My reading experience')+'</summary><div id="experience103">'+btn('journal',t('Lukupäiväkirja','Reading journal'),'wide')+
@@ -988,6 +989,7 @@ function edit(b,searchNow=false,restore=null){
  let f=(k,l,type,extra)=>field(k,l,shown25[k],type,extra)
  modal(t('Kirjan tiedot','Book details'),'<form id="edit">'+f('title',t('Nimi','Title'),'text','required')+f('author',t('Kirjailija','Author'))+'<div class="grid">'+f('isbn','ISBN')+f('year',t('Julkaisuvuosi','Year'))+f('published',t('Julkaisupäivä','Publication date'),'date')+f('series',t('Sarja','Series'))+f('part',t('Osa','Part'))+f('genre','Genre')+f('pages',t('Sivuja','Pages'),'number','min="1"')+'</div><label>'+t('Sidos','Binding')+'<select name="binding">'+options({'':'—',hard:t('Kovakantinen','Hardcover'),soft:t('Pehmeäkantinen','Paperback')},b.binding)+'</select></label><label>'+t('Kuvaus','Description')+'<textarea name="description" rows="4">'+esc(b.description)+'</textarea></label>'+field('tags',t('Omat tunnisteet (erota pilkulla)','My tags (comma separated)'),(b.tags||[]).join(', '))+editionFields(b)+'<details><summary>'+t('Fyysinen sijainti','Physical location')+'</summary>'+f('placeRoom',t('Huone','Room'))+f('placeCase',t('Kirjahylly','Bookcase'))+f('placeLevel',t('Taso','Level'))+'</details>'+f('acquired',t('Hankittu','Acquired'),'date')+'<div class="grid">'+['w','h','d'].map((k,i)=>f(k,t(['Leveys','Korkeus','Paksuus'][i],['Width','Height','Thickness'][i])+' mm','number','required min="1" max="600"')).join('')+f('color',t('Väri','Colour'),'color')+'</div><small>'+t('Oletusmitat ovat arvioita.','Default dimensions are estimates.')+'</small>'+field('cover',t('Kansikuva','Cover photo'),'','file','accept="image/*"')+field('back',t('Selkämys','Spine photo'),'','file','accept="image/*"')+'<label><select name="wish">'+options({no:t('Kirjahylly','Bookshelf'),yes:t('Toiveet','Wishlist')},b.wish?'yes':'no')+'</select></label><button class="primary wide">'+t('Tallenna','Save')+'</button></form>')
  const form=$('#edit')
+ hints54(form)
  const tilt=document.createElement('label')
  tilt.textContent=t('Asento selkämysnäkymässä','Spine view position')
  const lean=document.createElement('select')
@@ -1806,7 +1808,7 @@ init().catch(err=>{
  stage==='SDK'?t('Supabase-kirjasto ei latautunut.','Supabase library failed to load.'):
  stage==='AUTH'?t('Istunnon tarkistus epäonnistui.','Session check failed.'):
  t('Hyllyn avaaminen epäonnistui. Jos virhe toistuu, ilmoita alla oleva koodi.','Could not open shelf. If this persists, report the code below.')
- main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.10.5.3.3 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
+ main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.10.5.4 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
  $('#retry').onclick=()=>location.reload()
 })
 async function exportShelf(){

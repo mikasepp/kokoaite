@@ -313,10 +313,11 @@ function menuAction988(a){
  case 'genres989':case 'langs989':fill97(false,a==='genres989'?'genre':'language');break
  case 'size988':fill97(true);break
  case 'scan988':add();scan();break
- case 'noisbn988':case 'places988':{
-  const byPlace=a==='places988'
-  const items=books.filter(b=>!b.nook&&(byPlace?invEligible(b)||invName(b):!photoISBN(b.isbn))).sort((x,y)=>invName(x).localeCompare(invName(y)))
-  modal(byPlace?t('Kirjojen sijainnit','Book locations'):t('Tarkista ISBN','Check ISBN'),items.map(b=>btn('show'+b.id,esc(b.title)+(byPlace?' · '+esc(invName(b)||t('Sijainti puuttuu','No location')):''),'wide')).join('')||t('Ei kirjoja','No books'))
+ case 'place54':if(books.includes(active))move54([active]);break
+ case 'places988':locations54();break
+ case 'noisbn988':{
+  const items=books.filter(b=>!b.nook&&!photoISBN(b.isbn)).sort((a,b)=>invName(a).localeCompare(invName(b)))
+  modal(t('Tarkista ISBN','Check ISBN'),items.map(b=>btn('show'+b.id,esc(b.title),'wide')).join('')||t('Ei kirjoja','No books'))
   break
  }
  case 'storage988':modal(t('Kuvien tallennustila','Image storage'),imageStatus());break

@@ -1,0 +1,11 @@
+#locations54,#move54,.place54{overflow-wrap:anywhere}
+.selectors54,.pick54{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0}
+#locations54 select,#move54 select,#locations54 input[type=search],#move54 input{width:100%;min-width:0;font-size:16px;margin:3px 0}
+#locations54 .row54{display:grid;grid-template-columns:42px minmax(0,1fr);align-items:center;border-bottom:1px solid #dcd7ca}
+#locations54 .row54 input{width:24px;height:24px;accent-color:#174c3e;margin:auto}
+#locations54 .row54 button{text-align:left;overflow-wrap:anywhere;white-space:normal;min-height:48px}
+#locations54 h3{font-size:16px;background:#efe9db;padding:10px;border-radius:10px;margin:15px 0 2px}
+#locations54 small,#move54 small{display:block;color:#54645b;font-size:14px;font-weight:400;margin:6px 0}
+#move54 summary{padding:12px 0;cursor:pointer;font-weight:600}
+.place54{display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px}
+.place54 svg{width:19px;height:19px;flex:none}
