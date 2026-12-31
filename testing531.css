@@ -13,3 +13,4 @@
 #qa531 .choices531 button{font-size:15px;padding:8px 4px}
 .choices531 button:last-child{grid-column:1/-1}
 #qa531 [aria-pressed=true]{background:#123f32;color:white;box-shadow:inset 0 0 0 2px #bf994d}
+#qa531 .resume532,#qa531 .mark532,#qa531 .more532{margin:8px 0;overflow-wrap:anywhere}#qa531 .filters531 select{width:100%;text-overflow:ellipsis}
