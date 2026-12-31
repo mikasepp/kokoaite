@@ -246,6 +246,7 @@ async function shelf111(home,c,{live,btn11,box,line,input}){
   const rack=el54(main,'div',null,'shelf')
   rack.style.cssText='min-width:0;padding-bottom:1px'
   const list=rows.filter(b=>b.lane===lane)
+  if(list.length)shelfZoom1132.attach(rack,'club',()=>shelfZoom1132.club(rack))
   let count=0
   function page(){
    const token=seq,images=[]
@@ -269,6 +270,7 @@ async function shelf111(home,c,{live,btn11,box,line,input}){
     el54(card,'span',b.author).style.cssText='font:15cqw/1.1 Georgia,serif;overflow:hidden;max-height:27%'
     if(b.picture)images.push([card,b.id])
    }
+   if(list.length)shelfZoom1132.club(rack)
    more.style.display=count>=list.length?'none':'block'
    if(images.length)rpc('pictures',{ids:images.map(x=>x[1])}).then(data=>{
     if(token!==seq||!live())return

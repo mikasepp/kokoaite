@@ -331,6 +331,7 @@ function draw(){
  roomBar();bindMast104();bell12();updateScores51()
  main.onchange=e=>{if(e.target.id==='readingYear'){year989=+e.target.value;$('#tracking').outerHTML=journalStats(all,year989)}}
  if($('#search')){
+ if(!arranging)shelfZoom1132.attach($('#rack'),'own',racks)
  $('#search').hidden=!searchOpen&&!term
  $('#search').setAttribute('aria-label',t('Hae hyllystä','Search this shelf'))
  $('[data-a=filters]').setAttribute('aria-label',t('Suodata','Filter'))
@@ -471,12 +472,15 @@ function racks(){
  list=list.map(b=>b.nook?b:sorted.shift())
  }
  el.items53=list
+ const zoom=typeof shelfZoom1132==="undefined"?1:shelfZoom1132.scale(el,list.length>0)
  if(!list.length){el.innerHTML='<div class="shelf"><div class="empty rack">'+t('Ei kirjoja tässä näkymässä','No books here')+'<p>'+btn('add',t('Lisää kirja','Add book'),'primary')+'</p></div><div class="rack"></div><div class="rack"></div></div>';return}
- let width=(el.clientWidth-14)*(spine?.93:.96),scale=Math.min(spine?1.14:.99,width/(spine?304:466),width/Math.max(...list.map(b=>spine?b.d:b.w)))
+ const width=Math.max(1,(el.clientWidth-14)*(spine?.93:.96))
+ const widest=list.reduce((max,b)=>Math.max(max,spine?Number(b.d)+b.h*Math.abs(Math.sin(leanAngle(b))):b.w),1)
+ const scale=Math.min(zoom*Math.min(spine?1.14:.99,width/(spine?304:466)),Math.max(1,width-4)/widest)
  let rows=[],row='',used=0
  for(let b of list){let size=(spine?Number(b.d)+Number(b.h)*Math.sin(Math.abs(leanAngle(b))):b.w)*scale+(spine?0:3);if(row&&used+size>width){rows.push(row);row='';used=0}row+=book(b,scale,spine);used+=size}
  rows.push(row)
- const height=Math.max(200,Math.min(338,scale*238+30))
+ const height=Math.max(Math.min(200,200*zoom),scale*238+30)
  el.style.setProperty('--bay',height+'px')
  while(rows.length<Math.ceil((innerHeight-120)/(height+16)))rows.push('')
  el.innerHTML='<div class="shelf">'+rows.map(r=>'<div class="rack '+(spine?'spines':'')+'">'+r+'</div>').join('')+'</div>'

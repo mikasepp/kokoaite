@@ -211,6 +211,32 @@ async function view101(pid,preview,shelfName){
   let side=false
   const toggle=control101(root,t('Selkämykset','Spines'),()=>{side=!side;paint()})
   root.append(grid)
+  const metrics=new WeakMap()
+  function regroup(){
+   const nodes=[...grid.querySelectorAll('.book')]
+   const zoom=shelfZoom1132.scale(grid,nodes.length>0)
+   const width=Math.max(1,(grid.clientWidth-12)*(side?.93:.96))
+   const scale=zoom*Math.min(.85,width/(side?320:475))
+   grid.querySelectorAll(':scope > .rack').forEach(row=>row.remove())
+   let row,used=0
+   for(const node of nodes){
+    const item=metrics.get(node)
+    const span=side?item.d+item.h*Math.abs(leanAngle(item)):item.w
+    const factor=Math.min(scale,Math.max(1,width-4)/span)
+    const size=span*factor+3
+    if(!row||used+size>width){
+     row=document.createElement('div');row.className='rack'+(side?' spines':'')
+     row.style.cssText='background:#eee3d5 var(--birch) center/100% 100% no-repeat;padding-inline:0;min-height:'+Math.min(180,180*zoom)+'px;height:auto'
+     grid.append(row);used=0
+    }
+    used+=size
+    Object.assign(node.style,{width:(side?item.d:item.w)*factor+'px',height:item.h*factor+'px',marginLeft:'',marginRight:'',transform:'',transition:'',transformOrigin:''})
+    delete node.dataset.tilted
+    row.append(node)
+   }
+   if(side)grid.querySelectorAll('.spines').forEach(supportRow)
+  }
+  shelfZoom1132.attach(grid,'shared',regroup)
   const issues=document.createElement('small');issues.role='status';grid.before(issues)
   let generation=0
   if(preview)root.refresh13=async()=>{
@@ -236,26 +262,17 @@ async function view101(pid,preview,shelfName){
     failed.add(title)
     issues.textContent=t('Kuva ei latautunut – ','Image unavailable – ')+[...failed].join(', ')
    }
-   grid.replaceChildren();grid.className='shelf'
+   grid.replaceChildren();grid.className='shelf z1132-area'
    grid.style.cssText='margin-top:12px;position:relative;overflow:hidden;padding:0 6px'
    grid.style.filter=group.light==='warm'?'sepia(.2) saturate(1.13)':group.light==='night'?'brightness(.77) saturate(.9)':group.light==='cool'?'brightness(1.06) saturate(.7)':''
-   const width=Math.max(100,grid.clientWidth-24),scale=Math.min(.85,width/(side?320:475))
-   let row,used=0
    for(const b of group.books){
     if(!coverNorm([b.title,b.author,b.isbn].join(' ')).includes(coverNorm(search.value)))continue
     const safeColor=x=>/^#[a-f0-9]{6}$/i.test(x)?x:undefined
     const item={id:0,title:String(b.title||''),author:String(b.author||''),color:safeColor(b.color)||colors[coverNorm(b.title).length%colors.length],tone:safeColor(b.tone),
      w:Math.min(550,Math.max(20,+b.w||145)),h:Math.min(550,Math.max(50,+b.h||215)),d:Math.min(140,Math.max(4,+b.d||32)),lean:b.lean,
      nook:!!b.nook,scene:b.nook&&[0,1,2].includes(+b.scene)?+b.scene:undefined,coverUrl:onlineCover(b.coverUrl)?b.coverUrl:''}
-    const factor=Math.min(scale,width/item.w),size=(side?item.d+item.h*Math.abs(leanAngle(item)):item.w)*factor+3
-    if(!row||used+size>width){
-     row=document.createElement('div');row.className='rack'+(side?' spines':'')
-     row.style.cssText='background:#eee3d5 var(--birch) center/100% 100% no-repeat;padding-inline:0;min-height:180px;height:auto'
-     grid.append(row);used=0
-    }
-    used+=size
-    const tpl=document.createElement('template');tpl.innerHTML=book(item,factor,side)
-    const card=tpl.content.firstElementChild;card.removeAttribute('data-a');card.type='button';row.append(card)
+    const tpl=document.createElement('template');tpl.innerHTML=book(item,1,side)
+    const card=tpl.content.firstElementChild;card.removeAttribute('data-a');card.type='button';metrics.set(card,item);grid.append(card)
     if(item.nook){card.onclick=()=>openWorld(item);continue}
     const token=side?b.spine:b.front
     if(token)cards.push({card,token,title:item.title})
@@ -274,8 +291,8 @@ async function view101(pid,preview,shelfName){
      lists102(b)
     }
    }
-   if(side)grid.querySelectorAll('.spines').forEach(supportRow)
-   if(row&&['left','right'].includes(group.leaf)){
+   regroup()
+   if(grid.querySelector('.rack')&&['left','right'].includes(group.leaf)){
     const leaf=document.createElement('div')
     leaf.style.cssText='pointer-events:none;position:absolute;top:0;width:54px;height:64px;background:var(--vine) center/contain no-repeat;'+group.leaf+':0'
     grid.append(leaf)
