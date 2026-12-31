@@ -56,6 +56,7 @@ function groups988(){
  item('places988','Kirjojen fyysiset sijainnit','Book locations')
  section('community','Yhteisö','Community','M15 8a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M6 20v-2a6 5 0 0 1 12 0v2 M18 5a3 3 0 0 1 0 6 M19 13q3 1 3 5 M6 5a3 3 0 0 0 0 6 M5 13q-3 1-3 5')
  if(uid){
+  item('clubs11','Kirjakerhot','Book clubs','kerho kutsu lukupiiri invite club')
   item('profile10','Oma profiili','My profile','käyttäjänimi kuva yksityisyys username privacy')
   item('inbox102','Ilmoitukset','Notifications','asetukset suositukset settings recommendations')
   item('shelves102','Kavereiden hyllyt','Friends’ shelves','vertailu compare')
@@ -295,6 +296,7 @@ function reading988(a){
 }
 function menuAction988(a){
  switch(a){
+ case 'clubs11':clubs11();break
  case 'inbox102':open102();break
  case 'shelves102':shelves102();break
  case 'sharing101':sharing101();break

@@ -89,7 +89,7 @@ async function social10(view){
    const links=document.createElement('div');body.append(links)
    for(const [key,name] of [['friends',friends],['search',search]])button(links,name,async ()=>{if((await safe985()))social10(key)})
    button(body,t('Poista yhteisöprofiili','Delete community profile'),async ()=>{
-    if((await confirm101(t('Poistetaanko profiili, kaverisuhteet, pyynnöt ja estot? Tili ja kirjat säilyvät.','Delete profile, friends, requests and blocks? Your account and books remain.'))))run(async()=>{
+    if((await confirm101(t('Myös omistamasi kirjakerhot poistuvat pysyvästi. Siirrä omistajuus ensin tarvittaessa. Poistetaanko profiili, kaverisuhteet, pyynnöt ja estot? Tili ja kirjat säilyvät.','Your own clubs will also be deleted permanently. Transfer ownership first if needed. Delete profile, friends, requests and blocks? Your account and books remain.'))))run(async()=>{
      await rpc('delete');if(!live())return
      me=null;dirty985=false;settings();toast993(t('Profiili poistettu','Profile deleted'))
     })
