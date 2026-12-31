@@ -295,7 +295,7 @@ function detail103(b){
  const list=(name,items)=>modal(name,btn('show'+b.id,t('Takaisin kirjaan','Back to book'),'wide')+items.map(x=>btn('show'+x.id,esc(x.title),'wide')).join(''))
  const head=root.querySelector('h2')
  head.innerHTML='<small id="original103">'+esc(b.originalTitle)+'</small>'+(author?'<button class="plain" id="author103">'+esc(author)+' ›</button>':'')+'<button id="share103" class="plain">'+t('Jaa','Share')+' <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M12 15V3m-5 5 5-5 5 5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>'
- if(author)$('#author103').onclick=()=>list(author,[b,...by])
+ if(author)$('#author103').onclick=()=>author106(author,[b,...by],b)
  $('#share103').onclick=async()=>{
   const text=[b.title,author,b.isbn].filter(Boolean).join(' · ')
   try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);notice101(t('Kopioitu','Copied'))}}catch(e){if(e.name!=='AbortError')notice101(text)}
