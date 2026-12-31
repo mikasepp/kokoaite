@@ -187,6 +187,7 @@ function search104(initial='',camera=false){
  function start(){
   const quick=document.createElement('div');quick.className='quick104';hits.append(quick)
   if(page!=='stats')button104(quick,t('Hae tästä hyllystä','Search this shelf'),()=>{dialog.close();searchOpen=true;$('#search').hidden=false;$('#search').focus()},'','search')
+  if(uid)button104(quick,t('Yhteinen luettelo','Shared catalogue'),()=>catalog107(),'','library')
   button104(quick,t('Kirjakauppatila','Bookshop'),()=>multiScan(true),'','cart')
   button104(quick,t('Puuttuvat osat','Missing volumes'),seriesView,'','library')
   button104(quick,t('Viimeksi lisätyt','Recently added'),()=>choose('mine',''),'','time')

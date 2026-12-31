@@ -1,0 +1,8 @@
+#catalog107{overflow-wrap:anywhere}
+#catalog107 form{display:flex;gap:8px;margin:12px 0}
+#catalog107 input{min-width:0;flex:1}
+#catalog107 article{display:grid;gap:7px;padding:14px 0;border-top:1px solid #98764e55}
+#catalog107 article strong{font:600 1.16rem Georgia,serif}
+#catalog107 article>div{display:flex;flex-wrap:wrap;gap:8px}
+#catalog107 article button{min-height:44px;white-space:normal}
+#catalog107 [hidden]{display:none}

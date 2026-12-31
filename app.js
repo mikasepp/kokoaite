@@ -1445,18 +1445,8 @@ function add(){
 let results=[]
 async function sharedBooks(query){
  if(!uid||!db)return null
- const q=query.trim(),digits=q.replace(/[-\s]/g,'')
- const key=/^(\d{13}|\d{9}[\dX])$/i.test(digits)?isbnKey(digits):q
- try{
-  const {data,error}=await db.rpc('ko_catalog_search',{p_q:key}).abortSignal(AbortSignal.timeout(2500))
-  if(error||!Array.isArray(data))return null
-  return data.filter(r=>r.title&&/^97[89]\d{10}$/.test(r.isbn)).map(r=>{
-   const hit={source:'Kokoaite',title:r.title,isbn:r.isbn}
-   for(const k of ['series','part','binding','pages','genre','author'])if(r[k])hit[k]=r[k]
-   if(r.published){hit.year=r.published.slice(0,4);if(r.published.length===10)hit.published=r.published}
-   return hit
-  })
- }catch{return null}
+ try{return (await query107(query)).map(book107)}
+ catch{return null}
 }
 async function searchBooks(q){
  return find97(q)
@@ -1742,7 +1732,7 @@ init().catch(err=>{
  stage==='SDK'?t('Supabase-kirjasto ei latautunut.','Supabase library failed to load.'):
  stage==='AUTH'?t('Istunnon tarkistus epäonnistui.','Session check failed.'):
  t('Hyllyn avaaminen epäonnistui. Jos virhe toistuu, ilmoita alla oleva koodi.','Could not open shelf. If this persists, report the code below.')
- main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.10.6.2 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
+ main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.10.7 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
  $('#retry').onclick=()=>location.reload()
 })
 async function exportShelf(){
