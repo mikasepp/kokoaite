@@ -1732,7 +1732,7 @@ init().catch(err=>{
  stage==='SDK'?t('Supabase-kirjasto ei latautunut.','Supabase library failed to load.'):
  stage==='AUTH'?t('Istunnon tarkistus epäonnistui.','Session check failed.'):
  t('Hyllyn avaaminen epäonnistui. Jos virhe toistuu, ilmoita alla oleva koodi.','Could not open shelf. If this persists, report the code below.')
- main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.10.7.2 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
+ main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.10.7.3 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
  $('#retry').onclick=()=>location.reload()
 })
 async function exportShelf(){
@@ -2055,7 +2055,7 @@ function proposalError(e){
  if(msg.includes('KO_FORMAT')||e.code==='22008')return t('Tarkista nimi, päivämäärä ja numerot. Osa vaatii sarjan nimen.','Check title, date and numbers. Volume requires a series.')
  return t('Ehdotuspalvelu ei vastaa. Tarkista yhteys ja 0.9.3-asennus.','Proposals unavailable. Check connection and 0.9.3 setup.')
 }
-async function propose(b){
+async function propose(b,fromCatalog=false){
  const isbn=isbnKey(b.isbn)
  modal(t('Ehdota tietoja','Suggest details'),'<section id="prop" aria-live="polite"></section>')
  const root=$('#prop')
@@ -2064,27 +2064,35 @@ async function propose(b){
  let base
  try{base=await proposalCall({action:'inspect',code_in:isbn})}catch(e){root.textContent=proposalError(e);return}
  if(!root.isConnected)return
- const labels=proposalLabels(),values=seriesLabel(b)
+ if(fromCatalog&&!base.title)return root.textContent=proposalError({message:'KO_STALE'})
+ const labels=proposalLabels(),values=fromCatalog?base:seriesLabel(b)
  root.innerHTML='<strong>'+(base.title?t('Korjaus','Correction'):t('Uusi painos','New edition'))+' · '+isbn+'</strong><p>'+t('Valitse ja tarkista tiedot. ISBN ja rastitetut kentät julkaistaan hyväksynnän jälkeen. Älä lisää yksityisiä tietoja.','Check the fields to share. ISBN and selected details become public after approval. Keep personal information out.')+'</p><form id="proposal">'+Object.entries(labels).map(([k,label])=>{
   const v=values[k]||base[k]||''
   const input=k==='binding'?'<select name="binding">'+options({'':'–',hard:catalogValue(k,'hard'),soft:catalogValue(k,'soft')},v)+'</select>':'<input maxlength="300" name="'+k+'" value="'+esc(v)+'" type="'+(k==='published'?'date':['pages','part'].includes(k)?'number':'text')+'">'
   return '<div style="padding:10px 0;border-top:1px solid #dedacc"><label style="display:flex;align-items:center;gap:10px"><input style="width:22px;height:22px" type="checkbox" name="share" value="'+k+'">'+label+'</label><small>'+t('Luettelossa','Catalog')+' · '+catalogValue(k,base[k])+'</small>'+input+'</div>'
  }).join('')+'<p role="alert"></p><button class="wide primary">'+t('Lähetä tarkistettavaksi','Submit for review')+'</button></form>'
  const f=$('#proposal')
+ for(const field of f.querySelectorAll('[name]:not([name=share])')){
+  field.setAttribute('aria-label',labels[field.name])
+  field.oninput=()=>{field.closest('div').querySelector('[name=share]').checked=field.value.trim()!==String(base[field.name]??'')}
+ }
  f.onsubmit=async e=>{
   e.preventDefault()
   const data=new FormData(f),changes={},error=f.querySelector('p'),submit=f.querySelector('button')
   for(const k of data.getAll('share')){
    const v=data.get(k).trim()
-   if(!v||v===base[k])return error.textContent=labels[k]+t(' · Anna uusi arvo tai poista valinta.',' · Change or uncheck this field.')
+   if(!v||v===String(base[k]??''))return error.textContent=labels[k]+t(' · Anna uusi arvo tai poista valinta.',' · Change or uncheck this field.')
    changes[k]=v
   }
   if(!base.title&&!changes.title)return error.textContent=t('Valitse myös nimi.','Include the title.')
   if(!Object.keys(changes).length)return error.textContent=t('Valitse vähintään yksi tieto.','Select at least one field.')
   submit.disabled=true
+  const preview=Object.entries(changes).map(([k,v])=>labels[k]+' · '+(base[k]||'–')+' → '+v)
+  if(!await confirm101([isbn,...preview].join('\n'),t('Lähetä tarkistettavaksi','Submit for review'))||!root.isConnected){submit.disabled=false;return}
   try{
    await proposalCall({action:'submit',code_in:isbn,baseline:base,changes})
-   if(root.isConnected){dirty985=false;history.back();return}
+   if(!root.isConnected)return
+   dirty985=false
    root.innerHTML='<p>'+t('Ehdotus lähetetty. Oma kirjasi säilyi ennallaan.','Submitted. Your book is unchanged.')+'</p>'+btn('myProps',t('Omat ehdotukset','My proposals'),'wide')
   }catch(e){error.textContent=proposalError(e);submit.disabled=false}
  }
@@ -2099,20 +2107,36 @@ async function proposals(queue=false){
   if(!root.isConnected)return
   const labels=proposalLabels(),states={pending:t('Odottaa','Pending'),withdrawn:t('Peruttu','Withdrawn'),approved:t('Hyväksytty','Approved'),rejected:t('Hylätty','Rejected')}
   root.innerHTML=(admin?btn(queue?'myProps':'reviewProps',queue?mine:review,'wide'):'')+(rows.length?'':'<p>'+t('Ei ehdotuksia. Avaa kirja ja valitse Ehdota tietoja.','No proposals. Open a book and choose Suggest details.')+'</p>')
+  const filter=document.createElement('input')
+  filter.type='search';filter.placeholder=t('Rajaa nimellä tai ISBN:llä','Filter by title or ISBN')
+  filter.setAttribute('aria-label',filter.placeholder)
+  if(rows.length)root.append(filter)
+  filter.oninput=()=>{for(const card of root.querySelectorAll('article'))card.hidden=!card.textContent.toLowerCase().includes(filter.value.trim().toLowerCase())}
   for(const r of rows){
    const el=document.createElement('article')
    el.style.cssText='padding:14px 0;border-bottom:1px solid #d5cfbf;overflow-wrap:anywhere'
    el.innerHTML='<strong>'+esc(r.original.title||r.patch.title)+'</strong><br><small>'+esc(r.isbn)+' · '+states[r.state]+'</small>'+Object.entries(r.patch).map(([k,v])=>'<p>'+labels[k]+' · '+catalogValue(k,r.original[k])+' → <b>'+catalogValue(k,v)+'</b></p>').join('')
    root.append(el)
    if(r.state!=='pending')continue
+   if(queue){
+    const status=el54(el,'p')
+    status.setAttribute('role','status')
+    button104(el,t('Tarkista nykyiset tiedot','Check current details'),async()=>{
+     const live=await proposalCall({action:'inspect',code_in:r.isbn})
+     const diff=Object.keys(labels).filter(k=>live[k]!==r.original[k])
+     status.textContent=diff.length?t('Muuttuneet tiedot · ','Changed fields · ')+diff.map(k=>labels[k]+' → '+(live[k]||'–')).join(', '):t('Lähtötiedot ovat ajan tasalla.','Original details are current.')
+     el.querySelector('[data-approve]').disabled=!!diff.length
+    })
+   }
    for(const [action,label] of queue?[['approve',t('Hyväksy','Approve')],['reject',t('Hylkää','Reject')]]:[['withdraw',t('Peru ehdotus','Withdraw')]]){
     const button=document.createElement('button')
     button.textContent=label
+    if(action==='approve'){button.disabled=true;button.dataset.approve='1'}
     button.onclick=async()=>{
      if(!(await confirm101(label+' · '+r.isbn+'?')))return
      button.disabled=true
      try{await proposalCall({action,proposal_id:r.id});if(root.isConnected&&dialog.open)proposals(queue)}
-     catch(e){notice101(proposalError(e));button.disabled=false}
+     catch(e){notice101(proposalError(e));button.disabled=action==='approve'}
     }
     el.append(button)
    }

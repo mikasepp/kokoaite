@@ -34,6 +34,7 @@ function catalog107(initial='',seriesId=null,related=null){
  input.setAttribute('aria-label',input.placeholder)
  el54(form,'button',t('Hae','Search'),'primary')
  el54(root,'small',related?t('Saman teoksen vahvistetut painokset. Valitse painos ISBN:n ja kielen perusteella.','Verified editions of this work. Check language and ISBN before choosing.'):t('Hyväksytyt painokset. Oma hyllysi ja lukutietosi pysyvät yksityisinä.','Reviewed editions. Your shelf and reading history stay private.'))
+ button104(root,t('Omat ehdotukset','My proposals'),()=>proposals(false),'wide')
  const status=el54(root,'p');status.setAttribute('role','status')
  const list=el54(root,'div')
  if(related){
@@ -72,6 +73,13 @@ function catalog107(initial='',seriesId=null,related=null){
   if(!related&&row.editions>1)button104(card,t('Kielet ja painokset','Languages and editions')+' · '+row.editions,()=>catalog107('',null,b.isbn),'wide')
 
   if(row.series_id)button104(card,[b.series,b.part].filter(Boolean).join(' · ')+' ›',()=>catalog107('',row.series_id),'sagaLink')
+  const info=el54(card,'details')
+  el54(info,'summary',t('Tiedot ja korjaukset','Details and corrections'))
+  for(const [key,label] of Object.entries(proposalLabels())){
+   const line=el54(info,'p')
+   line.innerHTML=esc(label)+' · '+catalogValue(key,b[key])
+  }
+  button104(info,t('Ehdota korjausta','Suggest a correction'),()=>propose(b,true),'wide')
   const actions=el54(card,'div')
   for(const copy of copies)button104(actions,copy.wish?t('Avaa toive','Open wish'):t('Avaa oma kirja','Open my book'),()=>show(copy))
   if(!copies.length){
