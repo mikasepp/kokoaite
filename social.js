@@ -51,6 +51,7 @@ async function social10(view){
    [['searchable',t('Käyttäjänimeni saa näkyä haussa','Show my username in search')],['details',t('Näytä myös kuva ja esittely haussa','Include photo and bio in search')],['requests',t('Salli uudet kaveripyynnöt','Allow new friend requests')]].map(([k,label])=>'<label style="display:flex;align-items:center;gap:10px"><input style="width:auto" type="checkbox" name="'+k+'">'+label+'</label>').join('')+
    '<p>'+t('Kaverit näkevät kuvasi ja esittelysi. Pyyntö näyttää käyttäjänimesi vastaanottajalle. Hyllyt säilyvät yksityisinä.','Friends see your photo and bio. Requests show your username to recipients. Shelves remain private.')+'</p><button class="primary wide">'+t('Tallenna profiili','Save profile')+'</button></form>'
   const form=body.querySelector('form'),f=form.elements,file=form.querySelector('input[type=file]'),pic=form.querySelector('#portrait10')
+  const reader=readerEditor108(form,p.reader108||{})
   f.handle.value=p.handle||'';f.bio.value=p.bio||''
   for(const k of ['searchable','details','requests'])f[k].checked=!!p[k]
   const visibility=()=>{f.details.disabled=f.requests.disabled=!f.searchable.checked}
@@ -79,7 +80,7 @@ async function social10(view){
   form.onsubmit=e=>{
    e.preventDefault()
    run(async()=>{
-    me=await rpc('save',{handle:f.handle.value,bio:f.bio.value,avatar:photo,searchable:f.searchable.checked,details:f.searchable.checked&&f.details.checked,requests:f.searchable.checked&&f.requests.checked})
+    me=await rpc('save',{reader108:reader(),handle:f.handle.value,bio:f.bio.value,avatar:photo,searchable:f.searchable.checked,details:f.searchable.checked&&f.details.checked,requests:f.searchable.checked&&f.requests.checked})
     if(!live())return
     dirty985=false;settings();toast993(t('Profiili tallennettu','Profile saved'))
    })
@@ -144,4 +145,77 @@ async function social10(view){
    body.append(document.createElement('section'));await list()
   }
  })
+}
+
+function fields108(){
+ return {
+  genres:t('Lempigenret','Favourite genres'),
+  authors:t('Suosikkikirjailijat','Favourite authors'),
+  titles:t('Suosikkikirjat ja -sarjat','Favourite books and series'),
+  languages:t('Lukukielet','Reading languages'),
+  formats:t('Luen ja kuuntelen','Reading and listening formats'),
+  goal:t('Lukutavoite · kirjaa vuodessa','Reading goal · books per year'),
+  club:t('Kirjakerhotoiveet','Book club interests')
+ }
+}
+function readerCard108(root,values={}){
+ const entries=Object.entries(fields108()).filter(([k])=>values[k])
+ if(!entries.length)return
+ const panel=el54(root,'section')
+ panel.style.cssText='background:rgba(160,139,92,.10);border-radius:18px;padding:16px;margin:12px 0;overflow-wrap:anywhere'
+ el54(panel,'h3',t('Lukijaprofiili','Reader profile')).style.margin='0'
+ for(const [key,title] of entries){
+  el54(panel,'small',title).style.cssText='display:block;margin:12px 0 3px'
+  el54(panel,'div',values[key])
+ }
+ return panel
+}
+function readerEditor108(form,initial){
+ const section=document.createElement('details')
+ form.querySelector('h3').before(section)
+ section.style.cssText='margin:16px 0;padding:12px;border:1px solid #98764e55;border-radius:16px'
+ const summary=el54(section,'summary',t('Lukijaprofiili','Reader profile'))
+ summary.style.cssText='font-size:1.15rem;font-weight:600;cursor:pointer;padding:6px'
+ el54(section,'p',t('Vain sinä näet tiedot, ellet valitse niitä kavereille. Nämä tiedot eivät näy haussa.','Only you can see these fields unless you share them with friends. They stay out of search.'))
+ const fields=[]
+ for(const [key,title] of Object.entries(fields108())){
+  const row=el54(section,'div')
+  row.style.cssText='border-top:1px solid #98764e44;padding-top:12px'
+  const input=el54(el54(row,'label',title),'input')
+  input.name='reader_'+key
+  input.maxLength=160
+  if(key==='goal'){
+   input.inputMode='numeric';input.pattern='[1-9][0-9]{0,3}';input.maxLength=4
+   input.placeholder='1–9999'
+   el54(row,'small',t('Erillinen tilastoista.','Separate from your reading statistics.'))
+  }
+  if(key==='formats')input.placeholder=t('Painettu kirja, äänikirja…','Print, audio…')
+  input.value=initial[key]?.text||''
+  const label=el54(row,'label')
+  label.style.cssText='display:flex;align-items:center;gap:8px;min-height:44px'
+  const share=el54(label,'input')
+  share.type='checkbox';share.style.cssText='width:20px;height:20px'
+  share.checked=initial[key]?.friends===true
+  const caption=t('Näytä kavereille','Show to friends')
+  share.setAttribute('aria-label',title+' · '+caption)
+  label.append(caption)
+  fields.push({key,input,share})
+ }
+ const read=()=>Object.fromEntries(fields.filter(x=>x.input.value.trim()).map(({key,input,share})=>[key,{text:input.value.trim(),friends:share.checked}]))
+ const preview=el54(section,'details')
+ el54(preview,'summary',t('Esikatsele kaverin näkymää','Preview as a friend')).style.cssText='cursor:pointer;padding:12px 0;font-weight:600'
+ const card=el54(preview,'div')
+ const update=()=>{
+  for(const {input,share} of fields){
+   share.disabled=!input.value.trim()
+   if(share.disabled)share.checked=false
+  }
+  card.replaceChildren()
+  const shown=Object.fromEntries(Object.entries(read()).filter(([,v])=>v.friends).map(([k,v])=>[k,v.text]))
+  if(!readerCard108(card,shown))card.textContent=t('Lukijaprofiilista ei jaeta tietoja.','No reader details shared.')
+ }
+ section.addEventListener('input',update)
+ section.addEventListener('invalid',()=>section.open=true,true)
+ update()
+ return read
 }

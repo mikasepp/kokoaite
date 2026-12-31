@@ -168,6 +168,7 @@ async function view101(pid,preview,shelfName){
   const total=mine.size+all.length-common.length
   root.style.overflowWrap='anywhere'
   root.innerHTML='<div style="text-align:center">'+(p.avatar?'<img alt="" style="border-radius:50%;width:112px" src="data:image/jpeg;base64,'+esc(p.avatar)+'">':'')+'<h2>'+esc(p.handle)+'</h2><p>'+esc(p.bio)+'</p><p>'+all.length+t(' eri kirjaa jaettu',' distinct books shared')+'</p></div>'
+  readerCard108(root,p.reader108)
   if(!preview&&all.length){
    const match=document.createElement('p')
    match.textContent=!common.length?t('Ei yhteisiä kirjoja','No books in common'):t('Yhteisiä oman kirjastosi kanssa · ','In common with your library · ')+common.length+' · '+Math.round(common.length*100/total)+' %'
