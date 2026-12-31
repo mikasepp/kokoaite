@@ -75,7 +75,9 @@ function cached51(){
    await Promise.all(pool.slice(i,i+40).map(async b=>{
     const links=groups.get(workKey(b)).filter(x=>!x.part||!b.part||String(x.part)===String(b.part))
     const key='scores103:'+await hash103(JSON.stringify(['v32',owner,workKey(b),b.part,b.originalYear,links.map(x=>[x.title,x.originalTitle,x.isbn,x.work])]))
-    if(keys.has(key)&&!ratings51.has(b))try{ratings51.set(b,JSON.parse(localStorage[key]))}catch{}
+    if(keys.has(key)&&!ratings51.has(b))try{const cached=JSON.parse(localStorage[key])
+     if(cached?.gb){delete cached.gb;localStorage[key]=JSON.stringify(cached)}
+     if(cached?.ol&&Date.now()<(cached.ol.until||cached.ol.at+604800000))ratings51.set(b,cached)}catch{}
    }))
   }
  })().catch(()=>{})
@@ -94,7 +96,7 @@ function values51(b,k){
  case 'format':return b.format||'print'
  case 'rating':return +b.rating>0?b.rating:null
  case 'pages':return +b.pages>0?b.pages:null
- case 'ol':case 'gb':{const v=ratings51.get(b)?.[k]?.avg;return v>0&&v<=5?v:null}
+ case 'ol':case 'gb':{const item=ratings51.get(b)?.[k],v=item?.avg;if(item?.until!=null&&item.until<=Date.now())return null;return v>0&&v<=5?v:null}
  case 'cover':return needsCover(b)?null:true
  case 'back':return b.back||b.backPath||b.backUrl
  case 'isbn':return [b.isbn,b.isbn10]

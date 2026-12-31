@@ -79,6 +79,7 @@ async function lookup103(b,links,old,render,signal,needed=['ol','gb']){
  const names=[...new Set([b.originalTitle,...links.map(x=>x.originalTitle),...links.map(x=>x.title),b.title].filter(Boolean))]
  const author=byline(b.author),enc=encodeURIComponent
  const result={...old},errors={}
+ let googleUntil=0
  async function get(url,k){
   try{
    if(signal.aborted||errors[k]===429||k==='other'&&errors.ol===429)return {}
@@ -86,6 +87,11 @@ async function lookup103(b,links,old,render,signal,needed=['ol','gb']){
    if(r.status===404)return {}
    if(r.status===429){if(k==='other')k='ol';errors[k]=429;try{localStorage['limit1031:'+k]=Date.now()+900000}catch{};return {}}
    if(!r.ok)throw Error()
+   if(k==='gb'){
+    const cc=r.headers.get('cache-control')||''
+    const seconds=Number(cc.match(/(?:^|,|\s)max-age=(\d+)/i)?.[1]||0)
+    googleUntil=/no-store|no-cache/i.test(cc)?0:Date.now()+1000*Math.max(0,Math.min(seconds-Number(r.headers.get('age')||0),86400))
+   }
    const json=await r.json()
    if(k==='gb'||k==='ol'||k==='other')try{localStorage.removeItem('limit1031:'+(k==='other'?'ol':k))}catch{}
    return json
@@ -170,7 +176,7 @@ async function lookup103(b,links,old,render,signal,needed=['ol','gb']){
    }
    if(best)break
   }
-  if(best||!errors.gb)result.gb={...best,at:Date.now()}
+  if(best||!errors.gb)result.gb={...best,at:Date.now(),until:googleUntil}
   render(result,errors,'gb')
  }
  if(needed.includes('ol'))await open()
@@ -179,7 +185,20 @@ async function lookup103(b,links,old,render,signal,needed=['ol','gb']){
  return result
 }
 function panel103(b){
- return '<section id="scores103"><button class="wide" id="mine103">'+t('Oma arvosana','My rating')+' · '+svg104('star',true)+' '+(b.rating?num103(b.rating):'—')+' ›</button><details><summary id="community103">Kokoaite</summary><div id="plot103"></div></details><div id="votes103"></div><div hidden id="ol103"></div><div hidden id="gb103"></div><details><summary>'+t('Arvosanojen haku','Rating lookup')+'</summary><small>'+t('Haku välittää ISBN:n, teostunnisteen, nimen ja tekijän Finnalle, Open Librarylle ja Google Booksille. Asetus koskee tätä selainta ja tiliä.','Lookup sends ISBN, work ID, title and author to Finna, Open Library and Google Books. Setting applies to this browser and account.')+'</small><label><input id="auto103" type="checkbox">'+t('Hae automaattisesti','Look up automatically')+'</label></details><button class="wide" id="refresh103">'+t('Hae tai päivitä arvosanat','Fetch or refresh ratings')+'</button></section>'
+ return '<section id="scores103"><button class="wide" id="mine103">'+t('Oma arvosana','My rating')+' · '+svg104('star',true)+' '+(b.rating?num103(b.rating):'—')+' ›</button><details><summary id="community103">Kokoaite</summary><div id="plot103"></div></details><div id="votes103"></div><div hidden id="ol103"></div><div hidden id="gb103"></div><details><summary>'+t('Arvosanojen haku','Rating lookup')+'</summary><small>'+t('Haku välittää ISBN:n, teostunnisteen, nimen ja tekijän Finnalle, Open Librarylle ja Google Booksille. Open Libraryn julkiset teostiedot voidaan tallentaa yhteiseen välimuistiin. Asetus koskee tätä selainta ja tiliä.','Lookup sends ISBN, work ID, title and author to Finna, Open Library and Google Books. Public Open Library metadata may be cached across accounts. Setting applies to this browser and account.')+'</small><label><input id="auto103" type="checkbox">'+t('Hae automaattisesti','Look up automatically')+'</label></details><button class="wide" id="refresh103">'+t('Hae tai päivitä arvosanat','Fetch or refresh ratings')+'</button></section>'
+}
+// A service response never accepts or changes the user's private vote key.
+async function shared72(b,code,signal){
+ if(!uid||!code||!db?.functions||!books.some(x=>x.id===b.id&&valid106(x)&&photoISBN(x.isbn)===code))return
+ try{
+  const {data,error}=await db.functions.invoke('work-cache-1072',{body:{isbn:code},signal})
+  if(error||signal.aborted||!data||data.state==='skip')return
+  if(data.state==='later')return {retry:true}
+  if(data.state!=='hit')return
+  const x=data.data||{},id=ol103(x.id)
+  if(!id)return {empty:true,ttl:data.ttl}
+  return {id,title:x.title,year:x.year,avg:x.avg,count:x.count,at:Date.now(),until:Date.now()+1000*Math.max(1,Math.min(+data.ttl||1,604800)),shared:true}
+ }catch{return}
 }
 async function scores103(b){
  const root=$('#scores103'),owner=uid,links=related103(b),code=photoISBN(b.isbn)
@@ -188,7 +207,13 @@ async function scores103(b){
  const cacheKey=await hash103(JSON.stringify(['v32',owner,workKey(b),b.part,b.originalYear,links.map(x=>[x.title,x.originalTitle,x.isbn,x.work])]))
  if(!alive())return
  let cache={}
- try{cache=JSON.parse(localStorage['scores103:'+cacheKey]||'{}')}catch{}
+ try{
+  cache=JSON.parse(localStorage['scores103:'+cacheKey]||'{}')||{}
+  if(cache.gb){delete cache.gb;localStorage['scores103:'+cacheKey]=JSON.stringify(cache)}
+  if(cache.ol?.until&&cache.ol.until<=Date.now())cache.ol={voteId:cache.ol.voteId}
+ }catch{}
+ const memory=ratings51.get(b)
+ if(memory?.gb?.until>Date.now())cache.gb=memory.gb
  const current=$('#community103'),plot=$('#plot103'),votes=$('#votes103')
  const primary=links.find(x=>x.originalTitle)?.originalTitle||b.originalTitle||b.title
  const raw=b.work&&!ol103(b.work)?workKey(b):[author103(b.author),norm103(primary),String(b.part||''),!b.author?(code||b.id):''].join('|')
@@ -245,27 +270,42 @@ async function scores103(b){
    node.hidden=!!errors[k]||!(x?.avg>0&&x.avg<=5)
    node.innerHTML=node.hidden?'':'<b>'+(x.id?'<a target="_blank" rel="noreferrer" href="'+url+'">'+name+' ↗</a>':name)+'</b> · '+format(x)
   }
-  const title=data.ol?.avg&&!errors.ol&&data.ol?.title
-  if(title&&norm103(title)!==norm103(b.title)&&!b.originalTitle)$('#original103').textContent='Open Library · '+title
+  const title=!errors.ol&&data.ol?.title
+  if(!b.originalTitle)$('#original103').textContent=title&&norm103(title)!==norm103(b.title)?'Open Library · '+[title,data.ol.year].filter(Boolean).join(' · '):''
  }
  if(!owner)current.textContent=t('Kokoaite · Kirjaudu sisään','Kokoaite · Sign in')
- const id=ol103(cache.ol?.id)||ol103(b.work)
+ const id=ol103(cache.ol?.voteId||(!cache.ol?.shared&&cache.ol?.id))||ol103(b.work)
  key=id?.toLowerCase()||fallback
  ratings51.set(b,cache)
  display(cache)
  auto.checked=localStorage[pref]!=='0'
  let pendingAuto
  async function run(needed){
-  if(refresh.disabled||!alive())return
+  if(refresh.disabled||!alive()||!books.some(x=>x.id===b.id&&valid106(x)))return
   refresh.disabled=true;const label=refresh.textContent;refresh.textContent=t('Haetaan…','Looking up…')
   const ctrl=new AbortController(),watch=setInterval(()=>{if(!alive()){clearInterval(watch);ctrl.abort()}},350)
   try{
    if(needed)pendingAuto=ctrl
-   cache=await lookup103(b,links,cache,display,ctrl.signal,needed)
+   let todo=needed||['ol','gb']
+   if(todo.includes('ol')){
+    const hit=await shared72(b,code,ctrl.signal)
+    if(!alive()||ctrl.signal.aborted)return
+    if(hit&&!(hit.empty&&(!needed||ol103(b.work)))){
+     todo=todo.filter(k=>k!=='ol')
+     if(hit.retry){
+      cache.ol={at:Date.now(),until:Date.now()+60000,shared:true}
+     }else if(hit.empty){
+      cache.ol={at:Date.now(),until:Date.now()+1000*Math.max(1,Math.min(+hit.ttl||1,43200)),shared:true}
+     }else cache.ol=hit
+     if(id)cache.ol.voteId=id
+     display(cache,{},'ol')
+    }
+   }
+   if(todo.length)cache=await lookup103(b,links,cache,display,ctrl.signal,todo)
    if(!alive()||ctrl.signal.aborted)return
    ratings51.set(b,cache)
-   try{localStorage['scores103:'+cacheKey]=JSON.stringify(cache)}catch{}
-   const next=ol103(cache.ol?.id)?.toLowerCase()
+   try{localStorage['scores103:'+cacheKey]=JSON.stringify({ol:cache.ol})}catch{}
+   const next=!cache.ol?.shared&&ol103(cache.ol?.id)?.toLowerCase()
    if(next&&key!==next&&!busy){key=next;community()}
   }finally{clearInterval(watch);refresh.disabled=false;refresh.textContent=label}
  }
@@ -274,7 +314,7 @@ async function scores103(b){
  const recentLimit={}
  const due=['ol','gb'].filter(k=>{
   if(+localStorage['limit1031:'+k]>Date.now()){recentLimit[k]=429;return false}
-  return Date.now()-(cache[k]?.at||0)>=7*86400000
+  return cache[k]?.until?Date.now()>=cache[k].until:Date.now()-(cache[k]?.at||0)>=7*86400000
  })
  if(auto.checked&&Object.keys(recentLimit).length)display(cache,recentLimit)
  if(auto.checked&&due.length&&books.some(x=>x.id===b.id&&!x.nook&&!x.decor&&!x.decoration))run(due)
