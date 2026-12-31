@@ -11,3 +11,6 @@ dialog .offer106{display:flex;align-items:center;gap:12px;overflow-wrap:anywhere
 .sagaGhost img{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
 dialog .sagaGhost{position:relative}
 .pictured106 b,.pictured106 span{opacity:0}
+
+#sources106 select{width:100%;margin:8px 0}
+.source61{display:block;padding:10px;font-size:14px;overflow-wrap:anywhere}
