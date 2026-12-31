@@ -343,6 +343,7 @@ function detail103(b){
  extra.innerHTML=row(t('Samasta sarjasta','In this series'),series,true)+row(t('Samalta kirjailijalta','By this author'),by)+
  (b.genre?'<button id="genre103">'+esc(b.genre)+' ›</button>':'')
  if(b.genre)$('#genre103').onclick=()=>list(b.genre,[b,...others.filter(x=>x.genre===b.genre)])
+ editions71(extra,b)
  const own=$('#experience103')
  own.insertAdjacentHTML('afterbegin','<strong>'+esc(r.heading)+'</strong> '+esc(dateText(r.day))+(r.secret?'<details><summary>'+t('Juonipaljastukset','Spoilers')+'</summary><p>'+esc(r.secret)+'</p></details>':''))
  for(const x of records103(b))if(x.key!=='book')control101(own,[x.day,x.heading||t('Lukukerta','Reading session'),x.rating?num103(x.rating)+' / 5':''].filter(Boolean).join(' · '),()=>review103(b,x.key))

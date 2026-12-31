@@ -92,6 +92,7 @@ function editionKeys104(rows){
  }
  for(const [x] of rows)add(ids,key(x),workId104(x))
  return x=>{
+  if(!x.b.work&&works71.has(x.isbn))return 'catalog:'+works71.get(x.isbn)
   const k=key(x),id=workId104(x)||ids.get(k)
   return id?'work:'+id:k
  }
@@ -146,6 +147,7 @@ function controls104(root,paint){
 }
 function same104(a,x){
  if(a.isbn&&x.isbn===a.isbn)return true
+ if(!a.b.work&&!x.b.work&&works71.has(a.isbn)&&works71.has(x.isbn))return works71.get(a.isbn)===works71.get(x.isbn)
  if(a.b.work&&x.b.work)return workId104(a)===workId104(x)
  if(a.series.part&&x.series.part&&String(a.series.part)!==String(x.series.part))return false
  return a.author&&x.author===a.author&&titles104(a).some(n=>titles104(x).includes(n))
@@ -233,6 +235,7 @@ function search104(initial='',camera=false){
   function preview(){
    modal(b.title,'<section id="preview104">'+tile104(b)+'<h3>'+esc(byline(b.author))+'</h3><p>'+esc([series,meta,b.publisher,b.genre,b.source].filter(Boolean).join(' · '))+'</p><p>'+esc(b.description)+'</p></section>')
    const panel=$('#preview104')
+   editions71(panel,b)
    if(own)control101(panel,t('Näytä oma kirja','View my copy'),()=>show(own))
    control101(panel,t('Lisää kokoelmaan','Add to library'),()=>draft('own'),true)
    control101(panel,t('Lisää toiveisiin','Add to wishlist'),()=>draft('wish'))
@@ -312,6 +315,11 @@ function search104(initial='',camera=false){
   }
   const eligible=local.filter(x=>include(x,false)&&(tab!=='wish'||x.b.wish))
   const own=eligible.filter(matches)
+  if(remote&&!code&&query&&online.length){
+   const verified=new Set(online.filter(x=>x.b.source==='Kokoaite').map(x=>x.isbn))
+   const present=new Set(own)
+   for(const x of eligible)if(!present.has(x)&&verified.has(x.isbn))own.push(x)
+  }
   if(query&&!code&&!/^[\d\s-]+$/.test(query)&&['all','mine','wish'].includes(tab)){
    const direct=new Set(own),keys=new Set(own.filter(x=>!approx.has(x)).map(localKey))
    for(const x of eligible)if(!direct.has(x)&&keys.has(localKey(x)))own.push(x)
