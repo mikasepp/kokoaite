@@ -186,7 +186,7 @@ async function clubs11(id='',mode=''){
 
 async function shelf111(home,c,{live,btn11,box,line,input}){
  const lanes={reading:t('Parhaillaan luettavana','Reading now'),next:t('Seuraavaksi','Up next'),ideas:t('Lukuehdotukset','Suggestions'),read:t('Yhdessä luetut','Read together'),archive:t('Arkisto','Archive')}
- let lane='reading',rows=[],seq=0
+ let lane='reading',rows=[],seq=0,rules={}
  const msg=el54(home,'div');msg.setAttribute('role','status')
  const main=el54(home,'div')
  main.style.cssText='display:grid;gap:12px;grid-template-columns:100%;min-width:0'
@@ -198,7 +198,8 @@ async function shelf111(home,c,{live,btn11,box,line,input}){
  }
  function error(e){
   if(!live())return
-  msg.textContent=e.code==='23505'?t('Kirja on jo kerhon hyllyssä.','Already on a club shelf.'):e.message==='STALE111'?t('Kirja muuttui. Päivitä hylly.','Book changed. Refresh the shelf.'):t('Tarkista yhteys ja käyttöoikeudet.','Check connection and permissions.')
+  const notices={WORK112:t('Sama teos on jo kerhossa. Tarkista myös muut kielipainokset.','This work is already in the club. Check other editions too.'),CAP112:t('Avoimien ehdotusten raja täyttyi.','Active suggestion limit reached.'),CLOSED112:t('Ehdotusaika päättyi.','Submissions are closed.'),ISBN111:t('Tarkista ISBN.','Check ISBN.')}
+  msg.textContent=notices[e.message]|| (e.code==='23505'?t('Kirja on jo kerhon hyllyssä.','Already on a club shelf.'):e.message==='STALE111'?t('Kirja muuttui. Päivitä hylly.','Book changed. Refresh the shelf.'):t('Tarkista yhteys ja käyttöoikeudet.','Check connection and permissions.'))
   msg.scrollIntoView({block:'nearest'})
  }
  const button=(p,title,fn,primary)=>btn11(p,title,async()=>{msg.textContent='';try{await fn()}catch(e){error(e)}},primary)
@@ -214,9 +215,9 @@ async function shelf111(home,c,{live,btn11,box,line,input}){
   reset();const token=seq
   msg.textContent=t('Ladataan hyllyä…','Loading shelf…')
   try{
-   const data=await rpc('list')
+   const [data,config]=await Promise.all([rpc('list'),rpc('settings')])
    if(token!==seq||!live())return
-   rows=data;render()
+   rules=config||{};rows=data;render()
   }catch(e){if(token===seq){error(e);button(main,t('Yritä uudelleen','Try again'),refresh)}}
  }
  function render(){
@@ -228,6 +229,17 @@ async function shelf111(home,c,{live,btn11,box,line,input}){
    tab.style.cssText='width:auto;min-height:44px;font-size:.9rem;padding:8px 12px;border-radius:22px;white-space:normal'
    tab.setAttribute('aria-pressed',String(k===lane))
   }
+  const closed=rules.due&&Date.parse(rules.due)<=Date.now()
+  const full=rules.limit&&rules.mine>=rules.limit
+  if(lane==='ideas'){
+   const info=box(main)
+   line(info,t('Omat avoimet ehdotukset · ','My active suggestions · ')+(rules.mine||0)+(rules.limit?' / '+rules.limit:''))
+   if(rules.due)line(info,(closed?t('Päättynyt · ','Closed · '):t('Ehdota viimeistään · ','Submit by · '))+new Date(rules.due).toLocaleString(en?'en-GB':'fi-FI'))
+   if(full)line(info,t('Olet käyttänyt kaikki ehdotuspaikkasi.','You have reached your limit.'))
+   if(c.admin)button(info,t('Ehdotusten asetukset','Suggestion settings'),settings112)
+  }
+  if(lane!=='ideas'&&(closed||full))line(main,closed?t('Ehdotusaika päättyi.','Submissions closed.'):t('Ehdotusrajasi on täynnä.','Suggestion limit reached.'))
+  if(!closed&&!full)button(main,t('Ehdota kirjaa','Suggest a book'),()=>add(true),lane==='ideas')
   const rack=el54(main,'div',null,'shelf')
   rack.style.cssText='min-width:0;padding-bottom:1px'
   const list=rows.filter(b=>b.lane===lane)
@@ -265,7 +277,7 @@ async function shelf111(home,c,{live,btn11,box,line,input}){
   }
   const more=button(main,t('Näytä lisää','Show more'),page)
   page()
-  if(c.admin)button(main,t('Lisää kirja kerhoon','Add club book'),add,true)
+  if(c.admin&&lane!=='ideas')button(main,t('Lisää kirja kerhoon','Add club book'),()=>add(false),true)
   button(main,t('Päivitä hylly','Refresh shelf'),refresh)
   const recent=rows.slice(0,3)
   if(recent.length){
@@ -283,9 +295,25 @@ async function shelf111(home,c,{live,btn11,box,line,input}){
   line(panel,lanes[b.lane])
   el54(panel,'h3',b.title)
   line(panel,[b.author,b.isbn].filter(Boolean).join(' · '))
+  if(b.picture)rpc('pictures',{ids:[b.id]}).then(data=>{
+   if(panel.isConnected&&data[b.id]){const pic=el54(panel,'img');pic.src='data:image/jpeg;base64,'+data[b.id];pic.alt=b.title;pic.style.cssText='max-width:120px;border-radius:4px';panel.prepend(pic)}
+  }).catch(()=>{})
+  if(!b.picture&&photoISBN(b.isbn))button(panel,t('Hae kansi Open Librarysta','Find cover on Open Library'),async()=>{
+   const pic=new Image();pic.referrerPolicy='no-referrer'
+   pic.src='https://covers.openlibrary.org/b/isbn/'+photoISBN(b.isbn)+'-M.jpg?default=false'
+   try{await pic.decode()}catch{if(panel.isConnected)msg.textContent=t('Kantta ei löytynyt.','No cover found.');return}
+   if(!panel.isConnected)return
+   pic.alt=b.title;pic.style.cssText='max-width:120px;border-radius:4px'
+   panel.querySelector('img')?.remove();panel.prepend(pic)
+  })
+  if(b.pages||b.genre||b.score)line(panel,[b.pages&&b.pages+t(' s.',' pp.'),b.genre,b.score&&'Open Library · '+num103(b.score)+' / 5'].filter(Boolean).join(' · '))
+  if(b.blurb){const desc=el54(panel,'details');el54(desc,'summary',t('Kuvaus','Description'));el54(desc,'p',b.blurb)}
+  if(b.proposer)el54(panel,'strong',t('Ehdottaja · ','Suggested by · ')+b.proposer)
+  if(b.reason)el54(panel,'div',b.reason)
+  if(b.lane==='ideas')discussion112(b,box(main))
   const local=books.find(x=>valid106(x)&&(b.isbn?photoISBN(x.isbn)===b.isbn:x.title===b.title&&(x.author||'')===b.author))
   if(local)button(panel,local.wish?t('Avaa oma toive','Open wish'):t('Avaa oma kirja','Open my book'),()=>show(local))
-  else for(const wish of [false,true])button(panel,wish?t('Toiveisiin','Add to wishlist'):t('Omaan hyllyyn','Add to my shelf'),()=>edit(size97({...fresh(),title:b.title,author:b.author,isbn:b.isbn,room:rooms[0].id,format:'print',wish,copies:wish?0:1,holding:wish?'other':'owned'})))
+  else for(const wish of [false,true])button(panel,wish?t('Toiveisiin','Add to wishlist'):t('Omaan hyllyyn','Add to my shelf'),()=>edit(size97({...fresh(),title:b.title,author:b.author,isbn:b.isbn,pages:b.pages||undefined,genre:b.genre||undefined,description:b.blurb||undefined,room:rooms[0].id,format:'print',wish,copies:wish?0:1,holding:wish?'other':'owned'})))
   if(!c.admin)return
   const select=choose(panel,b.lane)
   const update=async op=>{
@@ -298,35 +326,110 @@ async function shelf111(home,c,{live,btn11,box,line,input}){
    if(await confirm101(t('Poistetaanko vain kerhon kirja? ','Remove only the club copy? ')+b.title))await update('remove')
   })
  }
- function add(){
+ function settings112(){
   reset()
-  const panel=box(main),s=choose(panel,lane)
-  const search=input(panel,t('Etsi omista kirjoista ja toiveista','Search my library and wishes'),100)
+  const p=box(main),cap=input(p,t('Avoimia ehdotuksia jäsentä kohti','Active suggestions per member'),3)
+  cap.type='number';cap.min=1;cap.max=100;cap.value=rules.limit||''
+  const due=input(p,t('Määräaika paikallista aikaa','Deadline in local time'),50)
+  due.type='datetime-local'
+  if(rules.due){const dt=new Date(rules.due);due.value=new Date(dt-dt.getTimezoneOffset()*60000).toISOString().slice(0,16)}
+  line(p,t('Tyhjä kenttä poistaa rajoituksen. Vanhat ehdotukset säilyvät.','Leave blank for no restriction. Existing suggestions remain.'))
+  button(p,t('Tallenna','Save'),async()=>{
+   if(!cap.reportValidity()||!due.reportValidity())return
+   await rpc('rules',{limit:cap.value?Number(cap.value):null,due:due.value?new Date(due.value).toISOString():null});await refresh()
+  },true)
+  button(p,t('Peru','Cancel'),render)
+ }
+ async function discussion112(b,panel){
+  const area=el54(panel,'div');area.style.cssText='display:grid;gap:8px;grid-template-columns:100%'
+  const text=input(panel,t('Kommentoi ilman juonipaljastuksia','Comment without spoilers'),1000)
+  async function load(op='discussion',extra={}){
+   const data=await rpc(op,{id:b.id,...extra})
+   if(!panel.isConnected)return
+   area.replaceChildren()
+   el54(area,'strong',t('Jo lukeneita · ','Already read · ')+data.count)
+   line(area,t(' Vain vapaaehtoiset ilmoitukset.',' Voluntary responses only.'))
+   button(area,data.marked?t('Peru lukumerkintä','Undo read mark'):t('Olen jo lukenut tämän','I have read this'),()=>load('readmark',{yes:!data.marked}))
+   el54(area,'h3',t('Kommentit','Comments')+' · '+data.comments.length)
+   for(const item of data.comments){
+    const row=el54(area,'article')
+    line(row,item.name+' · '+new Date(item.at).toLocaleString(en?'en-GB':'fi-FI'))
+    el54(row,'p',item.text).style.whiteSpace='pre-wrap'
+    if(item.mine||c.admin)button(row,t('Poista kommentti','Delete comment'),async()=>{
+     if(await confirm101(t('Poistetaanko kommentti?','Delete comment?')))await load('erase',{comment:item.id})
+    })
+   }
+  }
+  button(panel,t('Lähetä kommentti','Post comment'),async()=>{
+   if(!text.value.trim())return text.focus()
+   const value=text.value;await load('comment',{body:value.trim()});if(text.value===value)text.value=''
+  },true)
+  button(panel,t('Päivitä keskustelu','Refresh discussion'),()=>load())
+  if(b.mine)button(panel,t('Peru ehdotus','Withdraw suggestion'),async()=>{
+   if(await confirm101(t('Poistetaanko ehdotus ja sen kommentit?','Delete suggestion and its comments?'))){await rpc('withdraw',{id:b.id});await refresh()}
+  })
+  try{await load()}catch(e){if(panel.isConnected)error(e)}
+ }
+ function add(idea=false){
+  reset()
+  const panel=box(main),s=choose(panel,idea?'ideas':lane)
+  if(idea){s.disabled=true;el54(panel,'strong',t('Uusi lukuehdotus','New suggestion'))}
+  else s.querySelector('[value=ideas]').remove()
+  const search=input(panel,t('Hae nimellä, tekijällä tai ISBN:llä','Search title, author or ISBN'),100)
+  line(panel,t('Kirjoita etsiäksesi omista kirjoista ja toiveista. Alla oleva painike hakee myös muista lähteistä.','Type to search your library and wishes. Use the button below for other sources.'))
   const results=el54(panel,'div')
   line(panel,t('Valitse osuma tai täytä tiedot käsin. Vain alla olevat tiedot jaetaan.','Select a match or enter details manually. Only the fields below are shared.'))
   const title=input(panel,t('Kirjan nimi','Book title'),300),author=input(panel,t('Kirjailija','Author'),240),isbn=input(panel,'ISBN',20)
+  const pages=input(panel,t('Sivumäärä','Pages'),5),genre=input(panel,t('Genre','Genre'),100),blurb=input(panel,t('Kuvaus','Description'),1600)
+  pages.type='number';pages.min=1;pages.max=99999
+  const reason=idea?input(panel,t('Miksi ehdotat tätä kirjaa? (vapaaehtoinen)','Why this book? (optional)'),600):null
+  if(idea)line(panel,t('Ehdotus näkyy kerholle käyttäjänimelläsi. Älä lisää yksityisiä tietoja.','Club members see your username. Do not include private details.'))
   const label=el54(panel,'label'),share=el54(label,'input');share.type='checkbox';share.style.width='auto'
   label.append(t(' Jaa myös kansikuva kerholle',' Also share cover with the club'));label.style.setProperty('display','none','important')
   let src=''
   function clear(){src='';label.style.setProperty('display','none','important');share.checked=false}
   title.oninput=isbn.oninput=author.oninput=clear
+  let lookup=0
+  function match(b){
+   const name=[b.title,b.author,b.isbn].filter(Boolean).join(' · ')
+   const item=button(results,name,()=>{
+    lookup++;clear();title.value=b.title||'';author.value=b.author||'';isbn.value=photoISBN(b.isbn)
+    pages.value=parseInt(b.pages)||'';genre.value=String(b.genre||'').slice(0,100);blurb.value=String(b.description||'').slice(0,1600)
+    if(/^data:image\/(jpeg|png|webp);base64,/i.test(b.cover||'')){src=b.cover;label.style.setProperty('display','block','important')}
+    results.replaceChildren();search.value=''
+   })
+   item.style.whiteSpace='normal'
+   if(onlineCover(b.coverUrl||'')){
+    const pic=el54(item,'img');pic.referrerPolicy='no-referrer';pic.alt='';pic.style.cssText='width:44px;display:block;margin:auto';pic.src=b.coverUrl
+   }
+  }
+  const lookupButton=button(panel,t('Hae kirjatiedoista nimellä tai ISBN:llä','Search book sources by title or ISBN'),async()=>{
+   const q=search.value.trim()
+   if(!q)return search.focus()
+   const token=++lookup
+   results.textContent=t('Haetaan…','Searching…')
+   let found=[]
+   try{found=await find97(q,AbortSignal.timeout(12000))}finally{if(token===lookup)results.replaceChildren()}
+   if(!panel.isConnected||token!==lookup)return
+   for(const b of found.filter(x=>x.title).slice(0,12))match(b)
+   if(!results.childElementCount)line(results,t('Ei osumia. Voit täyttää tiedot käsin.','No matches. Enter details manually.'))
+  })
+  results.before(lookupButton)
   search.oninput=()=>{
+   lookup++
    results.replaceChildren()
    const q=search.value.trim().toLowerCase()
    if(!q)return
    for(const b of books.filter(x=>valid106(x)&&[x.title,x.author,x.isbn].join(' ').toLowerCase().includes(q)).slice(0,8)){
-    button(results,[b.title,b.author,b.isbn].filter(Boolean).join(' · '),()=>{
-     clear();title.value=b.title||'';author.value=b.author||'';isbn.value=photoISBN(b.isbn)
-     if(/^data:image\/(jpeg|png|webp);base64,/i.test(b.cover||'')){src=b.cover;label.style.setProperty('display','block','important')}
-     results.replaceChildren();search.value=''
-    })
+    match(b)
    }
   }
-  button(panel,t('Lisää hyllyyn','Add to shelf'),async()=>{
+  button(panel,idea?t('Lähetä ehdotus','Submit suggestion'):t('Lisää hyllyyn','Add to shelf'),async()=>{
    const code=photoISBN(isbn.value)
    if(!title.value.trim())return title.focus()
    if(isbn.value.trim()&&!code){msg.textContent=t('Tarkista ISBN.','Check ISBN.');return isbn.focus()}
-   const data={title:title.value.trim(),author:author.value.trim(),isbn:code,lane:s.value}
+   if(!pages.reportValidity())return
+   const data={title:title.value.trim(),author:author.value.trim(),isbn:code,lane:s.value,reason:reason?.value.trim()||null,pages:Number(pages.value)||null,genre:genre.value.trim(),blurb:blurb.value.trim()}
    if(src&&share.checked){
     const image=new Image();image.src=src;await image.decode()
     if(!live()||!panel.isConnected)return
