@@ -14,3 +14,11 @@
 .choices531 button:last-child{grid-column:1/-1}
 #qa531 [aria-pressed=true]{background:#123f32;color:white;box-shadow:inset 0 0 0 2px #bf994d}
 #qa531 .resume532,#qa531 .mark532,#qa531 .more532{margin:8px 0;overflow-wrap:anywhere}#qa531 .filters531 select{width:100%;text-overflow:ellipsis}
+#qa531 img{max-width:100%;height:auto;border-radius:8px}
+#qa531 img.zoom533{max-width:none;width:180%}
+#qa531 .photo533{cursor:zoom-in}
+#qa531 [hidden]{display:none!important}
+#qa531 .attach533,#qa531 .shot533,#qa531 details{background:#f4efe4;border-radius:12px;padding:12px;margin:12px 0;overflow:auto}
+#qa531 summary{font-weight:600;cursor:pointer;padding:9px 0}
+#qa531 select{max-width:100%}
+#qa531 label input[type=checkbox]{flex-shrink:0}
