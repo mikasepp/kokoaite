@@ -18,6 +18,7 @@ function work117(panel,form,b,reset,add){
  const go=el54(host,'button',t('Hae muut painokset ja kielet','Find other editions and languages'),'wide')
  go.type='button'
  el54(host,'small',t('Haku lähettää ISBN:n tai nimen ja tekijän Open Libraryyn. Kansi säilyy verkkolinkkinä.','Sends ISBN or title and author to Open Library. Covers are saved as links.'))
+ domestic1173(host,form,link)
  const links=el54(host,'details')
  el54(links,'summary',t('Etsi kansia ja kuvauksia verkosta','Search the web for covers and descriptions'))
  const group=el54(links,'div')
@@ -271,4 +272,130 @@ function descriptions1172(panel,form){
   next.sources={...next.sources,description:{source:selected.source,match:selected.match,edited:data.description!==selected.text}}
  }
  return {host,add,clear,apply,found:()=>!!items.size}
+}
+
+function domestic1173(host,form,link){
+ const f=k=>form.elements.namedItem(k)?.value.trim()||''
+ const publishers=[
+ ['Otava','otava.fi',/\botava\b/],
+ ['WSOY','wsoy.fi',/\bwsoy\b|werner s[oö]derstr[oö]m/],
+ ['Tammi','tammi.fi',/\btammi\b/],
+ ['Gummerus','gummerus.fi',/\bgummerus\b/,'https://gummerus.fi/search?type=product&q='],
+ ['Like','like.fi',/\blike\b/],
+ ['Bazar','bazarkustannus.fi',/\bbazar\b/],
+ ['Into','intokustannus.fi',/\binto\b/],
+ ['Siltala','siltala.fi',/\bsiltala\b/,'https://siltala.fi/sivu/tuotehaku/?action=search&search='],
+ ['SKS','kirjat.finlit.fi',/\bsks\b|suomalaisen kirjallisuuden seura/,'https://kirjat.finlit.fi/sivu/tuotehaku/?action=search&search='],
+ ['Sangatsu Manga / Punainen jättiläinen','sangatsumanga.fi',/sangatsu|punainen jättiläinen/]
+ ]
+ const identify=s=>publishers.find(x=>x[2].test(s.toLowerCase()))
+ const root=el54(host,'details');root.id='domestic1173'
+ el54(root,'summary',t('Suomalaiset lähteet ja vanhat painokset','Finnish sources and older editions'))
+ el54(root,'small',t('Finna-haku lähettää ISBN:n tai nimen ja tekijän. Muut haut avautuvat linkistä uuteen välilehteen. Tarkista käyttöoikeudet.','Finna receives the ISBN or title and author. Other searches open in a new tab on request. Check reuse rights.'))
+ const lookup=el54(root,'button',t('Etsi painoksia Finnasta','Find editions in Finna'),'wide')
+ lookup.type='button'
+ const result=el54(root,'div');result.setAttribute('aria-live','polite')
+ const mode=el54(el54(root,'label',t('Verkkohakujen rajaus','Web search scope')),'select')
+ const destinations=el54(root,'div')
+ let request,detected=''
+ function draw(){
+  destinations.replaceChildren()
+  const q=mode.value
+  if(!q)return
+  const e=encodeURIComponent(q)
+  el54(destinations,'small',t('Hakusanat · ','Search terms · ')+q)
+  function site(parent,name,domain){
+   link(parent,name+' · Google','https://www.google.com/search?q='+encodeURIComponent('site:'+domain+' '+q))
+  }
+  function show(parent,p){
+   if(p[3])link(parent,p[0],p[3]+e)
+   else site(parent,p[0],p[1])
+  }
+  const own=f('publisher'),known=identify(own)||identify(detected)
+  if(known){
+   el54(destinations,'strong',identify(own)?t('Oma kustantajatieto','Publisher on file'):t('Kustantaja ISBN:n perusteella','Publisher by ISBN'))
+   show(destinations,known)
+  }
+  if(own&&!identify(own))link(destinations,own+' · Google','https://www.google.com/search?q='+encodeURIComponent(own+' '+q))
+  const section=name=>{const d=el54(destinations,'details');el54(d,'summary',name);return d}
+  const old=section(t('Antikvariaatit','Second-hand books'))
+  link(old,'Finlandia Kirja','https://www.finlandiakirja.fi/fi/catalogsearch/result/?q='+e)
+  site(old,'Antikvaari.fi','antikvaari.fi')
+  site(old,'Antikka','antikka.net')
+  const lib=section(t('Kirjastot ja Kirjasampo','Libraries and Kirjasampo'))
+  for(const [name,domain] of [['Finna','www'],['Helmet','helmet'],['Kansalliskirjasto','kansalliskirjasto']])link(lib,name,'https://'+domain+'.finna.fi/Search/Results?lookfor='+e+'&type=AllFields')
+  site(lib,'Kirjasampo','kirjasampo.fi')
+  const more=section(t('Kustantajat','Publishers'))
+  for(const p of publishers)if(p!==known)show(more,p)
+ }
+ mode.onchange=draw
+ function reset(){
+  request?.abort();request=null;detected='';result.replaceChildren();mode.replaceChildren()
+  const title=f('title'),author=byline(f('author')),isbn=photoISBN(f('isbn')),year=f('year')
+  const base=[title,author].filter(Boolean).join(' ')
+  if(title&&author)mode.add(new Option(t('Nimi ja tekijä','Title and author'),base))
+  if(title)mode.add(new Option(t('Vain nimi','Title only'),title))
+  if(title&&year)mode.add(new Option(t('Nimi ja vuosi','Title and year')+' · '+year,title+' '+year))
+  if(isbn)mode.add(new Option('ISBN · '+isbn,isbn))
+  lookup.disabled=mode.disabled=!mode.length
+  if(!mode.length)result.textContent=t('Anna kirjan nimi tai ISBN.','Enter a title or ISBN.')
+  draw()
+ }
+ for(const k of ['isbn','title','author','year','publisher','part'])form.elements.namedItem(k)?.addEventListener('input',reset)
+ reset()
+ lookup.onclick=async()=>{
+  const controller=request=new AbortController()
+  const title=f('title'),author=byline(f('author')),isbn=photoISBN(f('isbn')),part=f('part')
+  lookup.disabled=true;result.textContent=t('Haetaan…','Searching…')
+  const fetchRows=async(type,lookfor)=>{
+   const params=new URLSearchParams({type,lookfor,limit:30,lng:t('fi','en')})
+   for(const k of ['id','title','nonPresenterAuthors','isbns','publishers','year','languages','formats'])params.append('field[]',k)
+   const r=await fetch('https://api.finna.fi/v1/search?'+params,{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(10000)]),referrerPolicy:'no-referrer'})
+   if(!r.ok)throw Error()
+   const data=await r.json()
+   if(!Array.isArray(data.records))throw Error()
+   return data.records
+  }
+  const queries=[]
+  if(isbn)queries.push(fetchRows('ISN',isbn))
+  if(title)queries.push(fetchRows(author?'AllFields':'Title',[title,author].filter(Boolean).join(' ')))
+  const all=await Promise.allSettled(queries)
+  if(request!==controller||!root.isConnected)return
+  lookup.disabled=false;result.replaceChildren()
+  const seen=new Set(),hits=[],names=new Set()
+  for(const x of all.flatMap(a=>a.value||[])){
+   if(!x.id||!x.title)continue
+   const codes=(x.isbns||[]).map(photoISBN).filter(Boolean)
+   const same=!!isbn&&codes.includes(isbn)
+   const n=x.title.match(/(?:osa|vol(?:ume)?\.?|#)\s*(\d+)/i)?.[1]
+   if(!same&&part&&n&&+part!==+n)continue
+   const pub=x.publishers?.[0]||'',year=String(x.year||''),lang=x.languages?.[0]||''
+   if(same&&pub)names.add(pub)
+   const key=JSON.stringify([x.title,year,pub,codes.slice().sort(),lang,x.formats?.at(-1)?.value,x.nonPresenterAuthors?.[0]?.name])
+   if(seen.has(key))continue
+   seen.add(key)
+   hits.push({x,pub,year,lang,same,code:same?isbn:codes[0]})
+  }
+  detected=names.size===1?[...names][0]:''
+  draw()
+  if(all.some(a=>a.status==='rejected'))el54(result,'small',t('Kaikki haut eivät onnistuneet. Yritä uudelleen.','Some searches failed. Try again.'))
+  if(!hits.length){el54(result,'small',t('Ei painoksia näytettäväksi. Kokeile alla olevia linkkejä.','No editions to show. Try the links below.'));return}
+  const score=r=>r.same?3:r.year&&r.year===f('year')?2:0
+  hits.sort((a,b)=>score(b)-score(a)||a.year.localeCompare(b.year))
+  const list=el54(result,'details');list.open=true
+  el54(list,'summary',t('Finna · osumia ','Finna · matches ')+hits.length)
+  let pos=0
+  const cards=el54(list,'div')
+  const more=el54(list,'button',t('Näytä lisää','Show more'),'wide');more.type='button'
+  function page(){
+   for(const r of hits.slice(pos,pos+4)){
+    const card=el54(cards,'div')
+    el54(card,'strong',r.same?t('Sama ISBN','Same ISBN'):t('Tarkista osuma','Verify match'))
+    el54(card,'small',[r.x.title,r.x.nonPresenterAuthors?.[0]?.name,r.pub,r.year,r.x.formats?.at(-1)?.translated,r.lang,r.code].filter(Boolean).join(' · '))
+    link(card,t('Avaa Finnassa','Open in Finna'),'https://www.finna.fi/Record/'+encodeURIComponent(r.x.id))
+   }
+   pos+=4;more.hidden=pos>=hits.length
+  }
+  more.onclick=page;page()
+ }
 }
