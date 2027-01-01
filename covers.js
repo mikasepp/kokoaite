@@ -131,7 +131,11 @@ async function coverLookup(b,signal,manual='',records=null){
     }
    })]
   if(alternate)return (await Promise.allSettled(tasks))[0].status==="rejected"
-  if(byId)tasks.push(get('https://openlibrary.org/isbn/'+isbn+'.json').then(async r=>{
+  if(byId)tasks.push((async()=>{
+   const cached=records?null:await edition1175(isbn)
+   if(signal.aborted)throw Error('cancelled')
+   return cached||get('https://openlibrary.org/isbn/'+isbn+'.json')
+  })().then(async r=>{
    const work=r.works?.[0]?.key
    if([...(r.isbn_13||[]),...(r.isbn_10||[])].some(i=>isbnKey(i)===isbn)){
     if(/^\/works\/OL\d+W$/.test(work))editionWork=work

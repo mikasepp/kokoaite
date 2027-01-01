@@ -191,7 +191,9 @@ function panel103(b){
 async function shared72(b,code,signal){
  if(!uid||!code||!db?.functions||!books.some(x=>x.id===b.id&&valid106(x)&&photoISBN(x.isbn)===code))return
  try{
-  const {data,error}=await db.functions.invoke('work-cache-1072',{body:{isbn:code},signal})
+  const owner=uid
+  const {data,error}=await memo1175('rating:'+code,()=>db.functions.invoke('work-cache-1072',{body:{isbn:code},signal:AbortSignal.timeout(15000)}),()=>0)
+  if(owner!==uid)return
   if(error||signal.aborted||!data||data.state==='skip')return
   if(data.state==='later')return {retry:true}
   if(data.state!=='hit')return

@@ -1,15 +1,67 @@
 // User-initiated work lookup. Only store links to Open Library covers.
 let next117=0
+// Short-lived, per-account memory. Only the edition endpoint writes to the shared cache.
+const pending1175=new Map(),recent1175=new Map()
+let owner1175
+function memo1175(key,load,ttl){
+ const owner=uid||''
+ if(owner!==owner1175){recent1175.clear();pending1175.clear();owner1175=owner}
+ const old=recent1175.get(key)
+ if(old?.until>Date.now())return Promise.resolve(old.value)
+ recent1175.delete(key)
+ if(pending1175.has(key))return pending1175.get(key)
+ const job=Promise.resolve().then(load).then(value=>{
+  const ms=ttl(value)
+  if(ms>0&&owner===(uid||'')&&pending1175.get(key)===job){
+   if(recent1175.size>=32)recent1175.delete(recent1175.keys().next().value)
+   recent1175.set(key,{value,until:Date.now()+ms})
+  }
+  return value
+ }).finally(()=>{if(pending1175.get(key)===job)pending1175.delete(key)})
+ pending1175.set(key,job)
+ return job
+}
+async function edition1175(code){
+ if(!uid||!db?.functions||!code||photoISBN(code)!==code||!books.some(x=>valid106(x)&&photoISBN(x.isbn)===code))return
+ const owner=uid
+ const hit=await memo1175('edition:'+code,async()=>{
+  try{
+   const {data,error}=await db.functions.invoke('edition-cache-1175',{body:{isbn:code},signal:AbortSignal.timeout(14500)})
+   if(error||!data||data.state==='skip')return
+   if(data.state==='later')return {pause:true}
+   if(data.state==='hit'&&data.data&&typeof data.data==='object')return data
+  }catch{}
+ },x=>x?.pause?30000:x?Math.min(300000,Math.max(0,+x.ttl*1000)):0)
+ if(uid!==owner)throw Error('stale')
+ if(hit?.pause)throw Error('busy')
+ return hit?.data
+}
 async function get117(path,valid){
+ if(!valid())throw Error('stale')
+ const match=path.match(/^\/isbn\/(97[89]\d{10})\.json$/)
+ if(match){
+  const cached=await edition1175(match[1])
+  if(!valid())throw Error('stale')
+  if(cached)return cached
+ }
+ const result=await memo1175('ol:'+path,()=>direct1175(path),x=>x.ms)
+ if(!valid())throw Error('stale')
+ return result.value
+}
+
+async function direct1175(path){
  const wait=Math.max(0,next117-Date.now())
  if(wait>8000)throw Error('busy')
  next117=Date.now()+wait+1100
  if(wait)await new Promise(r=>setTimeout(r,wait))
- if(!valid())throw Error('stale')
  const r=await fetch('https://openlibrary.org'+path,{signal:AbortSignal.timeout(8500),referrerPolicy:'no-referrer'})
- if(r.status===404)return {}
+ const cc=r.headers.get('cache-control')||''
+ const age=Number(r.headers.get('age')||0)
+ const seconds=Number(cc.match(/(?:^|,|\s)max-age=(\d+)/i)?.[1]??300)
+ const ms=/no-store|no-cache|private/i.test(cc)?0:Math.min(300000,Math.max(0,seconds-age)*1000)
+ if(r.status===404)return {value:{},ms:Math.min(60000,ms)}
  if(!r.ok)throw Error('source')
- return r.json()
+ return {value:await r.json(),ms}
 }
 function work117(panel,form,b,reset,add){
  const f=k=>form.elements.namedItem(k)?.value.trim()||''
@@ -17,7 +69,7 @@ function work117(panel,form,b,reset,add){
  host.id='work117';host.style.cssText='display:grid;grid-template-columns:100%;gap:8px;margin-top:8px'
  const go=el54(host,'button',t('Hae muut painokset ja kielet','Find other editions and languages'),'wide')
  go.type='button'
- el54(host,'small',t('Haku lähettää ISBN:n tai nimen ja tekijän Open Libraryyn ja tarvittaessa Finnaan. Kansi säilyy verkkolinkkinä.','Sends ISBN or title and author to Open Library and optionally Finna. Covers are saved as links.'))
+ el54(host,'small',t('Haku lähettää ISBN:n tai nimen ja tekijän Open Libraryyn ja tarvittaessa Finnaan. Kansi säilyy verkkolinkkinä. Oman kirjalistan ISBN-hauissa voidaan käyttää yhteistä tunnistevälimuistia.','Sends ISBN or title and author to Open Library and optionally Finna. Covers are saved as links. ISBN lookups for listed books may use a shared identifier cache.'))
  const world=world1174(host,form,link,go)
  domestic1173(host,form,link)
  const links=el54(host,'details')
@@ -431,6 +483,10 @@ function volume1174(title,context=false){
  return m?{series:m[1],part:String(+m[2])}:null
 }
 async function original1174(title,author,isbn,valid){
+ const value=await memo1175('fin:'+JSON.stringify([title,author,isbn]),()=>finna1175(title,author,isbn,()=>true),x=>x?300000:60000)
+ if(valid())return value
+}
+async function finna1175(title,author,isbn,valid){
  const find=async(type,lookfor)=>{
   const params=new URLSearchParams({limit:6,type,lookfor})
   for(const name of ['title','nonPresenterAuthors','fullRecord'])params.append('field[]',name)
