@@ -1469,7 +1469,7 @@ async function lookup(q){
  const start=performance.now(),found=await searchBooks(q);track11('lookup',found.length?'ok':'empty',1,performance.now()-start)
  if(!el.isConnected||id!==searchId)return
  results=found
- render97(el)
+ render97(el,q)
  }catch{if(id===searchId)el.textContent=error101()}
  finally{status.remove();if(form.dataset.loading===q)delete form.dataset.loading}
 }
@@ -1811,7 +1811,7 @@ init().finally(done1131).catch(err=>{
  stage==='SDK'?t('Supabase-kirjasto ei latautunut.','Supabase library failed to load.'):
  stage==='AUTH'?t('Istunnon tarkistus epäonnistui.','Session check failed.'):
  t('Hyllyn avaaminen epäonnistui. Jos virhe toistuu, ilmoita alla oleva koodi.','Could not open shelf. If this persists, report the code below.')
- main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.11.7.5 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
+ main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.11.7.6 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
  $('#retry').onclick=()=>location.reload()
 })
 async function exportShelf(){

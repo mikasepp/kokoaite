@@ -103,9 +103,18 @@ function merge97(base,rows){
 function describe97(x){
  return Object.entries(fields97()).filter(([k])=>x[k]).map(([k,label])=>'<p style="margin:5px 0"><b>'+label+'</b> · '+esc(x[k])+(x.sources?.[k]?' · '+esc(x.sources[k].source):'')+'</p>').join('')+(x.measurements?'<p>'+esc(sizeLabel971(x))+'</p>':'')
 }
-function render97(el){
+function render97(el,q=""){
  el.innerHTML='<label><input id="only97" style="width:auto" type="checkbox"> '+t('Vain kannelliset','With cover only')+'</label><small>'+t('Tarkista painos. Yhdistäminen täydentää vain puuttuvat tiedot samalla ISBN:llä.','Check edition. Merge fills gaps only for the same ISBN.')+'</small><div id="rows97"></div>'
- if(results.issues)el.querySelector('small').append(' · '+results.issues)
+ if(results.issues)el.querySelector('small').append(' · '+String(results.issues).replace(/HTTP 429/g,t('hakuraja saavutettu','rate limit reached')))
+ const isbn=photoISBN(q)
+ const first=isbn&&results.find(b=>photoISBN(b.isbn)===isbn&&b.title&&b.author)
+ const extend=first&&!results.some(b=>photoISBN(b.isbn)===isbn&&(b.cover||b.coverUrl))
+ if(extend){
+  const host=el54(el,'div',null,'alt1176')
+  el.insertBefore(host,el.querySelector('#rows97'))
+  el54(host,'strong',first.title+' · '+isbn)
+  alternatives1176(host,first)
+ }
  const list=$('#rows97'),filter=$('#only97')
  function paint(){
   list.replaceChildren()
@@ -117,9 +126,14 @@ function render97(el){
    if(filter.checked&&!src)return
    const item=document.createElement('details')
    item.style.cssText='padding:12px 0;border-bottom:1px solid #aaa8;overflow-wrap:anywhere'
-   item.innerHTML='<summary style="cursor:pointer;min-height:74px">'+(src?'<img referrerpolicy="no-referrer" style="float:left;width:48px;height:70px;object-fit:contain;margin-right:10px" alt="" src="'+esc(src)+'">':'')+'<b>'+esc(b.title)+'</b><br><small>'+esc([byline(b.author),b.year,b.isbn,b.source,src?'':t('Ei kantta','No cover'),ownership(b)].filter(Boolean).join(' · '))+'</small></summary>'+describe97(b)+btn('hit'+i,t('Valitse tämä','Select this'),'wide')
+   item.innerHTML='<summary style="cursor:pointer;min-height:74px">'+(src?'<img referrerpolicy="no-referrer" style="float:left;width:48px;height:70px;object-fit:contain;margin-right:10px" alt="" src="'+esc(src)+'">':'')+'<b>'+esc(b.title)+'</b><br><small>'+esc([byline(b.author),b.year,b.isbn,b.source,src?'':t('Ei kantta tästä lähteestä','No cover from this source'),ownership(b)].filter(Boolean).join(' · '))+'</small></summary>'+describe97(b)+btn('hit'+i,t('Valitse tämä','Select this'),'wide')
    if(src)item.querySelector('img').onerror=()=>{if(filter.checked)item.remove();else item.querySelector('img').replaceWith(t('Kuva puuttuu · ','Unavailable · '))}
    list.append(item)
+   if(!src&&!extend){
+    const more=el54(item,'button',t('Etsi muiden painosten kansia','Find covers of other editions'),'wide')
+    more.type='button'
+    more.onclick=()=>{more.remove();alternatives1176(el54(item,'div',null,'alt1176'),b)}
+   }
    if(!photoISBN(b.isbn))return
    const combine=document.createElement('button')
    combine.className='wide primary';combine.textContent=t('Yhdistä parhaat vahvistetut tiedot','Merge verified details')
@@ -168,7 +182,7 @@ function render97(el){
     preview.append(pick);combine.replaceWith(preview)
    }
   })
-  if(!list.children.length)list.textContent=t('Ei tuloksia. Kokeile toista hakua.','No results. Try another search.')
+  if(!list.children.length)list.textContent=extend?t('Omalla ISBN:llä ei löytynyt kantta.','No cover for this ISBN.'):t('Ei tuloksia. Kokeile toista hakua.','No results. Try another search.')
  }
  filter.onchange=paint;paint()
 }
