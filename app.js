@@ -1811,7 +1811,7 @@ init().finally(done1131).catch(err=>{
  stage==='SDK'?t('Supabase-kirjasto ei latautunut.','Supabase library failed to load.'):
  stage==='AUTH'?t('Istunnon tarkistus epäonnistui.','Session check failed.'):
  t('Hyllyn avaaminen epäonnistui. Jos virhe toistuu, ilmoita alla oleva koodi.','Could not open shelf. If this persists, report the code below.')
- main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.11.7 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
+ main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.11.7.1 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
  $('#retry').onclick=()=>location.reload()
 })
 async function exportShelf(){
@@ -1855,9 +1855,8 @@ function completeFields(form,b){
   if(!title&&!isbn){out.textContent=t('Anna ISBN tai nimi.','Enter ISBN or title.');return}
   button.disabled=true
   const status=document.createElement('p')
-  // Separate ISBN matches, title matches and text regardless of response order.
-  const titleStart=document.createComment('title covers'),textStart=document.createComment('details')
-  out.append(status,titleStart,textStart)
+  out.append(status)
+  const gallery=gallery1171(out,b,field('language').value)
   status.textContent=t('Haetaan…','Searching…')
   let failed=0
   const norm=s=>String(s||'').toLowerCase().replace(/[^\p{L}\d]/gu,'')
@@ -1865,12 +1864,27 @@ function completeFields(form,b){
    if(run!==token||!form.isConnected)return
    for(let [k,v] of Object.entries(values)){
     if(k==='title'&&wrong993(values,[values,{author:field('author').value}]))continue
-    if(k==="language"&&langCode(v)===langCode(current(k))||!labels[k]||!v||(k==='author'&&norm(byline(current(k)))===norm(byline(v)))||current(k)===String(v)||(k==='cover'&&(field(k).files.length||field(k).dataset.cropped))||typeof v==='object'||choices.some(c=>c.k===k&&c.v===String(v))||choices.filter(c=>c.k===k).length>=4)continue
+    if(k==="language"&&langCode(v)===langCode(current(k))||!labels[k]||!v||(k==='author'&&norm(byline(current(k)))===norm(byline(v)))||current(k)===String(v)||(k==='cover'&&(field(k).files.length||field(k).dataset.cropped))||typeof v==='object'||choices.some(c=>c.k===k&&c.v===String(v))||choices.filter(c=>c.k===k).length>=(k==="cover"?12:4))continue
     const old=current(k)
     let row=document.createElement('label'),check=document.createElement('input')
     row.style.cssText='display:flex;align-items:center;gap:12px;background:#fffcf6;padding:10px;border-radius:10px;line-height:1.45;color:#153e32'
     check.type='checkbox';check.style.cssText='width:21px;height:21px;flex:none;accent-color:#103e31'
     check.onchange=()=>{if(check.checked)for(let c of choices)if(c.k===k&&c.check!==check)c.check.checked=false}
+    if(k==='cover'){
+     const img=new Image()
+     img.referrerPolicy='no-referrer'
+     check.disabled=true
+     choices.push({k,old,v:String(v),source,match,check})
+     img.onload=()=>{
+      if(run!==token||!form.isConnected||img.naturalWidth<=35||img.naturalHeight<=50)return
+      check.disabled=false
+      const same=match===exact||match===t('ISBN-haku','ISBN lookup')
+      gallery({img,check,same,lang:values.language,source,match,title:values.title||title,publisher:values.publisher,date:values.year,code:same?isbn:''})
+      update()
+     }
+     img.src=v
+     continue
+    }
     let body=document.createElement('div')
     body.innerHTML='<strong>'+labels[k]+'</strong><br><small>'+esc(source)+' · '+esc(match)+'</small><br>'
     if(old){
@@ -1879,21 +1893,9 @@ function completeFields(form,b){
      diff.style.cssText='max-height:120px;overflow:auto;color:#805321;margin:7px 0'
      diff.textContent=t('Nykyinen · ','Current · ')+(k==='cover'?t('Kansikuva','Cover'):display(k,old))
      body.append(diff)
-     if(k==='cover'&&(old.startsWith('data:image/')||onlineCover(old))){const pic=new Image();pic.referrerPolicy='no-referrer';pic.src=old;pic.width=70;body.append(pic)}
      body.append(document.createElement('br'),document.createTextNode(t('Ehdotus · ','Suggested · ')))
     }
-    if(k==='cover'){
-     let img=new Image()
-     img.referrerPolicy='no-referrer';img.style.cssText='width:90px;display:block;margin-top:6px'
-     const show=()=>{
-      if(run!==token||img.naturalWidth<=35||img.naturalHeight<=50)return
-      check.disabled=false
-      const byISBN=match===exact||match===t('ISBN-haku','ISBN lookup')
-      out.insertBefore(row,byISBN?titleStart:textStart)
-      update()
-     }
-     check.disabled=true;img.onload=show;body.append(img);img.src=v
-    }else body.append(document.createTextNode(k==='binding'?(v==='hard'?t('Kovakantinen','Hardcover'):t('Pehmeäkantinen','Paperback')):String(v)))
+    body.append(document.createTextNode(k==='binding'?(v==='hard'?t('Kovakantinen','Hardcover'):t('Pehmeäkantinen','Paperback')):String(v)))
     choices.push({k,old,v:String(v),source,match,check});row.append(check,body);if(k!=="cover")out.append(row)
    }
   }

@@ -77,6 +77,7 @@ function work117(panel,form,b,reset,add){
     const rank=same?2:lang&&langCode(lang)&&langCode(lang)===langCode(f('language'))?1:0
     for(const n of ed.covers||[])if(Number.isSafeInteger(n)&&n>0)rows.push({ed,n,same,lang,rank,code})
    }
+   const show=gallery1171(out,b,f('language'))
    let count=0,pending=0
    function paint(){
     status.textContent=count?t('Valitse kansi ja tallenna. Tarkista painos ja osanumero. Muut tiedot säilyvät.','Choose a cover and save. Check the edition and volume. Other fields stay unchanged.'):pending?t('Tarkistetaan kuvia…','Checking images…'):failed?t('Lähde ei vastannut.','Source unavailable.'):t('Ei käyttökelpoisia kansia. Kokeile verkkohakua.','No usable covers. Try web search.')
@@ -86,20 +87,18 @@ function work117(panel,form,b,reset,add){
     seen.add(n)
     const url='https://covers.openlibrary.org/b/id/'+n+'-L.jpg?default=false'
     if(url===b.coverUrl)continue
-    const box=el54(out,'div')
-    const row=el54(box,'label')
-    row.style.cssText='display:none;align-items:center;gap:10px;padding:12px 0;border-top:1px solid #85795055'
-    const check=el54(row,'input');check.type='checkbox';check.style.width='22px'
-    const img=el54(row,'img');img.width=74;img.referrerPolicy='no-referrer';img.alt=ed.title||title
-    const match=same?t('Sama ISBN','Same ISBN'):t('Muu painos · tarkista','Other edition · verify')
-    el54(row,'small',[match,ed.title,lang.toUpperCase(),ed.publishers?.[0],ed.publish_date,code[0]].filter(Boolean).join(' · '))
+    const check=document.createElement('input');check.type='checkbox'
+    const img=new Image();img.referrerPolicy='no-referrer'
+    const match=same?t('Sama ISBN','Same ISBN'):code.length?t('Muu painos · tarkista','Other edition · verify'):t('Painos epävarma','Edition uncertain')
     pending++
     img.onload=img.onerror=()=>{
+     img.onload=img.onerror=null
      if(!valid())return
      pending--
      if(img.naturalWidth>35&&img.naturalHeight>50){
-      row.style.display='flex';count++;add(check,url,match)
-     }else box.remove()
+      count++;add(check,url,match)
+      show({img,check,same,lang,source:'Open Library',match,title:ed.title||title,publisher:ed.publishers?.[0],date:ed.publish_date,code:code[0]})
+     }
      paint()
     }
     img.src=url
@@ -107,5 +106,80 @@ function work117(panel,form,b,reset,add){
    }
    paint()
   }finally{go.disabled=false}
+ }
+}
+
+function gallery1171(out,book,language){
+ const host=el54(out,'section')
+ host.className='covers1171'
+ host.hidden=true
+ const heading=el54(host,'strong')
+ const filter=el54(host,'select')
+ filter.setAttribute('aria-label',t('Rajaa kansia','Filter covers'))
+ const labels=[t('Kaikki kannet','All covers'),t('Sama ISBN','Same ISBN'),t('Muut ja epävarmat painokset','Other and uncertain editions'),t('Muut kielet','Other languages')]
+ labels.forEach((v,i)=>filter.add(new Option(v,i)))
+ const info=el54(host,'small')
+ const grid=el54(host,'div',null,'tiles1171')
+ const preview=el54(host,'div',null,'preview1171')
+ const items=[]
+ let opened=null
+ const selected=()=>items.find(x=>x.check.checked)
+ const current=book.cover||book.coverUrl
+ function paint(){
+  const k=+filter.value
+  let shown=0
+  for(const x of items){
+   x.tile.hidden=!(k===0||k===1&&x.same||k===2&&!x.same||k===3&&x.other)
+   if(!x.tile.hidden)shown++
+   x.tile.setAttribute('aria-pressed',String(x.check.checked))
+   x.caption.textContent=x.check.checked?t('Valittu','Selected'):x.short
+  }
+  heading.textContent=t('Kansikuvat','Covers')+' · '+shown+'/'+items.length
+  info.textContent=(!shown?t('Ei osumia tällä rajauksella. ','No matching covers. '):'')+(selected()?t('Kansi valittu. Tallenna kirja lopuksi.','Cover selected. Save the book to finish.'):t('Napauta kantta nähdäksesi tiedot.','Tap a cover for details.'))
+ }
+ filter.onchange=paint
+ function close(){
+  const x=opened
+  opened=null;preview.replaceChildren();grid.hidden=filter.hidden=false
+  paint();x.tile.focus({preventScroll:true});x.tile.scrollIntoView({block:'nearest'})
+ }
+ function open(x){
+  opened=x;grid.hidden=filter.hidden=true
+  const back=button104(preview,t('Takaisin kansiin','Back to covers'),close,'wide')
+  const pic=x.img.cloneNode();pic.alt=x.title;preview.append(pic)
+  el54(preview,'strong',x.title)
+  el54(preview,'div',[x.match,x.lang.toUpperCase(),x.publisher,x.date,x.code].filter(Boolean).join(' · '))
+  el54(preview,'small',[x.source,x.size,x.quality].join(' · '))
+  if(current&&(current.startsWith('data:image/')||onlineCover(current))){
+   const d=el54(preview,'details')
+   el54(d,'summary',t('Vertaa nykyiseen kanteen','Compare current cover'))
+   const original=el54(d,'img');original.referrerPolicy='no-referrer';original.alt=t('Nykyinen kansi','Current cover');original.src=current
+  }
+  button104(preview,x.check.checked?t('Peru valinta','Deselect'):t('Käytä tätä kantta','Use this cover'),()=>{
+   x.check.checked=!x.check.checked;x.check.onchange()
+   close()
+  },'wide primary')
+  back.focus({preventScroll:true});back.scrollIntoView({block:'start'})
+ }
+ return x=>{
+  const w=x.img.naturalWidth,h=x.img.naturalHeight
+  const ratio=w/h,portrait=ratio>=.48&&ratio<=.86
+  x.lang=x.lang||''
+  x.title=x.title||book.title||x.source
+  x.size=w+' × '+h+' px'
+  x.quality=w>=400&&h>=550?t('Suuri kuva','Large image'):w>=200&&h>=280?t('Keskikokoinen','Medium image'):t('Pieni kuva','Small image')
+  const local=langCode(language),lang=langCode(x.lang)
+  x.other=!!(lang&&local&&lang!==local)
+  x.short=x.same?labels[1]:x.lang.toUpperCase()||x.source
+  x.score=(x.same?10000:0)+(lang&&lang===local?2000:0)+(portrait?300:0)+Math.min(1400,Math.sqrt(w*h))
+  const tile=x.tile=button104(grid,x.title+' · '+x.short+' · '+x.size,()=>open(x),'tile1171')
+  tile.replaceChildren(x.img)
+  x.img.alt=''
+  x.caption=el54(tile,'strong')
+  el54(tile,'small',w+' px')
+  items.push(x)
+  items.sort((a,b)=>b.score-a.score)
+  items.forEach((item,i)=>item.tile.style.order=i)
+  host.hidden=false;paint()
  }
 }
