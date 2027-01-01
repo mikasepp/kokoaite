@@ -44,14 +44,28 @@ function years99(){
 }
 function logPanel99(b){
  const audio=b.format==='audio'
- return '<details id="entry99"><summary>'+t('Kirjaa lukutuokio','Log a session')+'</summary><p>'+t('Vapaaehtoinen. Merkitse vain tämän tuokion määrä. Tallenna lopuksi lukupäiväkirja.','Optional. Enter only this session’s amounts, then save the journal.')+'</p>'+
+ return '<details id="entry99"><summary>'+t('Kirjaa lukutuokio','Log a session')+'</summary><p>'+t('Valitse päivä ja lisää halutessasi aika. Tallenna lopuksi päiväkirja.','Choose the date and optionally enter time. Save the journal when done.')+'</p>'+
  field('day99',t('Päivä','Date'),today(),'date','max="'+today()+'" min="1000-01-01" required')+
- (audio?field('h99',t('Kuuntelutunnit','Listening hours'),'','number','min="0" max="24"'):field('p99',t('Luettuja sivuja','Pages this session'),'','number','min="0" max="'+(+b.pages||99999)+'"'))+
+ (audio?field('h99',t('Kuuntelutunnit','Listening hours'),'','number','min="0" max="24"'):(b.format==='ebook'?'':'<label><input type="checkbox" name="manual116"> '+t('Kirjaa määrä käsin tai korjaa lukukohtaa','Enter count manually or correct position')+'</label>')+field('p99',t('Luettuja sivuja','Pages this session'),'','number','min="0" max="'+(+b.pages||99999)+'"'))+
  field('m99',t('Minuutit','Minutes'),'','number','min="0" max="'+(audio?59:1440)+'"')+
  '<button type="button" class="wide" id="clock99">'+t('Käynnistä ajastin','Start timer')+'</button><small>'+t('Pysäytä ennen tallennusta. Ajastin toimii niin kauan kuin päiväkirja on auki.','Stop before saving. Keep the journal open.')+'</small><div id="rows99"></div></details>'
 }
-function bind99(b,f){
+function bind99(b,f,restart){
  const list=[...(b.activity99||[])],audio=b.format==='audio',clock=$('#clock99'),box=$('#rows99'),e=f.elements
+ const base=restart||b.read?0:Number(b.position)||0
+ const automatic=()=>e.position&&!e.position.disabled&&!e.manual116.checked
+ const delta=()=>Math.max(0,+e.position.value-base)
+ if(e.position){
+  const preview=f.preview116=()=>{
+   const auto=automatic()
+   e.p99.disabled=e.p99.parentElement.hidden=!!auto
+   document.getElementById('delta116').textContent=auto?
+    (e.position.value!==''&&+e.position.value<base?t('Lukukohdan korjaus. Ei uusia sivuja.','Position correction. No new pages.'):
+    t('Edellinen sivu ','Previous page ')+base+t(' · Tuokioon +',' · Session +')+delta()+t(' s.',' pp.')):
+    e.manual116.checked?t('Vain käsin annettu määrä kirjataan.','Only the manual count is logged.'):''
+  }
+  e.position.oninput=e.manual116.onchange=preview
+ }
  function paint(){
   box.innerHTML=list.map((r,i)=>'<div class="row"><small>'+esc(dateText(r.day))+' · '+(r.pages?r.pages+t(' s. · ',' pp. · '):'')+(r.minutes+r.audio)+' min</small><button type="button" data-remove="'+i+'">'+t('Poista','Remove')+'</button></div>').reverse().join('')
  }
@@ -80,7 +94,7 @@ function bind99(b,f){
  }
  return ()=>{
   if(start){clock.click();if(!f.reportValidity())return}
-  const pages=+e.p99?.value||0,n=+e.m99.value+(audio?60*e.h99.value:0)
+  const pages=automatic()?delta():+e.p99?.value||0,n=+e.m99.value+(audio?60*e.h99.value:0)
   if(n>1440){notice101(t('Enintään 24 tuntia.','Maximum 24 hours.'));return}
   const day=e.day99.value
   return pages||n?[...list,{day,pages,minutes:audio?0:n,audio:audio?n:0}]:list

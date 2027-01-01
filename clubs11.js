@@ -148,6 +148,11 @@ async function clubs11(id='',mode=''){
   img(root,c.cover);img(root,c.icon,true)
   const name11=el54(root,'h3',c.name);name11.style.cssText='font:600 1.65rem Georgia,serif;margin:0';if(c.description)el54(root,'div',c.description)
   if(mode==='invite'&&c.admin)return await invites(c)
+  if(mode==='reviews'||mode.startsWith('reviews:')){
+   btn11(root,t('Kerhon etusivu','Club home'),()=>clubs11(id))
+   return await reviews116(root,c,mode.slice(8),{live,box,line})
+  }
+  btn11(root,t('Arviot ja tilastot','Reviews and statistics'),()=>clubs11(id,'reviews'))
   if(mode==='chat'||mode.startsWith('chat:')){
    btn11(root,t('Kerhon etusivu','Club home'),async()=>{if(await safe985())clubs11(id)})
    return await chat115(root,c,mode.slice(5),{live,box,line})
@@ -320,6 +325,7 @@ async function shelf111(home,c,{live,btn11,box,line,input}){
   const panel=box(main)
   line(panel,lanes[b.lane])
   el54(panel,'h3',b.title)
+  button(panel,t('Kerhon arviot','Club reviews'),()=>clubs11(c.id,'reviews:'+b.id))
   button(panel,t('Kirjan keskustelu','Book discussion'),()=>clubs11(c.id,'chat:'+b.id))
   line(panel,[b.author,b.isbn].filter(Boolean).join(' · '))
   if(b.picture)rpc('pictures',{ids:[b.id]}).then(data=>{
@@ -350,7 +356,7 @@ async function shelf111(home,c,{live,btn11,box,line,input}){
   const move=button(panel,t('Siirrä valitulle hyllylle','Move to selected shelf'),()=>update('move'),true)
   move.disabled=true;select.onchange=()=>move.disabled=select.value===b.lane
   button(panel,t('Poista kerhosta','Remove from club'),async()=>{
-   if(await confirm101(t('Poistetaanko kerhon kirja ja sen keskustelu? ','Remove the club copy and its discussion? ')+b.title))await update('remove')
+   if(await confirm101(t('Poistetaanko kerhon kirja, arviot ja keskustelu? ','Remove the club copy, reviews and discussion? ')+b.title))await update('remove')
   })
  }
  function settings112(){

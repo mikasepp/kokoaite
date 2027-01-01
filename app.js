@@ -1811,7 +1811,7 @@ init().finally(done1131).catch(err=>{
  stage==='SDK'?t('Supabase-kirjasto ei latautunut.','Supabase library failed to load.'):
  stage==='AUTH'?t('Istunnon tarkistus epäonnistui.','Session check failed.'):
  t('Hyllyn avaaminen epäonnistui. Jos virhe toistuu, ilmoita alla oleva koodi.','Could not open shelf. If this persists, report the code below.')
- main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.11.5 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
+ main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.11.6 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
  $('#retry').onclick=()=>location.reload()
 })
 async function exportShelf(){
@@ -1993,22 +1993,22 @@ function journal(b,restart=false){
  '<div class="grid">'+field('hours',t('Kuunneltu (tuntia)','Hours listened'),restart?0:Math.floor((b.listened||0)/60),'number','min="0" max="99999" required')+
  field('minutes',t('Minuuttia','Minutes'),restart?0:(b.listened||0)%60,'number','min="0" max="59" required')+'</div>':
  b.format==='ebook'?field('percent',t('Luettu (%)','Read (%)'),restart?0:b.percent??(+b.pages?Math.min(100,Math.round((b.position||0)*100/b.pages)):0),'number','min="0" max="100" step="any" required'):
- field('position',t('Sivu','Page')+(+b.pages>0?' / '+Number(b.pages):''),restart?0:b.position||0,'number','min="0" '+max))+'</div>'+
- logPanel99(b)+'<label>'+t('Sanallinen arvio','Written review')+'<textarea name="review">'+esc(b.review)+'</textarea></label>'+
+ field('position',t('Viimeksi luettu sivu','Last page read')+(+b.pages>0?' / '+Number(b.pages):''),restart?0:b.position||0,'number','min="0" '+max))+'</div>'+
+ '<small id="delta116" aria-live="polite"></small>'+logPanel99(b)+'<label>'+t('Sanallinen arvio','Written review')+'<textarea name="review">'+esc(b.review)+'</textarea></label>'+
  '<label>'+t('Muistiinpanot','Notes')+'<textarea name="notes">'+esc(b.notes)+'</textarea></label>'+
  notes992(b)+btn('saveLog',t('Tallenna','Save'),'wide primary')+'</form>'+
  (current?btn('again',t('Aloita uudelleenluku','Start rereading'),'wide'):'')+
  '<button id="manageReads" class="wide">'+t('Hallitse lukukertoja','Manage completed reads')+'</button>'+
  (history.length?'<h3>'+t('Lukukerrat','Completed reads')+'</h3>'+history.map(x=>'<p>'+esc(dateText(x.start)||'–')+' → '+esc(dateText(x.end)||t('Päivä tuntematon','Date unknown'))+'</p>').join(''):''))
  $('#manageReads').onclick=()=>manageReads(b)
- const f=$('#journal'),collect99=bind99(b,f),collect992=bind992(b),{status:s,started,ended,position}=f.elements
+ const f=$('#journal'),collect99=bind99(b,f,restart),collect992=bind992(b),{status:s,started,ended,position}=f.elements
  function sync(){
   const done=s.value==='read'
   ended.parentElement.hidden=ended.disabled=!done
   const progress=$('#readingPosition')
-  progress.hidden=done||s.value==='unread'
+  progress.hidden=(done&&(!position||current))||s.value==='unread'
   progress.querySelectorAll('input').forEach(el=>el.disabled=progress.hidden)
-  ended.min=started.value
+  ended.min=started.value;f.preview116?.()
  }
  s.onchange=()=>{
   if(s.value==='read'&&!ended.value)ended.value=today()
