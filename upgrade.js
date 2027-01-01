@@ -390,7 +390,7 @@ window.addEventListener('popstate',async e=>{
   localStorage['koRoom:'+(uid||'demo')]=room
   if(r.dialog&&r.nodes){
    active=r.book;results=r.results;dirty985=!!r.dirty
-   dialog.replaceChildren(...r.nodes);if($('#inbox12'))messages12()
+   dialog.replaceChildren(...r.nodes);dialog.querySelector('#chat115')?.refresh115?.();if($('#inbox12'))messages12()
    dialog.querySelector('#more988')?.refresh988?.()
    if(!dialog.open)dialog.showModal()
    dialog.querySelector('#shop42')?.resume42?.()

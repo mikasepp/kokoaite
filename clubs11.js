@@ -144,10 +144,15 @@ async function clubs11(id='',mode=''){
   const c=await call('get'),mine=c.creator===c.me
   status.textContent=''
   if(mode==='edit')return edit(c)
-  btn11(root,T,()=>clubs11())
+  btn11(root,T,async()=>{if(await safe985())clubs11()})
   img(root,c.cover);img(root,c.icon,true)
   const name11=el54(root,'h3',c.name);name11.style.cssText='font:600 1.65rem Georgia,serif;margin:0';if(c.description)el54(root,'div',c.description)
   if(mode==='invite'&&c.admin)return await invites(c)
+  if(mode==='chat'||mode.startsWith('chat:')){
+   btn11(root,t('Kerhon etusivu','Club home'),async()=>{if(await safe985())clubs11(id)})
+   return await chat115(root,c,mode.slice(5),{live,box,line})
+  }
+  btn11(root,t('Keskustelut','Discussions'),()=>clubs11(id,'chat'))
   if(mode==='meetings'){
    btn11(root,t('Kerhon etusivu','Club home'),async()=>{if(await safe985())clubs11(id)})
    return await meetings114(root,c,{live,box,line})
@@ -315,6 +320,7 @@ async function shelf111(home,c,{live,btn11,box,line,input}){
   const panel=box(main)
   line(panel,lanes[b.lane])
   el54(panel,'h3',b.title)
+  button(panel,t('Kirjan keskustelu','Book discussion'),()=>clubs11(c.id,'chat:'+b.id))
   line(panel,[b.author,b.isbn].filter(Boolean).join(' · '))
   if(b.picture)rpc('pictures',{ids:[b.id]}).then(data=>{
    if(panel.isConnected&&data[b.id]){const pic=el54(panel,'img');pic.src='data:image/jpeg;base64,'+data[b.id];pic.alt=b.title;pic.style.cssText='max-width:120px;border-radius:4px';panel.prepend(pic)}
@@ -344,7 +350,7 @@ async function shelf111(home,c,{live,btn11,box,line,input}){
   const move=button(panel,t('Siirrä valitulle hyllylle','Move to selected shelf'),()=>update('move'),true)
   move.disabled=true;select.onchange=()=>move.disabled=select.value===b.lane
   button(panel,t('Poista kerhosta','Remove from club'),async()=>{
-   if(await confirm101(t('Poistetaanko vain kerhon kirja? ','Remove only the club copy? ')+b.title))await update('remove')
+   if(await confirm101(t('Poistetaanko kerhon kirja ja sen keskustelu? ','Remove the club copy and its discussion? ')+b.title))await update('remove')
   })
  }
  function settings112(){
@@ -387,7 +393,7 @@ async function shelf111(home,c,{live,btn11,box,line,input}){
   },true)
   button(panel,t('Päivitä keskustelu','Refresh discussion'),()=>load())
   if(b.mine)button(panel,t('Peru ehdotus','Withdraw suggestion'),async()=>{
-   if(await confirm101(t('Poistetaanko ehdotus ja sen kommentit?','Delete suggestion and its comments?'))){await rpc('withdraw',{id:b.id});await refresh()}
+   if(await confirm101(t('Poistetaanko ehdotus, kommentit ja keskustelu?','Delete suggestion, comments and discussion?'))){await rpc('withdraw',{id:b.id});await refresh()}
   })
   try{await load()}catch(e){if(panel.isConnected)error(e)}
  }
