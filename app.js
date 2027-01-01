@@ -1811,7 +1811,7 @@ init().finally(done1131).catch(err=>{
  stage==='SDK'?t('Supabase-kirjasto ei latautunut.','Supabase library failed to load.'):
  stage==='AUTH'?t('Istunnon tarkistus epäonnistui.','Session check failed.'):
  t('Hyllyn avaaminen epäonnistui. Jos virhe toistuu, ilmoita alla oleva koodi.','Could not open shelf. If this persists, report the code below.')
- main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.11.6 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
+ main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.11.7 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
  $('#retry').onclick=()=>location.reload()
 })
 async function exportShelf(){
@@ -1838,7 +1838,15 @@ function completeFields(form,b){
  const current=k=>k==='cover'?(b.cover||b.coverUrl||''):field(k).value.trim()
  const display=(k,v)=>k==='binding'?(v==='hard'?t('Kovakantinen','Hardcover'):t('Pehmeäkantinen','Paperback')):v
  function reset(){run++;choices=[];out.replaceChildren();button.disabled=false}
- for(let k of ['isbn','title','author'])field(k).addEventListener('input',reset)
+ work117(panel,form,b,()=>{
+  reset()
+  const token=run
+  return {out,valid:()=>token===run&&form.isConnected}
+ },(check,v,match)=>{
+  check.onchange=()=>{if(check.checked)for(const item of choices)if(item.check!==check)item.check.checked=false}
+  choices.push({k:'cover',old:current('cover'),v,source:'Open Library',match,check})
+ })
+ for(let k of ['isbn','title','author','part'])field(k)?.addEventListener('input',reset)
  button.onclick=async()=>{
   reset()
   const token=run, clean=v=>String(v||'').replace(/[-\s]/g,'').toUpperCase()
@@ -1950,7 +1958,8 @@ function completeFields(form,b){
    if(!check.checked||check.disabled||current(k)!==old||(k==='cover'&&(field(k).files.length||field(k).dataset.cropped)))continue
    if(k==='cover'){
     delete next.cover;delete next.coverPath;delete next.coverUrl;delete next.undo993.cover;delete next.imageRatio993.cover;next.photo993.cover={origin:'search'}
-    try{
+    if(v.startsWith('https://covers.openlibrary.org/'))next.coverUrl=v
+    else try{
      let r=await fetch(v,{signal:AbortSignal.timeout(6000),referrerPolicy:'no-referrer'})
      if(!r.ok)throw Error()
      next.cover=await photo(await r.blob());next.coverFmt=1
