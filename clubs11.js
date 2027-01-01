@@ -246,9 +246,17 @@ async function shelf111(home,c,{live,btn11,box,line,input}){
   const rack=el54(main,'div',null,'shelf')
   rack.style.cssText='min-width:0;padding-bottom:1px'
   const list=rows.filter(b=>b.lane===lane)
-  if(list.length)shelfZoom1132.attach(rack,'club',()=>shelfZoom1132.club(rack))
+  if(list.length)shelfZoom1132.attach(rack,'club',()=>shelfZoom1132.club(rack),()=>{
+   const pending=[]
+   while(count<list.length)page(pending)
+   shelfZoom1132.club(rack)
+   void (async()=>{for(const fetchPage of pending){
+    if(!live()||!rack.isConnected)return
+    await fetchPage()
+   }})()
+  })
   let count=0
-  function page(){
+  function page(batch){
    const token=seq,images=[]
    let row
    if(!list.length){
@@ -270,15 +278,18 @@ async function shelf111(home,c,{live,btn11,box,line,input}){
     el54(card,'span',b.author).style.cssText='font:15cqw/1.1 Georgia,serif;overflow:hidden;max-height:27%'
     if(b.picture)images.push([card,b.id])
    }
-   if(list.length)shelfZoom1132.club(rack)
+   if(list.length&&!Array.isArray(batch))shelfZoom1132.club(rack)
    more.style.display=count>=list.length?'none':'block'
-   if(images.length)rpc('pictures',{ids:images.map(x=>x[1])}).then(data=>{
+   if(!images.length)return
+   const fetchPage=()=>rpc('pictures',{ids:images.map(x=>x[1])}).then(data=>{
     if(token!==seq||!live())return
     for(const [card,id] of images)if(data[id]){
      const image=el54(card,'img');image.alt='';image.src='data:image/jpeg;base64,'+data[id]
      image.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover'
     }
    }).catch(()=>{})
+   if(Array.isArray(batch))batch.push(fetchPage)
+   else void fetchPage()
   }
   const more=button(main,t('Näytä lisää','Show more'),page)
   page()
