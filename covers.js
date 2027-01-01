@@ -207,6 +207,7 @@ function coverBatch(single=null){
  '<p id="cvCount" role="status"></p><button class="wide" id="cvRun"></button><button class="wide" id="cvReset">'+t('Palauta ohitetut jonoon','Restore skipped')+'</button>'+
  '<button class="wide" id="cvExact">'+t('Valitse tarkat ISBN-osumat','Select exact ISBN matches')+'</button><button class="wide primary" id="cvSave" style="position:sticky;top:56px;z-index:2"></button><section id="cvRows"></section>')
  const root=$('#cvRows'),run=$('#cvRun'),reset=$('#cvReset'),exact=$('#cvExact'),commit=$('#cvSave'),counter=$('#cvCount')
+ if(!single)counter.before(button104(counter.parentElement,t('Täydennä hyllyn kannet ja kuvaukset','Fill shelf covers and descriptions'),()=>bulk1177(),'wide'))
  const live=()=>root.isConnected&&dialog.open&&owner===uid&&base===books
  const watch=new MutationObserver(()=>{if(!live()){controller.abort();watch.disconnect()}})
  watch.observe(dialog,{attributes:true,attributeFilter:['open'],childList:true})

@@ -237,6 +237,7 @@ function fill97(dimensionsOnly=false,fieldOnly=null,subset=null){
   update()
  }
  scope.value=!subset&&scopes.some(([id])=>id===room)?room:''
+ if(!fieldOnly&&!dimensionsOnly&&!subset)run.before(button104(run.parentElement,t('Täydennä hyllyn kannet ja kuvaukset','Fill shelf covers and descriptions'),()=>bulk1177(null,'',scope.value),'wide'))
  scope.onchange=()=>{
   batch=(subset||initial).filter(b=>(!fieldOnly||!String(b[fieldOnly]||"").trim())&&(!dimensionsOnly||auto97(b))&&!b.nook&&!b.decor&&!b.decoration&&(!scope.value||onShelf(b,scope.value)))
   codes=[...new Set(batch.map(b=>photoISBN(b.isbn)).filter(Boolean))]

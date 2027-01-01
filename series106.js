@@ -320,6 +320,8 @@ function seriesShelf(origin){
  btn('volumes'+origin.id,t('Hae sarjan muita osia Finnasta','Find other volumes in Finna'),'wide')+'<div aria-live="polite"></div>')
  filters106()
  const sources=$('#sources106')
+ const batch1177=button104(sources,t('Täydennä sarjan kannet ja kuvaukset','Fill series covers and descriptions'),()=>bulk1177(members,name),'wide')
+ document.querySelector('.sagaShelf').before(batch1177)
  const slug=new Map([['one piece','one-piece'],['naruto','naruto'],['chainsaw man','chainsaw-man'],['demon slayer','demon-slayer-kimetsu-no-yaiba'],['demon slayer kimetsu no yaiba','demon-slayer-kimetsu-no-yaiba']]).get(key)
  if(slug&&!viz){
   const link=el54(sources,'a',t('Katso painokset · VIZ Media','Browse editions · VIZ Media'))
