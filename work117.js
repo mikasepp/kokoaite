@@ -41,7 +41,7 @@ function work117(panel,form,b,reset,add){
  refresh()
  for(const k of ['isbn','title','author','part'])form.elements.namedItem(k)?.addEventListener('input',refresh)
  go.onclick=async()=>{
-  const {out,valid}=reset()
+  const {out,valid,descriptions}=reset()
   const title=f('title'),author=byline(f('author')),isbn=photoISBN(f('isbn'))
   const unchanged=title===String(b.title||'').trim()&&author===byline(b.author||'')&&isbn===photoISBN(b.isbn)
   const part=f('part')||title.match(/(?:vol(?:ume)?\.?|osa|#|第)\s*(\d+)/i)?.[1]
@@ -75,12 +75,16 @@ function work117(panel,form,b,reset,add){
     const same=isbn&&code.includes(isbn)
     const lang=ed.languages?.[0]?.key?.split('/').pop()||''
     const rank=same?2:lang&&langCode(lang)&&langCode(lang)===langCode(f('language'))?1:0
+    descriptions.add(ed.description,'Open Library',same?t('Sama ISBN','Same ISBN'):t('Painos · tarkista','Edition · verify'),lang,ed.title,ed.publish_date,same)
     for(const n of ed.covers||[])if(Number.isSafeInteger(n)&&n>0)rows.push({ed,n,same,lang,rank,code})
    }
+   get('/works/'+id+'.json').then(work=>{
+    if(valid())descriptions.add(work.description,'Open Library',t('Teos','Work'),'',work.title,work.first_publish_date)
+   })
    const show=gallery1171(out,b,f('language'))
    let count=0,pending=0
    function paint(){
-    status.textContent=count?t('Valitse kansi ja tallenna. Tarkista painos ja osanumero. Muut tiedot säilyvät.','Choose a cover and save. Check the edition and volume. Other fields stay unchanged.'):pending?t('Tarkistetaan kuvia…','Checking images…'):failed?t('Lähde ei vastannut.','Source unavailable.'):t('Ei käyttökelpoisia kansia. Kokeile verkkohakua.','No usable covers. Try web search.')
+    status.textContent=count?t('Tarkista painos ja osanumero ennen kannen valintaa.','Check the edition and volume before choosing a cover.'):pending?t('Tarkistetaan kuvia…','Checking images…'):failed?t('Lähde ei vastannut.','Source unavailable.'):t('Ei käyttökelpoisia kansia.','No usable covers.')
    }
    for(const {ed,n,same,lang,code} of rows.sort((a,b)=>b.rank-a.rank)){
     if(seen.has(n))continue
@@ -182,4 +186,89 @@ function gallery1171(out,book,language){
   items.forEach((item,i)=>item.tile.style.order=i)
   host.hidden=false;paint()
  }
+}
+
+function descriptions1172(panel,form){
+ const field=form.elements.description
+ const host=el54(panel,'div')
+ host.className='desc1172';host.hidden=true
+ const heading=el54(host,'strong')
+ const old=el54(host,'details')
+ el54(old,'summary',t('Vertaa omaan kuvaukseen','Compare with my description'))
+ const before=el54(old,'p')
+ const editor=el54(host,'div')
+ editor.hidden=true
+ const label=el54(editor,'label',t('Muokkaa valittua kuvausta','Edit selected description'))
+ const draft=el54(label,'textarea');draft.rows=7
+ const note=el54(editor,'small')
+ const list=el54(host,'div')
+ list.className='list1172'
+ const items=new Map()
+ let selected=null
+ const key=s=>s.normalize('NFKC').toLowerCase().replace(/[\s\p{P}]+/gu,' ').trim()
+ function clean(raw){
+  if(typeof raw!=='string')return ''
+  const tmp=document.createElement('template')
+  tmp.innerHTML=raw.replace(/<\/?(?:br|p|div|li|h[1-6])\b[^>]*>/gi,'\n')
+  tmp.content.querySelectorAll('script,style,iframe,noscript,svg').forEach(x=>x.remove())
+  return tmp.content.textContent.replace(/\r/g,'').replace(/[^\S\n]+/g,' ').replace(/ *\n */g,'\n').replace(/\n{3,}/g,'\n\n').trim()
+ }
+ function paint(){
+  host.hidden=!items.size
+  heading.textContent=t('Kuvaukset','Descriptions')+' · '+items.size
+  before.textContent=field.value||t('Ei omaa kuvausta','No current description')
+  for(const entry of items.values()){
+   const active=selected===entry
+   entry.btn.textContent=active?t('Valittu','Selected'):t('Valitse kuvaus','Choose description')
+   entry.btn.disabled=active
+  }
+  editor.hidden=!selected
+ }
+ function cancel(){
+  selected=null;draft.value='';draft.required=false;draft.setCustomValidity('');paint()
+ }
+ button104(editor,t('Peru valinta','Cancel selection'),cancel,'wide')
+ draft.oninput=()=>draft.setCustomValidity(draft.value.trim()?'':t('Kirjoita kuvaus tai peru valinta.','Enter a description or cancel selection.'))
+ field.addEventListener('input',cancel)
+ function clear(){items.clear();list.replaceChildren();cancel()}
+ function add(raw,source,match,lang='',title='',year='',same=false){
+  const text=clean(raw?.value??raw),id=key(text)
+  if(!id||id===key(field.value))return
+  const language=langCode(lang),preferred=langCode(form.elements.language?.value)
+  const rank=(same?10:0)+(language&&language===preferred?4:language&&language===t('fi','en')?2:0)
+  const detail=[source,match,language.toUpperCase(),title,year].filter(Boolean).join(' · ')
+  let entry=items.get(id)
+  if(!entry){
+   const card=el54(list,'details'),summary=el54(card,'summary')
+   const meta=el54(summary,'strong')
+   el54(summary,'span',text.length>130?text.slice(0,130)+'…':text)
+   el54(card,'p',text)
+   const rights=el54(card,'label')
+   const consent=el54(rights,'input');consent.type='checkbox'
+   rights.append(document.createTextNode(t('Minulla on oikeus käyttää tätä tekstiä.','I have permission to use this text.')))
+   entry={card,meta,text,rank:-1,consent}
+   items.set(id,entry)
+   entry.btn=button104(card,t('Valitse kuvaus','Choose description'),()=>{
+    if(!consent.checked){consent.focus();notice101(t('Vahvista ensin tekstin käyttöoikeus.','Confirm permission to use the text first.'));return}
+    if(selected&&draft.value!==selected.text&&!confirm(t('Hylätäänkö luonnoksen muutokset?','Discard draft edits?')))return
+    selected=entry;entry.previous=field.value
+    draft.value=entry.text;draft.required=true;draft.setCustomValidity('')
+    note.textContent=entry.meta.textContent+' · '+t('Korvaa kuvauksen vasta tallentaessa. Oman kuvauskentän muokkaus peruu valinnan.','Replaces the description only on save. Editing the original field cancels this choice.')
+    paint();draft.focus();editor.scrollIntoView({block:'nearest'})
+   },'wide')
+   consent.onchange=()=>{if(!consent.checked&&selected===entry)cancel()}
+  }
+  if(rank>entry.rank&&entry!==selected){
+   Object.assign(entry,{rank,source,match})
+   entry.meta.textContent=detail
+   entry.card.style.order=-rank
+  }
+  paint()
+ }
+ function apply(data,next){
+  if(!selected||!selected.consent.checked||field.value!==selected.previous||!draft.value.trim())return
+  data.description=draft.value.trim()
+  next.sources={...next.sources,description:{source:selected.source,match:selected.match,edited:data.description!==selected.text}}
+ }
+ return {host,add,clear,apply,found:()=>!!items.size}
 }

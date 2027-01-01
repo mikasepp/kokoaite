@@ -1811,7 +1811,7 @@ init().finally(done1131).catch(err=>{
  stage==='SDK'?t('Supabase-kirjasto ei latautunut.','Supabase library failed to load.'):
  stage==='AUTH'?t('Istunnon tarkistus epäonnistui.','Session check failed.'):
  t('Hyllyn avaaminen epäonnistui. Jos virhe toistuu, ilmoita alla oleva koodi.','Could not open shelf. If this persists, report the code below.')
- main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.11.7.1 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
+ main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.11.7.2 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
  $('#retry').onclick=()=>location.reload()
 })
 async function exportShelf(){
@@ -1838,15 +1838,17 @@ function completeFields(form,b){
  const current=k=>k==='cover'?(b.cover||b.coverUrl||''):field(k).value.trim()
  const display=(k,v)=>k==='binding'?(v==='hard'?t('Kovakantinen','Hardcover'):t('Pehmeäkantinen','Paperback')):v
  function reset(){run++;choices=[];out.replaceChildren();button.disabled=false}
+ const descriptions=descriptions1172(panel,form)
+ panel.insertBefore(descriptions.host,out)
  work117(panel,form,b,()=>{
   reset()
   const token=run
-  return {out,valid:()=>token===run&&form.isConnected}
+  return {out,descriptions,valid:()=>token===run&&form.isConnected}
  },(check,v,match)=>{
   check.onchange=()=>{if(check.checked)for(const item of choices)if(item.check!==check)item.check.checked=false}
   choices.push({k:'cover',old:current('cover'),v,source:'Open Library',match,check})
  })
- for(let k of ['isbn','title','author','part'])field(k)?.addEventListener('input',reset)
+ for(let k of ['isbn','title','author','part'])field(k)?.addEventListener('input',()=>{reset();descriptions.clear()})
  button.onclick=async()=>{
   reset()
   const token=run, clean=v=>String(v||'').replace(/[-\s]/g,'').toUpperCase()
@@ -1863,6 +1865,10 @@ function completeFields(form,b){
   function offer(source,match,values){
    if(run!==token||!form.isConnected)return
    for(let [k,v] of Object.entries(values)){
+    if(k==='description'){
+     descriptions.add(v,source,match,values.language,values.title,values.year,match===exact||match===t('ISBN-haku','ISBN lookup'))
+     continue
+    }
     if(k==='title'&&wrong993(values,[values,{author:field('author').value}]))continue
     if(k==="language"&&langCode(v)===langCode(current(k))||!labels[k]||!v||(k==='author'&&norm(byline(current(k)))===norm(byline(v)))||current(k)===String(v)||(k==='cover'&&(field(k).files.length||field(k).dataset.cropped))||typeof v==='object'||choices.some(c=>c.k===k&&c.v===String(v))||choices.filter(c=>c.k===k).length>=(k==="cover"?12:4))continue
     const old=current(k)
@@ -1902,7 +1908,7 @@ function completeFields(form,b){
   let done=false
   function update(){
    if(token!==run)return
-   status.textContent=(choices.some(c=>!c.check.disabled)?t('Valitse haluamasi tiedot ja paina lopuksi Tallenna.','Select suggestions, then press Save.'):done?t('Ei muita tietoja. Voit lisätä oman kuvan alla.','No additional results. Add your own photo below.'):t('Haetaan…','Searching…'))+(failed?t(' Kaikki lähteet eivät vastanneet.',' Some sources did not respond.'):'')
+   status.textContent=(descriptions.found()||choices.some(c=>!c.check.disabled)?t('Valitse haluamasi tiedot ja paina lopuksi Tallenna.','Select suggestions, then press Save.'):done?t('Ei muita tietoja. Voit lisätä oman kuvan alla.','No additional results. Add your own photo below.'):t('Haetaan…','Searching…'))+(failed?t(' Kaikki lähteet eivät vastanneet.',' Some sources did not respond.'):'')
   }
   const exact=t('Sama ISBN','Same ISBN'),weak=t('Nimiosuma, painos epävarma','Title match, edition uncertain')
   const enc=encodeURIComponent
@@ -1956,6 +1962,7 @@ function completeFields(form,b){
   failed=settled.some(r=>r.status==='rejected');done=true;button.disabled=false;update()
  }
  return async(data,next)=>{
+  descriptions.apply(data,next)
   for(let {check,k,old,v,source,match} of choices){
    if(!check.checked||check.disabled||current(k)!==old||(k==='cover'&&(field(k).files.length||field(k).dataset.cropped)))continue
    if(k==='cover'){
