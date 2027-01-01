@@ -1,12 +1,12 @@
 async function feed102(op='list',args={}){
  const owner=uid
  if(!owner)throw Error()
- const {data,error}=await db.rpc(['list','read'].includes(op)?'ko_notifications112':'ko_feed',{op,args})
+ const {data,error}=await db.rpc(['list','read'].includes(op)?'ko_notifications114':'ko_feed',{op,args})
  if(error||owner!==uid||!data)throw Error()
  return data
 }
 function labels102(){
- return {club:t('Kirjakerhokutsu','Book club invitation'),request:t('Kaveripyyntö','Friend request'),accepted:t('Pyyntö hyväksytty','Request accepted'),shelf:t('Jaettu hylly','Shared shelf'),tip:t('Kirjasuositus','Book recommendation'),details:t('Painostiedot','Edition details'),cover:t('Uusi kansi','New cover'),back:t('Uusi selkämys','New spine')}
+ return {meeting:t('Tapaamiset','Meetings'),club:t('Kirjakerhokutsu','Book club invitation'),request:t('Kaveripyyntö','Friend request'),accepted:t('Pyyntö hyväksytty','Request accepted'),shelf:t('Jaettu hylly','Shared shelf'),tip:t('Kirjasuositus','Book recommendation'),details:t('Painostiedot','Edition details'),cover:t('Uusi kansi','New cover'),back:t('Uusi selkämys','New spine')}
 }
 function events102(feed){
  const s=state97(),off=s.muted||[],items=feed.items.filter(x=>!off.includes(x.event))
@@ -36,9 +36,10 @@ async function bell12(){
  }catch{}
 }
 async function read102(rows){
- const ids=rows.filter(x=>!x.code&&x.event!=='club').map(x=>x.id)
+ const ids=rows.filter(x=>!x.code&&!['club','meeting'].includes(x.event)).map(x=>x.id)
  const clubs=rows.filter(x=>x.event==='club').map(x=>x.id)
- if(ids.length||clubs.length)await feed102('read',{ids,clubs})
+ const meetings=rows.filter(x=>x.event==='meeting').map(x=>x.id)
+ if(ids.length||clubs.length||meetings.length)await feed102('read',{ids,clubs,meetings})
  const s=state97()
  for(const x of rows)if(x.code&&s.items?.[x.code])s.items[x.code].read=true
  localStorage[newsKey97()]=JSON.stringify(s)
@@ -57,11 +58,13 @@ async function messages12(){
   const unread=items.filter(x=>!x.seen)
   if(unread.length)control101(root,t('Merkitse kaikki luetuiksi','Mark all read'),async()=>{await read102(unread);messages12()})
   for(const x of items.sort((a,b)=>Number(a.seen)-Number(b.seen))){
-   const label=x.code?x.types.map(k=>labels[k]).join(', '):labels[x.event]
-   const date=x.at&&new Date(x.at).toLocaleDateString(en?'en':'fi')
+   const kind={vote:t('Ajankohtaäänestys','Time poll'),cancel:t('Tapaaminen peruttu','Meeting cancelled'),scheduled:t('Tapaaminen vahvistettu','Meeting confirmed'),day:t('Tapaaminen vuorokauden sisällä','Meeting within 24 hours'),hour:t('Tapaaminen tunnin sisällä','Meeting within an hour')}
+   const label=x.event==='meeting'?kind[x.kind]+' · '+x.name:x.code?x.types.map(k=>labels[k]).join(', '):labels[x.event]
+   const date=x.event==='meeting'?(x.kind==='vote'||x.kind==='cancel'?'':date114(x.at)):x.at&&new Date(x.at).toLocaleDateString(en?'en':'fi')
    control101(root,[label,x.handle,x.title||x.name,date].filter(Boolean).join(' · '),async()=>{
     if(!x.seen)await read102([x])
     if(!root.isConnected)return
+    if(x.event==='meeting')return clubs11(x.club,'meetings')
     if(x.event==='club')return clubs11()
     if(x.code){
      const b=books.find(b=>photoISBN(b.isbn)===x.code)

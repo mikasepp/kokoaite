@@ -148,6 +148,11 @@ async function clubs11(id='',mode=''){
   img(root,c.cover);img(root,c.icon,true)
   const name11=el54(root,'h3',c.name);name11.style.cssText='font:600 1.65rem Georgia,serif;margin:0';if(c.description)el54(root,'div',c.description)
   if(mode==='invite'&&c.admin)return await invites(c)
+  if(mode==='meetings'){
+   btn11(root,t('Kerhon etusivu','Club home'),async()=>{if(await safe985())clubs11(id)})
+   return await meetings114(root,c,{live,box,line})
+  }
+  btn11(root,t('Tapaamiset','Meetings'),()=>clubs11(id,'meetings'))
   const home=el54(root,'div')
   home.style.cssText='min-width:0;display:grid;grid-template-columns:100%;gap:12px'
   const members=el54(root,'details')
