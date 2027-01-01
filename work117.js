@@ -17,7 +17,8 @@ function work117(panel,form,b,reset,add){
  host.id='work117';host.style.cssText='display:grid;grid-template-columns:100%;gap:8px;margin-top:8px'
  const go=el54(host,'button',t('Hae muut painokset ja kielet','Find other editions and languages'),'wide')
  go.type='button'
- el54(host,'small',t('Haku lähettää ISBN:n tai nimen ja tekijän Open Libraryyn. Kansi säilyy verkkolinkkinä.','Sends ISBN or title and author to Open Library. Covers are saved as links.'))
+ el54(host,'small',t('Haku lähettää ISBN:n tai nimen ja tekijän Open Libraryyn ja tarvittaessa Finnaan. Kansi säilyy verkkolinkkinä.','Sends ISBN or title and author to Open Library and optionally Finna. Covers are saved as links.'))
+ const world=world1174(host,form,link,go)
  domestic1173(host,form,link)
  const links=el54(host,'details')
  el54(links,'summary',t('Etsi kansia ja kuvauksia verkosta','Search the web for covers and descriptions'))
@@ -45,24 +46,46 @@ function work117(panel,form,b,reset,add){
   const {out,valid,descriptions}=reset()
   const title=f('title'),author=byline(f('author')),isbn=photoISBN(f('isbn'))
   const unchanged=title===String(b.title||'').trim()&&author===byline(b.author||'')&&isbn===photoISBN(b.isbn)
-  const part=f('part')||title.match(/(?:vol(?:ume)?\.?|osa|#|第)\s*(\d+)/i)?.[1]
-  const names=[...new Set([title,unchanged&&b.originalTitle].filter(Boolean))]
-  if(!isbn&&(!title||!author)){out.textContent=t('Anna ISBN tai nimi ja tekijä.','Enter ISBN or title and author.');return}
+  const {part,forced,m,conflict,volume}=world.get()
+  if(conflict){out.textContent=t('Tarkista ristiriitainen sarja tai osanumero.','Check the conflicting series or volume.');return}
+  const code=forced?(forced.code||(forced.name===title?isbn:'')):isbn
+  const writer=author||m?.author
+  if(!code&&(!(forced?.name||title)||!writer)){out.textContent=t('Anna ISBN tai nimi ja tekijä.','Enter ISBN or title and author.');return}
   go.disabled=true
   const status=el54(out,'p',t('Etsitään painoksia…','Looking for editions…'))
-  let id=unchanged&&ol103(b.work),failed=false
+  let id=!forced&&unchanged&&ol103(b.work),failed=false
   const get=async path=>{try{return await get117(path,valid)}catch{failed=true;return {}}}
+  const lookup=async name=>{
+   if(!valid()||!name||!writer)return
+   const params=new URLSearchParams({title:name.replace(/^the (?=.+ .+)/i,''),author:writer,fields:'key,title,author_name,first_publish_year',limit:12})
+   const res=await get('/search.json?'+params)
+   const matches=(res.docs||[]).filter(x=>match103({author:writer,part},[name],x.title,x.author_name)&&ol103(x.key))
+   if(matches.length===1)return ol103(matches[0].key)
+  }
   try{
-   if(!id&&isbn){
-    const ed=await get('/isbn/'+isbn+'.json')
+   if(!id&&code){
+    const ed=await get('/isbn/'+code+'.json')
     if(ed.works?.length===1)id=ol103(ed.works[0].key)
    }
-   if(!id&&author&&names.length&&valid()){
-    const params=new URLSearchParams({q:'('+names.map(n=>'title:"'+n.replace(/["\\]/g,' ')+'"').join(' OR ')+')',author,fields:'key,title,author_name,first_publish_year',limit:12})
-    const res=await get('/search.json?'+params)
-    const matches=(res.docs||[]).filter(x=>match103({author,part},names,x.title,x.author_name,x.first_publish_year))
-    if(matches.length===1)id=ol103(matches[0].key)
+   if(!valid())return
+   let original=forced?.name||f('originalTitle')
+   if(!id&&!forced&&!original&&!volume&&title&&author){
+    try{original=await original1174(title,author,isbn,valid)}catch{failed=true}
+    if(!valid())return
+    if(original){
+     world.original(original)
+     el54(out,'strong',t('Alkuteos · Finna · ','Original · Finna · ')+original)
+    }
    }
+   if(!id&&original&&(!volume||!part||volume1174(original,true)?.part===part))id=await lookup(original)
+   if(!id&&!forced&&m&&part&&m.en?.[+part-1]&&(!author||!m.author||author103(author)===author103(m.author))&&valid()){
+    const alt=photoISBN(m.en[+part-1])
+    if(alt&&alt!==code){
+     const ed=await get('/isbn/'+alt+'.json')
+     if(ed.works?.length===1)id=ol103(ed.works[0].key)
+    }
+   }
+   if(!id&&!forced&&title!==original&&(!m||!part||volume1174(title,true)?.part===part))id=await lookup(title)
    if(!valid())return
    if(!id){status.textContent=failed?t('Lähde ei vastannut. Kokeile verkkohakua.','Source unavailable. Try web search.'):t('Teosta ei tunnistettu varmasti. Kokeile verkkohakua.','No unique match. Try web search.');return}
    link(out,t('Teoksen tiedot ja kuvaus · Open Library','Work details and description · Open Library'),'https://openlibrary.org/works/'+id)
@@ -70,8 +93,8 @@ function work117(panel,form,b,reset,add){
    if(!valid())return
    const seen=new Set(),rows=[]
    for(const ed of result.entries||[]){
-    const no=ed.title?.match(/(?:vol(?:ume)?\.?|osa|#|第)\s*(\d+)/i)?.[1]
-    if(part&&no&&Number(part)!==Number(no))continue
+    const no=volume1174(ed.title,volume)?.part
+    if(part&&no&&String(part)!==String(no))continue
     const code=[...ed.isbn_13||[],...ed.isbn_10||[]].map(photoISBN).filter(Boolean)
     const same=isbn&&code.includes(isbn)
     const lang=ed.languages?.[0]?.key?.split('/').pop()||''
@@ -398,4 +421,134 @@ function domestic1173(host,form,link){
   }
   more.onclick=page;page()
  }
+}
+
+function volume1174(title,context=false){
+ const s=String(title||'').normalize('NFKC').trim()
+ const parsed=parse62(s,context)
+ if(parsed)return parsed
+ const m=s.match(/^(.+?)[\s,:-]*(?:第|vol(?:ume)?\.?\s*|osa\s+|#)(\d{1,3})(?:巻)?(?:\s*[:–-]|$)/i)
+ return m?{series:m[1],part:String(+m[2])}:null
+}
+async function original1174(title,author,isbn,valid){
+ const find=async(type,lookfor)=>{
+  const params=new URLSearchParams({limit:6,type,lookfor})
+  for(const name of ['title','nonPresenterAuthors','fullRecord'])params.append('field[]',name)
+  const r=await fetch('https://api.finna.fi/v1/search?'+params,{signal:AbortSignal.timeout(7000),referrerPolicy:'no-referrer'})
+  if(!r.ok)throw Error()
+  const results=new Map()
+  for(const rec of (await r.json()).records||[]){
+   if(!match103({author},[title],rec.title,rec.nonPresenterAuthors?.map(a=>a.name))||typeof rec.fullRecord!=='string')continue
+   const xml=new DOMParser().parseFromString(rec.fullRecord,'application/xml')
+   for(const node of xml.querySelectorAll('datafield[tag="240"]')){
+    if(node.querySelector('subfield[code="n"],subfield[code="p"]'))continue
+    const name=node.querySelector('subfield[code="a"]')?.textContent?.trim().replace(/[. ]+$/,'')
+    if(name&&name.length<300&&norm103(name)!==norm103(title))results.set(norm103(name),name)
+   }
+  }
+  return results
+ }
+ let hits=isbn?await find('ISN',isbn):new Map()
+ if(valid()&&!hits.size)hits=await find('Title',title)
+ if(hits.size===1)return [...hits.values()][0]
+}
+function world1174(host,form,link,go){
+ const f=k=>form.elements.namedItem(k)?.value.trim()||''
+ const root=el54(host,'details');root.id='world1174'
+ el54(root,'summary',t('Alkuteos, manga ja kansainväliset lähteet','Original title, manga and international sources'))
+ const note=el54(root,'small',t('Wikidata-haku lähettää nimen. Tarkista tekijä ja osa. Google-linkit rajaavat haun kustantajan sivustolle.','Wikidata receives the title. Check author and volume. Google links search a publisher’s site.'))
+ const search=el54(root,'button',t('Hae nimivaihtoehtoja Wikidatasta','Find alternative titles on Wikidata'),'wide')
+ search.type='button'
+ const msg=el54(root,'small');msg.setAttribute('role','status')
+ const select=el54(el54(root,'label',t('Hakuvaihtoehto','Search variant')),'select')
+ const use=el54(root,'button',t('Hae tällä nimellä','Search this title'),'wide');use.type='button'
+ const links=el54(root,'div')
+ let ctrl,context,variants=[],forced
+ function add(title,src,series=false,code=''){
+  if(!title)return
+  const p=context.part
+  const jp=/[ぁ-龯]/u.test(title)
+  const name=series&&p?title+(jp?' 第'+p+'巻':', Vol. '+p):title
+  if(variants.some(x=>x.name===name&&x.code===code))return
+  variants.push({name,code})
+  select.add(new Option([name,src,code].filter(Boolean).join(' · '),String(variants.length-1)))
+ }
+ function draw(){
+  links.replaceChildren()
+  use.disabled=!variants.length||context.conflict
+  const choice=variants[select.selectedIndex]
+  if(!choice)return
+  const q=choice.name
+  el54(links,'strong',q)
+  const e=encodeURIComponent(q)
+  link(links,'Open Library','https://openlibrary.org/search?q='+e)
+  link(links,'Google Books','https://books.google.com/books?q='+e)
+  link(links,'WorldCat','https://search.worldcat.org/search?q='+e)
+  const pubs=el54(links,'details')
+  el54(pubs,'summary',t('Mangakustantajat · Google','Manga publishers · Google'))
+  for(const [name,site] of [['VIZ Media','viz.com'],['Kodansha USA','kodansha.us'],['Yen Press','yenpress.com'],['Seven Seas','sevenseasentertainment.com'],['Shueisha','shueisha.co.jp'],['Shogakukan','shogakukan.co.jp'],['Kadokawa','kadokawa.co.jp']]){
+   link(pubs,name,'https://www.google.com/search?q='+encodeURIComponent('site:'+site+' '+q))
+  }
+ }
+ function update(){
+  ctrl?.abort();ctrl=null;search.disabled=false;msg.textContent='';select.replaceChildren();variants=[]
+  const title=f('title'),isbn=photoISBN(f('isbn')),series=f('series')
+  const detected=detect61({title,series,isbn,genre:f('genre')})
+  const parsed=volume1174(title,!!(detected||series||f('part')))
+  const entry=byISBN61.get(isbn)
+  const part=f('part').normalize('NFKC').replace(/^0+(?=\d)/,'')||parsed?.part||entry?.part||''
+  const base=parsed?.series||series||detected?.series||title
+  const m=names61.get(normSeries(base))||entry?.m
+  const conflict=[parsed?.part,entry?.part].some(n=>n&&n!==part)||!!(entry&&m&&entry.m!==m)
+  context={base,part,m,conflict,volume:!!parsed||!!m}
+  add(title,t('Oma nimi','Your title'))
+  if(conflict)msg.textContent=t('Osanumero tai sarja on ristiriidassa. Tarkista tiedot.','Conflicting series or volume. Check details.')
+  else{
+   add(f('originalTitle'),t('Alkuteos','Original title'),!!part&&!!(parsed||m)&&!volume1174(f('originalTitle'),true))
+   if(m){
+    const idx=Number(part)-1
+    add(m.name,'EN',true,photoISBN(m.en?.[idx]))
+    add(m.jp,'JA',true,photoISBN(m.ja?.[idx]))
+    for(const a of m.aliases||[])add(a,t('Nimivaihtoehto','Alias'),true)
+   }
+  }
+  search.disabled=!base||conflict
+  draw()
+ }
+ select.onchange=draw
+ use.onclick=()=>{
+  if(go.disabled||context.conflict)return
+  forced=variants[select.selectedIndex]
+  go.click();forced=null
+ }
+ search.onclick=async()=>{
+  const request=ctrl=new AbortController(),signal=AbortSignal.any([request.signal,AbortSignal.timeout(12000)])
+  search.disabled=true;msg.textContent=t('Haetaan…','Searching…')
+  try{
+   const q=context.base
+   const lookup=language=>wiki62({action:'wbsearchentities',language,search:q,limit:8},signal)
+   const lang=/[ぁ-龯]/u.test(q)?'ja':t('fi','en')
+   let res=await lookup(lang)
+   if(!res.search?.length&&lang!=='en')res=await lookup('en')
+   const ids=res.search?.map(x=>x.id).filter(id=>/^Q\d+$/.test(id))||[]
+   const data=ids.length?await wiki62({action:'wbgetentities',ids:ids.join('|'),props:'labels|descriptions|aliases|claims',languages:'fi|en|ja'},signal):{}
+   if(ctrl!==request||!root.isConnected)return
+   const start=variants.length
+   for(const id of ids){
+    const x=data.entities?.[id],desc=x?.descriptions?.en?.value||''
+    const series=/manga|comic book series|manhwa|manhua|novel series|book series/i.test(desc)
+    if(!series&&!/\b(novel|book|literary work)\b/i.test(desc))continue
+    if(context.volume&&context.part&&!series)continue
+    const names=[x.labels?.ja?.value,x.labels?.en?.value,x.labels?.fi?.value,...(x.aliases?.en||[]).slice(0,3).map(a=>a.value)].filter(Boolean)
+    if(!names.some(n=>normSeries(n)===normSeries(q)))continue
+    for(const n of names)add(n,'Wikidata · '+id,series)
+   }
+   msg.textContent=variants.length===start?t('Ei uusia nimivaihtoehtoja.','No additional titles.'):t('Tarkista nimivaihtoehdot valikosta.','Check the title choices.')
+   draw()
+  }catch{if(ctrl===request)msg.textContent=t('Wikidata ei vastannut.','Wikidata unavailable.')}
+  finally{if(ctrl===request)search.disabled=false}
+ }
+ for(const k of ['isbn','title','author','series','part','genre','originalTitle'])form.elements.namedItem(k)?.addEventListener('input',update)
+ update()
+ return {get:()=>({...context,forced}),original:name=>{add(name,'Finna');draw()}}
 }
