@@ -468,7 +468,8 @@ function racks(){
    if(x.length!==y.length)return y.length-x.length
    return direction*x.localeCompare(y)
   })
- }else sorted.sort((a,b)=>String(a[sort]||'').localeCompare(String(b[sort]||''),en?'en':'fi',{numeric:true})*(sort==='added'?-1:1)||(a.series&&a.series===b.series?a.part-b.part:0))
+ }else if(sort==='color')sortColours1178(sorted)
+ else sorted.sort((a,b)=>String(a[sort]||'').localeCompare(String(b[sort]||''),en?'en':'fi',{numeric:true})*(sort==='added'?-1:1)||(a.series&&a.series===b.series?a.part-b.part:0))
  list=list.map(b=>b.nook?b:sorted.shift())
  }
  el.items53=list
@@ -955,6 +956,36 @@ function previewImages(form,b,restore){
  }
  return {removed,pending,meta}
 }
+function colourRank1178(r,g,b){
+ const hi=Math.max(r,g,b),lo=Math.min(r,g,b),d=hi-lo,l=(hi+lo)/2
+ if(hi<65||d<25||lo>217)return l<128?-60+l*0.45:360+(l-128)*0.45
+ const h=hi===r?(g-b)/d:hi===g?2+(b-r)/d:4+(r-g)/d
+ return (60*h+375)%360
+}
+const tones1178=new WeakMap()
+let working1178=false
+function sortColours1178(list){
+ const keys=new Map(),jobs=[]
+ for(const b of list){
+  const src=b.back||b.cover
+  let entry=tones1178.get(b)
+  if(entry?.src!==src)entry=null
+  if(src&&!entry&&!working1178){
+   entry={src};tones1178.set(b,entry)
+   jobs.push(async()=>{entry.hex=await coverTone(src)})
+  }
+  const hex=entry?.hex||b.tone||b.color||'#888888'
+  const n=parseInt(hex.slice(1),16)
+  keys.set(b,colourRank1178(n>>16,n>>8&255,n&255))
+ }
+ list.sort((a,b)=>keys.get(a)-keys.get(b))
+ if(!jobs.length)return
+ working1178=true
+ Promise.all(Array.from({length:3},async()=>{while(jobs.length)await jobs.pop()()})).finally(()=>{
+  working1178=false
+  if(sort==='color'&&!arranging&&$('#rack'))racks()
+ })
+}
 async function coverTone(src){
  if(!src)return
  try{
@@ -963,12 +994,19 @@ async function coverTone(src){
   const c=document.createElement('canvas');c.width=c.height=20
   const ctx=c.getContext('2d');ctx.drawImage(img,0,0,20,20)
   const data=ctx.getImageData(0,0,20,20).data
-  let sum=[0,0,0],total=0
+  // The largest colour family usually represents the background, even under bright lettering.
+  const bins=new Map()
+  let best
   for(let i=0;i<data.length;i+=4){
-   const rgb=data.slice(i,i+3),weight=(1+Math.max(...rgb)-Math.min(...rgb))*data[i+3]
-   total+=weight;rgb.forEach((v,j)=>sum[j]+=weight*v)
+   if(data[i+3]<128)continue
+   const [r,g,b]=data.subarray(i,i+3)
+   const key=Math.floor(colourRank1178(r,g,b)/30)
+   if(!bins.has(key))bins.set(key,[0,0,0,0])
+   const v=bins.get(key)
+   v[0]+=r;v[1]+=g;v[2]+=b;v[3]++
+   if(!best||v[3]>best[3])best=v
   }
-  if(total)return '#'+sum.map(v=>Math.round(12+v/total*.42).toString(16).padStart(2,'0')).join('')
+  if(best)return '#'+best.slice(0,3).map(v=>Math.round(v/best[3]).toString(16).padStart(2,'0')).join('')
  }catch{}
 }
 
@@ -1067,11 +1105,12 @@ function edit(b,searchNow=false,restore=null){
   if(data.year&&data.year.trim()!==year)throw Error(t('Tarkista julkaisupäivä ja julkaisuvuosi.','Publication date and year must agree.'))
   data.year=year
  }
- if(data.color!==(b.tone||b.color)||b.colorManual)next.tone=data.color
- else if((next.cover||next.coverUrl)!==(b.cover||b.coverUrl)||(!b.tone&&!b.colorManual)){
-  next.tone=await coverTone(next.cover||next.coverUrl)
- }
- if(data.color!==(b.tone||b.color))next.colorManual=true
+ if(data.color!==(b.tone||b.color)){
+  next.colorManual=true;next.tone=data.color
+ }else if(next.back!==b.back||(!next.back&&((next.cover||next.coverUrl)!==(b.cover||b.coverUrl)||(!b.tone&&!b.colorManual)))){
+  next.tone=await coverTone(next.back||next.cover||next.coverUrl)
+  if(next.tone)next.colorManual=false
+ }else next.tone=b.tone
  for(const k of ['w','h','d'])data[k]=Number(data[k])
  if(measured||form.measured993){next.sizeSource='manual';delete next.measurements}
  Object.assign(next,data,{wish:data.wish==='yes'});if(next.wish)next.loan=''
@@ -1238,7 +1277,7 @@ async function loadCovers32(){
  if(owner!==uid)return
  const todo=books.filter(b=>b.back)
  await Promise.all(Array.from({length:3},async()=>{while(todo.length)await spineRatio12(todo.pop())}))
- if(spine&&!arranging&&$('#rack'))racks()
+ if((spine||sort==='color')&&!arranging&&$('#rack'))racks()
  if(protectedShelf)void mirrorExisting()
  queue12()
 }
@@ -1811,7 +1850,7 @@ init().finally(done1131).catch(err=>{
  stage==='SDK'?t('Supabase-kirjasto ei latautunut.','Supabase library failed to load.'):
  stage==='AUTH'?t('Istunnon tarkistus epäonnistui.','Session check failed.'):
  t('Hyllyn avaaminen epäonnistui. Jos virhe toistuu, ilmoita alla oleva koodi.','Could not open shelf. If this persists, report the code below.')
- main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.11.7.7 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
+ main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.11.7.8 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
  $('#retry').onclick=()=>location.reload()
 })
 async function exportShelf(){
