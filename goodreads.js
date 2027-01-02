@@ -1,5 +1,5 @@
 // Private edition metadata stays in the user's shelf snapshot.
-function grParse(text,errors){
+function grParse(text,errors,story=false){
  const rows=[]
  let row=[],cell='',quoted=false,closed=false
  text=text.replace(/^\uFEFF/,'')+'\n'
@@ -21,12 +21,12 @@ function grParse(text,errors){
   else cell+=c
  }
  const h=rows.shift()?.map(k=>k.trim())
- if(quoted||!h||new Set(h).size!==h.length||!['Book Id','Title','Author','Exclusive Shelf'].every(k=>h.includes(k)))throw Error()
+ if(quoted||!h||new Set(h).size!==h.length||!(story?['Title','Read Status']:['Book Id','Title','Author','Exclusive Shelf']).every(k=>h.includes(k)))throw Error()
  return rows.map((r,i)=>{
   try{
   if(r.length!==h.length)throw Error(String(i+2))
   const g=Object.fromEntries(h.map((k,j)=>[k,r[j]]))
-  if(!/^\d+$/.test(g['Book Id'])||!g.Title.trim())throw Error(String(i+2))
+  if(!story&&!/^\d+$/.test(g['Book Id'])||!g.Title.trim())throw Error(String(i+2))
   return g
   }catch(e){if(!errors)throw e;errors.push(i+2)}
  }).filter(Boolean)

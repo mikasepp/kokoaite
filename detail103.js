@@ -4,7 +4,7 @@ const categories103=[
  ['Informatiivisuus','Information'],['Luotettavuus','Reliability'],['Selkeys','Clarity'],['Hyödyllisyys','Usefulness'],['Kuvitus','Illustrations'],['Visuaalinen kerronta','Visual storytelling'],['Ikätasolle sopivuus','Age suitability'],
  ['Lukijan ääni','Narrator voice'],['Eläytyminen','Performance'],['Äänenlaatu','Audio quality'],['Käännös','Translation'],['Taitto','Layout'],['Painolaatu','Print quality'],['Sidonta','Binding']
 ]
-const moods103=['Synkkä|Dark','Hauska|Funny','Jännittävä|Suspenseful','Surullinen|Sad','Lohdullinen|Comforting','Romanttinen|Romantic','Ajatuksia herättävä|Thought-provoking','Yllättävä|Surprising','Ahdistava|Disturbing','Hyvän mielen kirja|Feel-good','Eeppinen|Epic','Koskettava|Moving']
+const moods103=['Synkkä|Dark','Hauska|Funny','Jännittävä|Suspenseful','Surullinen|Sad','Lohdullinen|Comforting','Romanttinen|Romantic','Ajatuksia herättävä|Thought-provoking','Yllättävä|Surprising','Ahdistava|Disturbing','Hyvän mielen kirja|Feel-good','Eeppinen|Epic','Koskettava|Moving','Seikkailullinen|Adventurous','Haastava|Challenging','Tunteikas|Emotional','Toiveikas|Hopeful','Informatiivinen|Informative','Inspiroiva|Inspiring','Kevyt|Lighthearted','Mystinen|Mysterious','Pohdiskeleva|Reflective','Rentouttava|Relaxing','Jännitteinen|Tense']
 const num103=n=>Number(n).toLocaleString(en?'en':'fi',{maximumFractionDigits:2})
 const norm103=s=>String(s||'').normalize('NFC').toLowerCase().replace(/['’]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim()
 const author103=s=>norm103(s).split(' ').sort().join(' ')
@@ -34,6 +34,7 @@ function review103(b,key='book'){
  '<label>'+t('Arvostelu','Review')+'<textarea name="body" rows="5">'+esc(base?b.review:r.body)+'</textarea></label>'+
  '<label><input type="checkbox" name="hiddenText" '+((base?b.spoiler:r.hiddenText)?'checked':'')+'>'+t('Piilota koko teksti','Hide entire review')+'</label>'+
  '<details><summary>'+t('Juonipaljastukset','Spoilers')+'</summary><textarea name="secret">'+esc(r.secret)+'</textarea></details>'+
+ story118.editor(r)+
  question('again',t('Lukisitko uudelleen?','Read again?'),['Kyllä|Yes','Ehkä|Maybe','En|No'])+
  question('recommend',t('Suosittelisitko?','Recommend?'),['Kyllä|Yes','Tietyille lukijoille|To some readers','En|No'])+
  question('pace',t('Etenemistahti','Pace'),['Hidas|Slow','Rauhallinen|Relaxed','Tasainen|Steady','Nopea|Fast','Hengästyttävä|Breathless'])+
@@ -55,7 +56,7 @@ function review103(b,key='book'){
   if(!f.isConnected||active!==b)return
   const d=new FormData(f),rating=+d.get('overall')/4,body=d.get('body'),hiddenText=d.has('hiddenText')
   const reviews103=all.filter(x=>x.key!==key)
-  if(!remove)reviews103.push({key,heading:d.get('heading'),day:d.get('day'),secret:d.get('secret'),cats:values(),moods:d.getAll('moods'),pace:d.get('pace'),again:d.get('again'),recommend:d.get('recommend'),...(!base?{rating,body,hiddenText}:{})})
+  if(!remove)reviews103.push({key,...story118.fields(d),heading:d.get('heading'),day:d.get('day'),secret:d.get('secret'),cats:values(),moods:d.getAll('moods'),pace:d.get('pace'),again:d.get('again'),recommend:d.get('recommend'),...(!base?{rating,body,hiddenText}:{})})
   if(await change({reviews103,...(base?{rating:remove?0:rating,review:remove?'':body,spoiler:!remove&&hiddenText}:{})})&&!dialog.open)show(books.find(x=>x.id===b.id))
  }
  f.onsubmit=e=>{e.preventDefault();write(false)}

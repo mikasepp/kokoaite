@@ -71,6 +71,8 @@ function groups988(){
  }
  item('rules988','Yhteisön pelisäännöt','Community guidelines')
  section('data','Tuonti ja vienti','Import and export','M3 7h17l-4-4 M21 17H4l4 4 M16 11l4-4 M8 13l-4 4')
+ item('sgImport','Tuo StoryGraphista','Import StoryGraph','csv')
+ item('imports118','Tuontihistoria','Import history','history')
  item('grImport','Tuo Goodreadsista','Import Goodreads','csv')
  item('csv','Vie CSV','Export CSV')
  item('html','Vie hylly HTML','Export shelf HTML')
@@ -165,7 +167,7 @@ function menu988(category=''){
   }
   const seen=new Set()
   const rows=(group?group.items:items.filter(x=>coverNorm(x.label+' '+x.extra+' '+x.group).includes(q))).filter(x=>!seen.has(x.id)&&seen.add(x.id))
-  const headings={account:t('Käyttäjätili','Account'),grImport:t('Tuonti','Import'),dashboard985:t('Ulkoasu','Appearance'),storage988:t('Tallennustila','Storage'),privacy:t('Tietosuoja','Privacy'),clear:t('Vaaravyöhyke','Danger zone'),clear97:t('Vaaravyöhyke','Danger zone'),backup:t('Varmuuskopiot ja palautus','Backup and recovery'),csv:t('Vienti','Export')}
+  const headings={account:t('Käyttäjätili','Account'),sgImport:t('Tuonti','Import'),dashboard985:t('Ulkoasu','Appearance'),storage988:t('Tallennustila','Storage'),privacy:t('Tietosuoja','Privacy'),clear:t('Vaaravyöhyke','Danger zone'),clear97:t('Vaaravyöhyke','Danger zone'),backup:t('Varmuuskopiot ja palautus','Backup and recovery'),csv:t('Vienti','Export')}
   list.innerHTML=rows.map(x=>{
    const on=saved.includes(x.id)
    const head=group&&['settings','data'].includes(category)&&headings[x.id]
