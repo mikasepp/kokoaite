@@ -1,5 +1,5 @@
 // Private edition metadata stays in the user's shelf snapshot.
-function grParse(text){
+function grParse(text,errors){
  const rows=[]
  let row=[],cell='',quoted=false,closed=false
  text=text.replace(/^\uFEFF/,'')+'\n'
@@ -23,11 +23,13 @@ function grParse(text){
  const h=rows.shift()?.map(k=>k.trim())
  if(quoted||!h||new Set(h).size!==h.length||!['Book Id','Title','Author','Exclusive Shelf'].every(k=>h.includes(k)))throw Error()
  return rows.map((r,i)=>{
+  try{
   if(r.length!==h.length)throw Error(String(i+2))
   const g=Object.fromEntries(h.map((k,j)=>[k,r[j]]))
   if(!/^\d+$/.test(g['Book Id'])||!g.Title.trim())throw Error(String(i+2))
   return g
- })
+  }catch(e){if(!errors)throw e;errors.push(i+2)}
+ }).filter(Boolean)
 }
 function grDate(s){
  const d=s?.trim().replaceAll('/','-')
@@ -56,7 +58,7 @@ function grIsbn(value){
  return /^(97[89]\d{10}|\d{9}[\dX])$/.test(s)?s:''
 }
 function grShelfName(owned){
- return owned?t('Oma kokoelma','My collection'):t('Lukulista','Reading list')
+ return owned?t('Oma kokoelma','My collection'):t('Muut kirjat','Other books')
 }
 function grStars(b){
  if(!b.grId||b.grStarsChecked)return b
@@ -86,66 +88,6 @@ function grNormalize(b){
 function grStatus(b){
  return b.wish?t('Toive','Wishlist'):b.read?t('Luettu','Read'):b.status==='reading'?t('Kesken','Reading'):b.status==='paused'?t('Keskeytetty','Paused'):t('Lukematta','Unread')
 }
-function grImport(){
- const owner=uid,original=books
- modal(t('Tuo Goodreadsista','Import Goodreads'),'<p>'+t('Valitse alkuperäinen CSV. Kirjat lisätään erillisille hyllyille ja lukulista toiveisiin. Vanhat tiedot säilyvät.','Select the original CSV. Books go to separate shelves and to-read items to wishes. Existing records stay unchanged.')+'</p><input type="file" id="grFile" accept=".csv,text/csv"><div id="grPreview" aria-live="polite"></div>')
- const file=$('#grFile'),out=$('#grPreview')
- file.onchange=async()=>{
-  const f=file.files[0];out.replaceChildren()
-  if(!f)return
-  try{
-   if(f.size>15000000)throw Error()
-   const rows=grParse(new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer())).map(grBook)
-   if(!out.isConnected||file.files[0]!==f)return
-   out.innerHTML='<select id="grScope"><option>'+t('Kaikki','All')+'</option><option>'+t('Vain omistetut','Owned only')+'</option><option>'+t('Vain luetut','Read only')+'</option></select><p><label><input style="width:auto" type="checkbox" id="grNotes"> '+t('Tuo yksityiset muistiinpanot (mukana myös omassa CSV-viennissä ja varmuuskopiossa)','Include private notes (also in personal CSV and backup)')+'</label></p><label><input type="checkbox" style="width:auto" id="grTags" checked> '+t('Luo tunnisteet','Create tags')+'</label><label><input type="checkbox" style="width:auto" id="grKeep" checked> '+t('Säilytä lukutilat ja lukuhistoria','Keep reading status and history')+'</label><label><input type="checkbox" style="width:auto" id="grCreate" checked> '+t('Luo omat Goodreads-hyllyt','Create custom Goodreads shelves')+'</label><div id="grList"></div>'
-   const list=$('#grList'),scope=$('#grScope'),notes=$('#grNotes')
-   function preview(){
-    const ids=new Set(),isbns=new Set(),names=new Set(),add=[],skip=[],similar=[]
-    const key=b=>[b.title,b.author].join('|').toLowerCase().replace(/\s+/g,' ')
-    function index(b){
-     if(b.grId||b.goodreads)ids.add(b.grId||b.goodreads['Book Id'])
-     if(b.isbn)isbns.add(isbnKey(b.isbn))
-     names.add(key(b))
-    }
-    original.forEach(index)
-    for(const b of rows){
-     if(scope.selectedIndex===1&&!(+b.goodreads['Owned Copies']>0)||scope.selectedIndex===2&&!b.read)continue
-     if(ids.has(b.goodreads['Book Id'])||b.isbn&&isbns.has(isbnKey(b.isbn))){skip.push(b);continue}
-     if(names.has(key(b)))similar.push(b)
-     add.push(b);index(b)
-    }
-    const namesToAdd=[...new Set(add.flatMap(b=>grNames(b.goodreads)))]
-    const group=(label,items)=>'<details><summary>'+label+' · '+items.length+'</summary>'+items.map(b=>'<p>'+esc([b.title,b.author,formats()[b.format],b.isbn,$('#grKeep').checked?grStatus(b):t('Lukematta','Unread')].filter(Boolean).join(' · '))+'</p>').join('')+'</details>'
-    list.innerHTML='<p>'+t('Rivejä','Rows')+' '+rows.length+' · '+t('Omistus merkitty','Marked owned')+' '+add.filter(b=>+b.goodreads['Owned Copies']>0).length+'</p>'+
-    '<p>'+['ebook','audio'].map(k=>formats()[k]+' · '+add.filter(b=>b.format===k).length).join(' / ')+'</p>'+
-    ($('#grCreate').checked||$('#grTags').checked?'<small>'+esc(namesToAdd.join(', '))+'</small>':'')+
-    group(t('Lisätään','Add'),add)+group(t('Ohitetaan (sama tunniste tai ISBN)','Skip (same ID or ISBN)'),skip)+group(t('Samannimiset, lisätään erikseen','Same title, added separately'),similar)+
-    '<p>'+t('Päivää vailla olevat lukukerrat eivät kerrytä vuositavoitetta.','Undated reads do not count toward annual goals.')+'</p><button id="grSave" class="wide primary">'+t('Tuo kirjat','Import books')+' · '+add.length+'</button>'
-    const button=$('#grSave')
-    button.disabled=!add.length
-    button.onclick=async()=>{
-     if(uid!==owner||original!==books||!dialog.open)return notice101(t('Avaa tuonti uudelleen.','Reopen import.'))
-     const set=rooms.slice()
-     let id=books.reduce((n,b)=>Math.max(n,b.id+1),Date.now())
-     const items=add.map((b,i)=>{
-      const g={...b.goodreads}
-      const privateNote=notes.checked?b.notes:'';delete g['Private Notes']
-      const owned=+g['Owned Copies']>0
-      const tag=owned?'gr-owned':'gr-history'
-      if(!set.some(r=>r.id===tag))set.push({id:tag,name:grShelfName(owned)})
-      const reading=$('#grKeep').checked?{}:{read:false,status:'unread',wish:false,sessions:[],started:'',position:0}
-      return grStars(grNormalize(grAssign({...b,...reading,grTagsEnabled:$('#grTags').checked,id:id++,room:tag,goodreads:g,notes:privateNote,color:colors[i%colors.length]},set,$('#grCreate').checked)))
-     })
-     button.disabled=$('#grTags').disabled=$('#grKeep').disabled=$('#grCreate').disabled=file.disabled=scope.disabled=notes.disabled=true
-     if(await save([...books,...items],'stats',set))notice101(t('Tuotu kirjoja: ','Imported books: ')+items.length)
-     else button.disabled=$('#grTags').disabled=$('#grKeep').disabled=$('#grCreate').disabled=file.disabled=scope.disabled=notes.disabled=false
-    }
-   }
-   $('#grKeep').onchange=$('#grTags').onchange=$('#grCreate').onchange=scope.onchange=preview;preview()
-  }catch(e){out.textContent=t('Tarkista Goodreads-CSV (UTF-8, enintään 15 Mt). ','Check Goodreads CSV (UTF-8, max 15 MB). ')+(/^\d+$/.test(e.message)?t('Tietue ','Record ')+e.message:'')}
- }
-}
-
 function formats(){
  return {print:t('Painettu','Print'),ebook:t('E-kirja','E-book'),audio:t('Äänikirja','Audiobook'),unknown:t('Tuntematon','Unknown')}
 }
