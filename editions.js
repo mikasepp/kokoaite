@@ -22,6 +22,7 @@ function fields97(){
 function record97(x,isbn){
  const b={source:x.source,isbn}
  for(const k in fields97()){
+  if(k==='description')continue // select only through the rights confirmation in descriptions1172
   const v=x[k]
   if(v&&['number','string'].includes(typeof v))b[k]=String(v).trim()
  }
@@ -75,6 +76,7 @@ function merge97(base,rows){
  const exact=rows.filter(x=>photoISBN(x.isbn)===code)
  const same=exact.filter(x=>(!base.title||!x.title||wrong993(base,exact)||coverNorm(base.title.split(':')[0])===coverNorm(x.title.split(':')[0]))&&(!base.language||!x.language||langCode(base.language)===langCode(x.language))&&(!base.format||base.format==='unknown'||!x.format||base.format===x.format))
  for(const k in fields97()){
+  if(k==='description')continue
   if(base[k]&&!(k==='format'&&base[k]==='unknown'))continue
   if(k==='part'&&base.series&&same.some(x=>x.part&&x.series&&coverNorm(x.series)!==coverNorm(base.series)))continue
   const options=new Map()
@@ -104,7 +106,7 @@ function describe97(x){
  return Object.entries(fields97()).filter(([k])=>x[k]).map(([k,label])=>'<p style="margin:5px 0"><b>'+label+'</b> · '+esc(x[k])+(x.sources?.[k]?' · '+esc(x.sources[k].source):'')+'</p>').join('')+(x.measurements?'<p>'+esc(sizeLabel971(x))+'</p>':'')
 }
 function render97(el,q=""){
- el.innerHTML='<label><input id="only97" style="width:auto" type="checkbox"> '+t('Vain kannelliset','With cover only')+'</label><small>'+t('Tarkista painos. Yhdistäminen täydentää vain puuttuvat tiedot samalla ISBN:llä.','Check edition. Merge fills gaps only for the same ISBN.')+'</small><div id="rows97"></div>'
+ el.innerHTML=google1179(q)+'<label><input id="only97" style="width:auto" type="checkbox"> '+t('Vain kannelliset','With cover only')+'</label><small>'+t('Tarkista painos. Yhdistäminen täydentää vain puuttuvat tiedot samalla ISBN:llä.','Check edition. Merge fills gaps only for the same ISBN.')+'</small><div id="rows97"></div>'
  if(results.issues)el.querySelector('small').append(' · '+String(results.issues).replace(/HTTP 429/g,t('hakuraja saavutettu','rate limit reached')))
  const isbn=photoISBN(q)
  const first=isbn&&results.find(b=>photoISBN(b.isbn)===isbn&&b.title&&b.author)
@@ -220,6 +222,7 @@ function fill97(dimensionsOnly=false,fieldOnly=null,subset=null){
  const scopes=[['',t('Kaikki hyllyt','All shelves')],...rooms.map(r=>[r.id,roomName(r)]),...Object.entries(smartShelves())]
  modal(fieldOnly?(fieldOnly==='genre'?t('Täydennä genret','Fill genres'):t('Täydennä lukukielet','Fill languages')):dimensionsOnly?t('Täydennä kirjojen mitat','Fill book dimensions'):t('Täydennä ISBN-tiedot','Fill edition details'),'<p>'+t('Haku lähettää ISBN:t Finnaan, Google Booksiin ja Open Libraryyn. Vain puuttuvia tietoja ja arvioituja mittoja täydennetään.','Search sends ISBNs to Finna, Google Books and Open Library. Only missing fields and estimated dimensions are updated.')+'</p><label>'+t('Hylly','Shelf')+'<select id="scope971">'+scopes.map(([id,name])=>'<option value="'+esc(id)+'">'+esc(name)+'</option>').join('')+'</select></label><button id="run97" class="wide"></button><p id="progress97" role="status"></p><label style="display:flex;align-items:center;gap:8px;min-height:44px"><input id="all971" type="checkbox" style="width:20px;height:20px">'+t('Valitse kaikki myös haun edetessä','Select all including incoming results')+'</label><button class="primary wide" disabled id="apply97"></button><div id="changes97"></div><details id="rest971" hidden><summary></summary></details>')
  const out=$('#changes97'),status=$('#progress97'),apply=$('#apply97'),run=$('#run97'),selected=new Map(),initial=books
+ out.insertAdjacentHTML('beforebegin',google1179())
  const scope=$('#scope971'),all=$('#all971'),rest=$('#rest971'),boxes=new Map()
  let batch=[],codes=[],controller,other=0,follow=false
  function update(){

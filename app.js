@@ -967,14 +967,18 @@ let working1178=false
 function sortColours1178(list){
  const keys=new Map(),jobs=[]
  for(const b of list){
-  const src=b.back||b.cover
-  let entry=tones1178.get(b)
-  if(entry?.src!==src)entry=null
-  if(src&&!entry&&!working1178){
-   entry={src};tones1178.set(b,entry)
+  let pair=tones1178.get(b)
+  if(!pair){pair={};tones1178.set(b,pair)}
+  for(const key of ['cover','back']){
+   const src=b[key]||(key==='cover'&&(!spine||!b.back)&&onlineCover(b.coverUrl)?b.coverUrl:'')
+   if(key==='cover'&&!b.cover&&spine&&b.back&&pair.cover?.src===b.coverUrl)continue
+   if(pair[key]?.src!==src)delete pair[key]
+   if(!src||pair[key]||working1178)continue
+   const entry=pair[key]={src}
    jobs.push(async()=>{entry.hex=await coverTone(src)})
   }
-  const hex=entry?.hex||b.tone||b.color||'#888888'
+  const front=pair.cover?.hex,back=pair.back?.hex
+  const hex=(spine?back||front:front||back)||b.tone||b.color||'#888888'
   const n=parseInt(hex.slice(1),16)
   keys.set(b,colourRank1178(n>>16,n>>8&255,n&255))
  }
@@ -1850,7 +1854,7 @@ init().finally(done1131).catch(err=>{
  stage==='SDK'?t('Supabase-kirjasto ei latautunut.','Supabase library failed to load.'):
  stage==='AUTH'?t('Istunnon tarkistus epäonnistui.','Session check failed.'):
  t('Hyllyn avaaminen epäonnistui. Jos virhe toistuu, ilmoita alla oleva koodi.','Could not open shelf. If this persists, report the code below.')
- main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.11.7.8 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
+ main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.11.7.9 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
  $('#retry').onclick=()=>location.reload()
 })
 async function exportShelf(){
@@ -1870,7 +1874,7 @@ function completeFields(form,b){
  const panel=document.createElement('section')
  panel.style.cssText='padding:12px;background:#eee9da;border-radius:14px;overflow-wrap:anywhere'
  form.prepend(panel)
- panel.innerHTML='<strong>'+t('Vertaa ja täydennä','Compare book details')+'</strong><p style="font-size:14px">'+t('Haku tarkistaa myös Kokoaiten luettelon ja jakaa ISBN:n tai nimen ja tekijän Finnan, Open Libraryn ja Google Booksin kanssa. Kansi voi jäädä verkkolinkiksi, jos kuvaa ei voi tallentaa. Tarkista painos.','Search checks the Kokoaite catalog and shares ISBN or title and author with Finna, Open Library and Google Books. Covers may be saved as online links. Check the edition.')+'</p><button type="button" class="wide" id="suggest">'+t('Täydennä tiedot ja hae kansi','Find details and cover')+'</button><div aria-live="polite"></div>'
+ panel.innerHTML=google1179()+'<strong>'+t('Vertaa ja täydennä','Compare book details')+'</strong><p style="font-size:14px">'+t('Haku tarkistaa myös Kokoaiten luettelon ja jakaa ISBN:n tai nimen ja tekijän Finnan, Open Libraryn ja Google Booksin kanssa. Ulkoinen kansi säilytetään linkkinä. Tarkista käyttöoikeus. Tarkista painos.','Search checks the Kokoaite catalog and shares ISBN or title and author with Finna, Open Library and Google Books. External covers are linked. Check rights before use. Check the edition.')+'</p><button type="button" class="wide" id="suggest">'+t('Täydennä tiedot ja hae kansi','Find details and cover')+'</button><div aria-live="polite"></div>'
  const out=panel.querySelector('div'),button=panel.querySelector('button')
  const labels={published:t('Julkaisupäivä','Publication date'),language:t('Julkaisukieli','Publication language'),publisher:t('Kustantaja','Publisher'),cover:t('Kansikuva','Cover'),series:t('Sarja','Series'),part:t('Osa','Part'),genre:'Genre',binding:t('Sidos','Binding'),pages:t('Sivuja','Pages'),description:t('Kuvaus','Description'),year:t('Vuosi','Year'),author:t('Kirjailija','Author'),title:t('Nimi','Title')}
  let choices=[],run=0
@@ -1951,8 +1955,7 @@ function completeFields(form,b){
   }
   const exact=t('Sama ISBN','Same ISBN'),weak=t('Nimiosuma, painos epävarma','Title match, edition uncertain')
   const enc=encodeURIComponent
-  if(isbn==='9789511537557')offer('Otava',exact,{cover:'https://otava.kauppakv.fi/onix/media/6196800.jpg?ch=b19a894262848fe165359ca07a12f89a&cl=888016&size=max800',series:'Sadekorven kronikat',part:1,genre:t('Fantasia','Fantasy'),binding:'hard'})
-  else if(publishers11[isbnKey(isbn)]){const [source,,cover]=publishers11[isbnKey(isbn)];offer(source,exact,{cover})}
+  if(isbn==='9789511537557')offer('Otava',exact,{series:'Sadekorven kronikat',part:1,genre:t('Fantasia','Fantasy'),binding:'hard'})
   if(isbn)offer('Open Library',t('ISBN-haku','ISBN lookup'),{cover:'https://covers.openlibrary.org/b/isbn/'+isbn+'-L.jpg?default=false'})
   const json=async url=>{let r=await fetch(url,{signal:AbortSignal.timeout(8500),referrerPolicy:'no-referrer'});if(!r.ok)throw Error();return r.json()}
   const first=v=>Array.isArray(v)?v[0]:v
@@ -2006,12 +2009,8 @@ function completeFields(form,b){
    if(!check.checked||check.disabled||current(k)!==old||(k==='cover'&&(field(k).files.length||field(k).dataset.cropped)))continue
    if(k==='cover'){
     delete next.cover;delete next.coverPath;delete next.coverUrl;delete next.undo993.cover;delete next.imageRatio993.cover;next.photo993.cover={origin:'search'}
-    if(v.startsWith('https://covers.openlibrary.org/'))next.coverUrl=v
-    else try{
-     let r=await fetch(v,{signal:AbortSignal.timeout(6000),referrerPolicy:'no-referrer'})
-     if(!r.ok)throw Error()
-     next.cover=await photo(await r.blob());next.coverFmt=1
-    }catch{next.coverUrl=v}
+    if(v.startsWith('data:image/')){next.cover=v;next.coverFmt=1}
+    else next.coverUrl=v
    }else data[k]=v
    next.sources={...next.sources,[k]:{source,match}}
   }

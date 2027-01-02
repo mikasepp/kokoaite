@@ -270,7 +270,7 @@ async function scores103(b){
    const x=data[k],node=$('#'+k+'103'),name=k==='ol'?'Open Library':'Google Books'
    const url=k==='ol'?'https://openlibrary.org/works/'+encodeURIComponent(x?.id):'https://books.google.com/books?id='+encodeURIComponent(x?.id)
    node.hidden=!!errors[k]||!(x?.avg>0&&x.avg<=5)
-   node.innerHTML=node.hidden?'':'<b>'+(x.id?'<a target="_blank" rel="noreferrer" href="'+url+'">'+name+' ↗</a>':name)+'</b> · '+format(x)
+   node.innerHTML=node.hidden?'':'<b>'+(x.id?'<a target="_blank" rel="noreferrer" href="'+url+'">'+name+' ↗</a>':name)+'</b> · '+format(x)+(k==='gb'?google1179(b.title):'')
   }
   const title=!errors.ol&&data.ol?.title
   if(!b.originalTitle)$('#original103').textContent=title&&norm103(title)!==norm103(b.title)?'Open Library · '+[title,data.ol.year].filter(Boolean).join(' · '):''

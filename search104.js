@@ -222,6 +222,7 @@ function search104(initial='',camera=false){
   }else if(series&&x.series.part&&local.some(y=>y.series.series&&norm104(y.series.series)===norm104(x.series.series)&&y.author===x.author&&copiesOf(y.b)>0))state.push(t('Oman sarjasi osa','Part of your series'))
   if(remote&&b.source)state.push(b.source+(b.score104?' · '+num103(b.score104)+'/5':''))
   el.innerHTML='<button class="info104">'+tile104(b)+'<span><strong>'+esc(b.title)+'</strong><span>'+esc(byline(b.author))+'</span><small>'+esc(series)+'</small><small>'+esc(meta)+'</small><em>'+esc(state.filter(Boolean).join(' · '))+'</em></span></button><div class="actions104"></div><div class="extra104" hidden></div>'
+  if(remote&&b.source==='Google Books')el.querySelector('.info104').insertAdjacentHTML('afterend',google1179(b.isbn||b.title))
   container.append(el)
   const actions=el.querySelector('.actions104'),extra=el.lastChild
   function draft(type){
@@ -233,7 +234,7 @@ function search104(initial='',camera=false){
    edit(size97(d))
   }
   function preview(){
-   modal(b.title,'<section id="preview104">'+tile104(b)+'<h3>'+esc(byline(b.author))+'</h3><p>'+esc([series,meta,b.publisher,b.genre,b.source].filter(Boolean).join(' · '))+'</p><p>'+esc(b.description)+'</p></section>')
+   modal(b.title,'<section id="preview104">'+(b.source==='Google Books'?google1179(b.isbn||b.title):'')+tile104(b)+'<h3>'+esc(byline(b.author))+'</h3><p>'+esc([series,meta,b.publisher,b.genre,b.source].filter(Boolean).join(' · '))+'</p><p>'+esc(b.description)+'</p></section>')
    const panel=$('#preview104')
    editions71(panel,b)
    if(own)control101(panel,t('Näytä oma kirja','View my copy'),()=>show(own))

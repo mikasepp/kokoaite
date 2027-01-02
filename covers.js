@@ -1,8 +1,3 @@
-const publishers11={
- '9789524271370':['SKS','Marras','https://kirjat.finlit.fi/onix/media/6172390.jpg?size=max800&cl=888011&ch=e7e0569582b25755dfdab26509b81e02'],
- '9789523885981':['Siltala','Terapeuttini on ihmissusi','https://siltala.fi/onix/media/6166325.jpg?size=max800&cl=888014&ch=2d7c1c531c4ea6185c6fb401cac2b8a5'],
- '9789511537557':['Otava','Lohikäärmeenvartija','https://otava.kauppakv.fi/onix/media/6196800.jpg?ch=b19a894262848fe165359ca07a12f89a&cl=888016&size=max800']
-}
 function ten11(s){
  if(!/^978\d{10}$/.test(s))return ''
  const stem=s.slice(3,12),d=(11-[...stem].reduce((n,c,i)=>n+(10-i)*Number(c),0)%11)%11
@@ -161,8 +156,6 @@ async function coverLookup(b,signal,manual='',records=null){
   return issues.size>0
  }
  const photos=!records&&isbn?photos97(isbn,'cover'):[]
- const pub=publishers11[code]
- if(pub&&(!manual||coverNorm(query)===coverNorm(pub[1])))offer({source:pub[0],publisher:pub[0],title:pub[1],language:'fi',format:'print',ids:[code],url:pub[2]})
  let failed=await search(!!isbn)
  if(finnish&&isbn&&!signal.aborted&&ten11(isbn)&&!(records||hits).some(x=>x.source==='Finna'&&(x.url||x.coverUrl)))failed=await search(true,ten11(isbn))||failed
  if(records){records.issues=[...issues].map(([k,v])=>k+' · '+v).join(', ');return failed}
@@ -173,16 +166,6 @@ async function coverLookup(b,signal,manual='',records=null){
  if(finnish&&query&&author&&!signal.aborted&&!usable)failed=await search(false,query.split(/[:(]/)[0].trim()+' '+authorParts(rawAuthor)[0])||failed
  if(isbn&&!hits.some(x=>x.source==='Open Library'&&x.exact)){
   hits.push({source:'Open Library',title:b.title,url:'https://covers.openlibrary.org/b/isbn/'+isbn+'-L.jpg?default=false',score:1,safe:false})
- }
- if(finnish&&!usable&&query&&!signal.aborted){
-  try{
-   const term=[query.split(/[:(]/)[0],author].filter(Boolean).join(' ')
-   const result=await get('https://itunes.apple.com/search?country=fi&entity=ebook&limit=8&term='+enc(term))
-   for(const a of result.results||[]){
-    if(!/^https:\/\/is[0-9]+\.mzstatic\.com\//.test(a.artworkUrl100))continue
-    offer({source:'Apple Books',title:a.trackName,author:a.artistName,format:'ebook',ids:[],url:a.artworkUrl100.replace(/100x100bb/, '600x600bb')})
-   }
-  }catch{}
  }
  const known=new Set(hits.filter(x=>x.exact&&x.language).map(x=>x.language))
  const work=editionWork||hits.find(x=>x.safe&&x.work)?.work
@@ -203,8 +186,8 @@ function coverBatch(single=null){
  if(last>=0)queue=[...queue.slice(last),...queue.slice(0,last)]
  const rows=[],controller=new AbortController()
  modal(t('Puuttuvat kannet','Missing covers'),
- '<p>'+t('Haku lähettää ISBN:n tai nimen ja tekijän Finnalle, Google Booksille ja Open Librarylle. Käsihaku lähettää nimen myös Gutendexiin. Suomalaisia kansia etsitään myös Apple Booksista nimellä ja tekijällä. Kansia voidaan näyttää myös SKS:n, Siltalan ja Otavan verkkolinkkeinä. Kannet tallennetaan verkkolinkkeinä. Hyväksyntä täydentää myös puuttuvan kielen ja kustantajan tarkalla ISBN-osumalla.','Search sends ISBN or title and author to Finna, Google Books and Open Library. Manual search also sends the title to Gutendex. Finnish cover searches also send title and author to Apple Books. Covers may also load from SKS, Siltala and Otava. Covers are saved as links. Exact matches can fill missing language and publisher.')+'</p>'+
- '<p id="cvCount" role="status"></p><button class="wide" id="cvRun"></button><button class="wide" id="cvReset">'+t('Palauta ohitetut jonoon','Restore skipped')+'</button>'+
+ '<p>'+t('Haku lähettää ISBN:n tai nimen ja tekijän Finnalle, Google Booksille ja Open Librarylle. Käsihaku lähettää nimen myös Gutendexiin. Tarkista kuvan käyttöoikeus. Kannet tallennetaan verkkolinkkeinä. Hyväksyntä täydentää myös puuttuvan kielen ja kustantajan tarkalla ISBN-osumalla.','Search sends ISBN or title and author to Finna, Google Books and Open Library. Manual search also sends the title to Gutendex. Check image rights. Covers are saved as links. Exact matches can fill missing language and publisher.')+'</p>'+
+ google1179()+'<p id="cvCount" role="status"></p><button class="wide" id="cvRun"></button><button class="wide" id="cvReset">'+t('Palauta ohitetut jonoon','Restore skipped')+'</button>'+
  '<button class="wide" id="cvExact">'+t('Valitse tarkat ISBN-osumat','Select exact ISBN matches')+'</button><button class="wide primary" id="cvSave" style="position:sticky;top:56px;z-index:2"></button><section id="cvRows"></section>')
  const root=$('#cvRows'),run=$('#cvRun'),reset=$('#cvReset'),exact=$('#cvExact'),commit=$('#cvSave'),counter=$('#cvCount')
  if(!single)counter.before(button104(counter.parentElement,t('Täydennä hyllyn kannet ja kuvaukset','Fill shelf covers and descriptions'),()=>bulk1177(),'wide'))
@@ -368,4 +351,9 @@ function coverBatch(single=null){
   run.hidden=exact.hidden=counter.hidden=true
  }
  update()
+}
+
+function google1179(q=''){
+ const query=encodeURIComponent(String(q||''))
+ return '<a href="https://books.google.com/books?q='+query+'" target="_blank" rel="noreferrer" style="display:inline-flex;align-items:center;gap:6px;background:white;color:#163d34;font-size:13px;padding:3px 6px;border-radius:4px"><img width="62" height="30" alt="Powered by Google" src="data:image/png;base64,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">Google Books</a>'
 }
