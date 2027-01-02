@@ -91,6 +91,28 @@ function field(k){
 }
 const keys='title author series part isbn isbn10 publisher year originalYear pages binding format edition contributors language originalLanguage work added acquired acquisition rating review notes copies favorite1031'.split(' ')
 const fields118=[...keys,'status','read','wish','started','sessions','tags','shelfIds','reviews103','spoiler','asin']
+// All adapters must append an imports118 entry and commit through save().
+function preserveOrder(before,prior,next,set){
+ const byId=new Map(next.map(b=>[b.id,b]))
+ if(byId.size!==next.length||before.some(b=>!byId.has(b.id)))throw Error('KO_IMPORT_IDS')
+ const ordered=before.map(b=>{const v=byId.get(b.id);byId.delete(b.id);return v})
+ const saved=prior[0].orders||[]
+ const fresh=(set[0].orders||[]).filter(o=>o.scope&&!prior.some(r=>r.id===o.scope)&&!saved.some(r=>r.scope===o.scope))
+ return {next:ordered.concat([...byId.values()]),set:[{...set[0],orders:[...saved,...fresh]},...set.slice(1)]}
+}
+function trackEdits(before,next){
+ const prior=new Map(before.map(b=>[b.id,b]))
+ return next.map(b=>{
+  const a=prior.get(b.id)
+  if(!a||a===b||b.nook)return b
+  const locks=new Set(a.manual118||[])
+  for(const k of fields118)if(k!=='reviews103'&&!equivalent(a[k],b[k]))locks.add(k)
+  const left=current103(a),right=current103(b)
+  for(const k of new Set([...Object.keys(left),...Object.keys(right)]))
+   if(k!=='key'&&!equivalent(left[k],right[k]))locks.add('review.'+k)
+  return locks.size?{...b,manual118:[...locks]}:b
+ })
+}
 function baseline118(b){
  return Object.fromEntries(fields118.filter(k=>b[k]!=null&&b[k]!==''&&b[k]!==false).map(k=>[k,b[k]]))
 }
@@ -152,7 +174,8 @@ function plan(x,o){
  const out={...old},auto=cross&&strong&&!!base&&!o.manual,changed=[]
  const mode=x.dateMode||o.preferHistory,reviewMode=x.reviewMode||o.preferReviews
  const pending=[]
- const can=k=>base&&equivalent(base[k],old[k])
+ const locks=new Set(old.manual118||[])
+ const can=k=>!locks.has(k)&&base&&equivalent(base[k],old[k])
  const fromGR=sg?old:y,fromSG=sg?y:old
  const historyConflict=cross&&logs(fromGR).some(s=>s.end)&&logs(fromSG).some(s=>s.end)&&logs(fromGR).at(-1)?.end!==logs(fromSG).at(-1)?.end
  const differing=auto&&o.history&&(historyConflict||grStatus(old)!==grStatus(y)||logs(old).length!==logs(y).length)
@@ -160,8 +183,11 @@ function plan(x,o){
  if(auto&&!reviewMode&&['rating','review'].some(k=>old[k]&&y[k]&&y[k]!==old[k]))pending.push('review')
  function offer(k,value,current,recommend,patch){
   if(equivalent(value,current))return
-  const use=x.chosen.has(k)||!!recommend&&!x.reject?.has(k)
-  diff.push({k,value,current,use})
+  const protectedField=Object.keys(patch).some(key=>locks.has(key==='reviews103'?'review.'+k:key))||
+   k==='copies'&&locks.has('wish')||k==='isbn'&&locks.has('isbn10')||
+   k==='review'&&locks.has('spoiler')
+  const use=x.chosen.has(k)||!protectedField&&!!recommend&&!x.reject?.has(k)
+  diff.push({k,value,current,use,protectedField})
   if(use){Object.assign(out,patch);changed.push(...Object.keys(patch))}
  }
  const src={...prior,...Object.fromEntries(Object.entries(incoming).filter(([k,v])=>v!==undefined&&v!==''))}
@@ -251,13 +277,13 @@ function history(root,owner){
   root.append(el);el.querySelector('#report118').onclick=()=>report(h)
   const undo=el.querySelector('#undo118')
   if(undo)undo.onclick=async()=>{
-   if(!confirm(t('Kumotaanko tämän tuonnin muuttumattomat lisäykset ja päivitykset? Myöhemmin muokatut jäävät ennalleen.','Undo unchanged additions and updates from this import? Later edits will be kept.')))return
+   if(!confirm(t('Kumotaanko tuonti? Myöhemmät omat muutokset ja muokatut uudet kirjat säilyvät.','Undo this import? Later edits and edited new books are kept.')))return
    if(uid!==owner||saving)return
    undo.disabled=true
    try{
     const {data,error}=await db.rpc('ko_undo1181',{p_rev:version,p_batch:h.id,p_after:h.rev})
     if(error||!data)throw Error()
-    alert(t('Palautettuja muutoksia: ','Changes undone: ')+data.changed+' · '+t('Säilytettyjä: ','Kept: ')+data.kept)
+    alert(t('Muutettuja kirjoja: ','Books changed: ')+data.changed+' · '+t('Säilytettyjä: ','Kept: ')+data.kept)
     location.reload()
    }catch{undo.disabled=false;notice101(t('Kumoaminen ei onnistunut. Tarkista yhteys, päivitä kirjasto ja tarkista 30 päivän määräaika.','Undo failed. Check connection, reload and check the 30-day window.'))}
   }
@@ -266,7 +292,7 @@ function history(root,owner){
 function open(sg=false,historyOnly=false){
  const service=sg?'StoryGraph':'Goodreads',pref=sg?'sgPrefs118':'grPrefs118'
  if(historyOnly){
-  modal(t('Tuontihistoria','Import history'),'<section id="past118"><p>'+t('Kumoaminen on käytettävissä suojatuilla tileillä 30 päivää. Myöhemmin muokatut kirjat säilyvät.','Protected accounts can undo for 30 days. Later changes are retained.')+'</p></section>')
+  modal(t('Tuontihistoria','Import history'),'<section id="past118"><p>'+t('Kumoaminen on käytettävissä suojatuilla tileillä 30 päivää. Myöhemmät omat muutokset säilyvät.','Protected accounts can undo for 30 days. Later changes are retained.')+'</p></section>')
   history($('#past118'),uid);return
  }
  const owner=uid,original=books,rev=version,sets=rooms
@@ -379,7 +405,7 @@ function open(sg=false,historyOnly=false){
       (x.bad?'<select class="isbn">'+opts([['',t('Jätä ISBN avoimeksi','Leave ISBN blank')],...(x.a?[['a',x.a]]:[]),...(x.c?[['c',x.c]]:[])],x.pick)+'</select>':'')+
       '<select class="action">'+opts([['skip',t('Ohita','Skip')],...(!candidates.some(v=>v[sg?'sgId':'grId']===x.b.grId)?[['add',t('Lisää erillisenä','Add separately')]]:[]),...candidates.map(b=>[String(b.id),t('Vertaa','Compare')+' · '+[b.title,b.year,b.format,b.isbn].filter(Boolean).join(' · ')])],x.action==='fill'?String(x.old.id):x.action)+'</select>'+
       (o.history?'<p>'+t('Lukukertoja','Read count')+' '+esc(g['Read Count'])+'</p>'+(x.odd&&!x.b.read?check('completed',t('Hyväksy valmistuneiksi','Accept as completed'),(x.completed??o.completed)):'')+'<select class="state">'+opts([['',t('Alkuperäinen tila','Original state')],['read',t('Luettu','Read')],['paused',t('Keskeytetty','Paused')],['reading',t('Kesken','Reading')],['unread',t('Lukematta','Unread')],['wish',t('Toive','Wish')]],x.state)+'</select>':'')+
-      (x.action==='fill'?(o.history&&x.old?'<label>'+t('Lukuhistoria ja tila','History and status')+'<select class="dates">'+opts([['',t('Vertaa','Compare')],['gr','Goodreads'],['sg','StoryGraph'],['both',t('Erilliset lukukerrat','Separate reads')]],x.dateMode||o.preferHistory)+'</select><input type="date" class="day" value="'+esc(x.day)+'"></label>':'')+((o.review||o.rating)&&x.old?.[sg?'grId':'sgId']?'<label>'+t('Arvostelut','Reviews')+'<select class="reviewMode">'+opts([['',t('Vertaa','Compare')],['gr','Goodreads'],['sg','StoryGraph']],x.reviewMode||o.preferReviews)+'</select></label>':'')+check('extra',t('Lisää yksi omistettu kappale','Add one owned copy'),x.extra)+'<p>'+t('Valitse muutokset. Nykyinen → tuotu','Select changes. Existing → imported')+'</p>'+p.diff.map(d=>check(d.k,d.k==='source'?t('Tallenna lähdeyhteys ja valitut lähdetiedot','Save source link and selected source data'):field(d.k)+' · '+display(d.current,d.k)+' → '+display(d.value,d.k),d.use)).join(''):'')+
+      (x.action==='fill'?(o.history&&x.old?'<label>'+t('Lukuhistoria ja tila','History and status')+'<select class="dates">'+opts([['',t('Vertaa','Compare')],['gr','Goodreads'],['sg','StoryGraph'],['both',t('Erilliset lukukerrat','Separate reads')]],x.dateMode||o.preferHistory)+'</select><input type="date" class="day" value="'+esc(x.day)+'"></label>':'')+((o.review||o.rating)&&x.old?.[sg?'grId':'sgId']?'<label>'+t('Arvostelut','Reviews')+'<select class="reviewMode">'+opts([['',t('Vertaa','Compare')],['gr','Goodreads'],['sg','StoryGraph']],x.reviewMode||o.preferReviews)+'</select></label>':'')+check('extra',t('Lisää yksi omistettu kappale','Add one owned copy'),x.extra)+'<p>'+t('Valitse muutokset. Nykyinen → tuotu','Select changes. Existing → imported')+'</p>'+p.diff.map(d=>check(d.k,d.k==='source'?t('Tallenna lähdeyhteys ja valitut lähdetiedot','Save source link and selected source data'):(d.protectedField?t('Oma muutos – korvaa vain valitsemalla · ','Your edit – select to replace · '):'')+field(d.k)+' · '+display(d.current,d.k)+' → '+display(d.value,d.k),d.use)).join(''):'')+
       '<details><summary>'+t('Lähdetiedot','Source fields')+'</summary>'+Object.entries(g.story?.g||g).filter(([k,v])=>v&&(k!=='Private Notes'||o.notes)&&!/^Recommended/.test(k)).map(([k,v])=>'<p>'+esc(field(k))+' · '+esc(v)+'</p>').join('')+'</details>'
     }
     function display(v,k){
@@ -482,5 +508,5 @@ function details(b){
  const g=b.grSource
  return '<details><summary>Goodreads'+(g.average?' · '+esc(g.average)+' / 5':'')+'</summary><p>'+t('Yksityiset tuontitiedot','Private import data')+'</p>'+Object.entries(g.story?.g||g).filter(([k,v])=>v&&k!=='review').map(([k,v])=>'<p>'+esc(field(k))+' · '+esc(v)+'</p>').join('')+(g.review?'<details><summary>'+t('Alkuperäinen arvostelu · voi sisältää juonipaljastuksia','Original review · may contain spoilers')+'</summary>'+esc(g.review)+'</details>':'')+'</details>'
 }
-return {open,analyze,convert,plan,details}
+return {trackEdits,preserveOrder,open,analyze,convert,plan,details}
 })()

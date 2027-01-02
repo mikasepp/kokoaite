@@ -1522,6 +1522,10 @@ async function lookup(q){
 function loadScript(src){return new Promise((ok,no)=>{let s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)})}
 async function save(next,target=page,set=rooms,deleteId=null,orderOnly=false,shopRoot=null){
  if(saving)return false
+ const batch=set[0]?.imports118?.[0]
+ if(batch?.id&&batch.id!==rooms[0]?.imports118?.[0]?.id){
+  ;({next,set}=import118.preserveOrder(books,rooms,next,set))
+ }else if(!orderOnly)next=import118.trackEdits(books,next)
  // Keep the original Goodreads primary shelves in step with ownership edits.
  set=set.slice()
  const editing=dialog.open&&!!$('#edit')
@@ -1859,7 +1863,7 @@ init().finally(done1131).catch(err=>{
  stage==='SDK'?t('Supabase-kirjasto ei latautunut.','Supabase library failed to load.'):
  stage==='AUTH'?t('Istunnon tarkistus epäonnistui.','Session check failed.'):
  t('Hyllyn avaaminen epäonnistui. Jos virhe toistuu, ilmoita alla oleva koodi.','Could not open shelf. If this persists, report the code below.')
- main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.11.8.1 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
+ main.innerHTML='<div class="pad"><h2>'+t('Avaaminen keskeytyi','Unable to open')+'</h2><p>'+hint+'</p><code>0.11.8.1.1 · '+stage+' / '+code+'</code><button class="primary wide" id="retry">'+t('Yritä uudelleen','Try again')+'</button>'+(db?btn('logout',t('Kirjaudu ulos','Sign out'),'wide'):'')+'</div>'
  $('#retry').onclick=()=>location.reload()
 })
 async function exportShelf(){
